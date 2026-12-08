@@ -14,6 +14,8 @@ import { RatingsComponent } from './pages/ratings/ratings.component';
 import { PlayerProfileComponent } from './pages/player-profile/player.profile.component';
 import { VtsComponent } from './pages/vts/vts.component';
 import { AdminComponent } from './pages/admin/admin.component';
+import { AuthPreviewComponent } from './pages/auth/auth-preview.component';
+import { AuthCallbackComponent } from './pages/auth/auth-callback.component';
 
 const playerStatsGuard: CanActivateFn = () => {
   if (environment.features.playerStats) {
@@ -32,6 +34,13 @@ const adminPreviewGuard: CanActivateFn = () => {
 
 const vtsPageGuard: CanActivateFn = () => {
   if (environment.features.vtsPage) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
+const discordLoginGuard: CanActivateFn = () => {
+  if (environment.features.discordLogin) {
     return true;
   }
   return inject(Router).createUrlTree(['/']);
@@ -58,6 +67,8 @@ export const routes: Routes = [
   { path: 'match/:id', component: MatchComponent },
   { path: 'vts', component: VtsComponent, canActivate: [vtsPageGuard] },
   { path: 'admin', component: AdminComponent, canActivate: [adminPreviewGuard] },
+  { path: 'auth/preview', component: AuthPreviewComponent, canActivate: [discordLoginGuard] },
+  { path: 'auth/callback', component: AuthCallbackComponent, canActivate: [discordLoginGuard] },
   { path: 'ratings', component: RatingsComponent, canActivate: [ratingsLeaderboardGuard] },
   { path: '**', redirectTo: '' }
 ];
