@@ -1,10 +1,10 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { StatStripComponent, StatItem } from '../ui';
 
 @Component({
     selector: 'app-league-header',
-    imports: [CommonModule, StatStripComponent],
+    imports: [StatStripComponent],
     template: `
     <section class="league-header">
       <div class="wrap">

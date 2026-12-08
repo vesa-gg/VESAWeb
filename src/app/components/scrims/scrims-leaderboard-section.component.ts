@@ -1,11 +1,11 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ScrimsLeaderboardComponent, ScrimPlayer } from '../scrims-leaderboard/scrims-leaderboard.component';
 import { ChipComponent, SectionHeaderComponent } from '../ui';
 
 @Component({
     selector: 'app-scrims-leaderboard-section',
-    imports: [CommonModule, ScrimsLeaderboardComponent, ChipComponent, SectionHeaderComponent],
+    imports: [ScrimsLeaderboardComponent, ChipComponent, SectionHeaderComponent],
     template: `
     <section class="wrap block">
       <app-section-header index="01" title="Leaderboard">

@@ -1,26 +1,27 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 
 @Component({
     selector: 'app-game-tabs',
-    imports: [CommonModule],
+    imports: [],
     template: `
     <div class="games-tabs">
-      <button 
-        *ngFor="let gameNum of gameNumbers" 
-        (click)="onGameSelect(gameNum)"
-        [class.active]="selectedGame === gameNum"
-        class="game-tab">
-        Game {{ gameNum }} - {{ getMapName(gameNum) }}
-      </button>
-      <button 
+      @for (gameNum of gameNumbers; track gameNum) {
+        <button
+          (click)="onGameSelect(gameNum)"
+          [class.active]="selectedGame === gameNum"
+          class="game-tab">
+          Game {{ gameNum }} - {{ getMapName(gameNum) }}
+        </button>
+      }
+      <button
         (click)="onGameSelect(0)"
         [class.active]="selectedGame === 0"
         class="game-tab overall-tab">
         Overall Standings
       </button>
     </div>
-  `,
+    `,
     styleUrls: ['./game-tabs.component.css']
 })
 export class GameTabsComponent {

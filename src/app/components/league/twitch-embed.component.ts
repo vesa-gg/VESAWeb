@@ -1,15 +1,17 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Component({
     selector: 'app-twitch-embed',
-    imports: [CommonModule],
+    imports: [],
     template: `
-    <div class="twitch-wrapper" *ngIf="channel">
-      <iframe [src]="embedUrl" [style.height]="height" allowfullscreen frameborder="0" scrolling="no"></iframe>
-    </div>
-  `,
+    @if (channel) {
+      <div class="twitch-wrapper">
+        <iframe [src]="embedUrl" [style.height]="height" allowfullscreen frameborder="0" scrolling="no"></iframe>
+      </div>
+    }
+    `,
     styles: [`
     .twitch-wrapper {
       width: 100%;

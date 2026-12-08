@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { StatStripComponent, StatItem } from '../ui';
 
 export interface ScrimStats {
@@ -13,7 +13,7 @@ export interface ScrimStats {
 
 @Component({
     selector: 'app-scrims-hero',
-    imports: [CommonModule, StatStripComponent],
+    imports: [StatStripComponent],
     template: `
     <section class="hero">
       <div class="wrap hero-content">

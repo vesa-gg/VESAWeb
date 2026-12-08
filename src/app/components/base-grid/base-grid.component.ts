@@ -27,60 +27,68 @@ export interface GridConfig {
     template: `
     <div class="grid-container" [class]="containerClass">
       <!-- Header -->
-      <div class="grid-header" *ngIf="config.showHeader !== false" [style.grid-template-columns]="getGridColumns()">
-        <div 
-          *ngFor="let column of config.columns" 
-          class="header-cell"
-          [class]="column.class"
-          (click)="onHeaderClick(column)"
-          [class.sortable]="column.sortable">
-          {{ column.label }}
-          <span *ngIf="column.sortable && sortColumn === column.key" class="sort-indicator">
-            {{ sortDirection === 'asc' ? '↑' : '↓' }}
-          </span>
+      @if (config.showHeader !== false) {
+        <div class="grid-header" [style.grid-template-columns]="getGridColumns()">
+          @for (column of config.columns; track column) {
+            <div
+              class="header-cell"
+              [class]="column.class"
+              (click)="onHeaderClick(column)"
+              [class.sortable]="column.sortable">
+              {{ column.label }}
+              @if (column.sortable && sortColumn === column.key) {
+                <span class="sort-indicator">
+                  {{ sortDirection === 'asc' ? '↑' : '↓' }}
+                </span>
+              }
+            </div>
+          }
         </div>
-      </div>
-
+      }
+    
       <!-- Body -->
       <div class="grid-body" [class.no-scrollbar]="config.showScrollbar === false">
-        <div 
-          *ngFor="let item of sortedData; let i = index; trackBy: trackByFn" 
-          class="grid-row"
-          [style.grid-template-columns]="getGridColumns()"
-          [class.hoverable]="config.hoverable"
-          [class.selectable]="config.selectable"
-          [class.selected]="selectedItems.has(item)"
-          (click)="onRowClick(item, i)">
-          
-          <div 
-            *ngFor="let column of config.columns" 
-            class="grid-cell"
-            [class]="column.class">
+        @for (item of sortedData; track trackByFn(i, item); let i = $index) {
+          <div
+            class="grid-row"
+            [style.grid-template-columns]="getGridColumns()"
+            [class.hoverable]="config.hoverable"
+            [class.selectable]="config.selectable"
+            [class.selected]="selectedItems.has(item)"
+            (click)="onRowClick(item, i)">
+            @for (column of config.columns; track column) {
+              <div
+                class="grid-cell"
+                [class]="column.class">
             <ng-container *ngTemplateOutlet="cellTemplate; context: { 
               $implicit: item, 
               column: column, 
               value: getColumnValue(item, column.key),
               index: i 
             }">
-            </ng-container>
+                </ng-container>
+              </div>
+            }
           </div>
-        </div>
+        }
       </div>
-
+    
       <!-- Empty State -->
-      <div class="empty-state" *ngIf="!data || data.length === 0">
-        <ng-container *ngTemplateOutlet="emptyTemplate || defaultEmptyTemplate">
-        </ng-container>
-      </div>
+      @if (!data || data.length === 0) {
+        <div class="empty-state">
+          <ng-container *ngTemplateOutlet="emptyTemplate || defaultEmptyTemplate">
+          </ng-container>
+        </div>
+      }
     </div>
-
+    
     <!-- Default Empty Template -->
     <ng-template #defaultEmptyTemplate>
       <div class="default-empty">
         <p>No data available</p>
       </div>
     </ng-template>
-  `,
+    `,
     styleUrl: './base-grid.component.css'
 })
 export class BaseGridComponent {

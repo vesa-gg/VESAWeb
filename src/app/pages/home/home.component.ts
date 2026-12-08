@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { HomeHeroComponent } from '../../components/home/home-hero.component';
 import { DiscordCommunityComponent } from '../../components/home/discord-community.component';
@@ -18,14 +18,13 @@ const EMPTY_STATS: StatsData = {
 @Component({
     selector: 'app-home',
     imports: [
-        CommonModule,
-        RouterModule,
-        HomeHeroComponent,
-        DiscordCommunityComponent,
-        DetailedStatsComponent,
-        FeaturesShowcaseComponent,
-        RecentActivityComponent
-    ],
+    RouterModule,
+    HomeHeroComponent,
+    DiscordCommunityComponent,
+    DetailedStatsComponent,
+    FeaturesShowcaseComponent,
+    RecentActivityComponent
+],
     template: `
     <div class="home-container">
       <app-home-hero

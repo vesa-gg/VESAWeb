@@ -48,21 +48,23 @@ export interface OverallPlayerStats {
         <div class="player-header-cell">Respawns</div>
         <div class="player-header-cell">Revives</div>
       </div>
-      
-      <div *ngFor="let player of players" class="player-row">
-        <div class="player-cell player-name-col">{{ player.playerName }}</div>
-        <div class="player-cell">{{ getKills(player) }}</div>
-        <div class="player-cell">{{ getDamage(player) | number:'1.0-0' }}</div>
-        <div class="player-cell">{{ getDowns(player) }}</div>
-        <div class="player-cell">{{ getHeadshots(player) }}</div>
-        <div class="player-cell">{{ getAssists(player) }}</div>
-        <div class="player-cell">{{ getShots(player) }}</div>
-        <div class="player-cell">{{ getHits(player) }}</div>
-        <div class="player-cell">{{ getRespawns(player) }}</div>
-        <div class="player-cell">{{ getRevives(player) }}</div>
-      </div>
+    
+      @for (player of players; track player) {
+        <div class="player-row">
+          <div class="player-cell player-name-col">{{ player.playerName }}</div>
+          <div class="player-cell">{{ getKills(player) }}</div>
+          <div class="player-cell">{{ getDamage(player) | number:'1.0-0' }}</div>
+          <div class="player-cell">{{ getDowns(player) }}</div>
+          <div class="player-cell">{{ getHeadshots(player) }}</div>
+          <div class="player-cell">{{ getAssists(player) }}</div>
+          <div class="player-cell">{{ getShots(player) }}</div>
+          <div class="player-cell">{{ getHits(player) }}</div>
+          <div class="player-cell">{{ getRespawns(player) }}</div>
+          <div class="player-cell">{{ getRevives(player) }}</div>
+        </div>
+      }
     </div>
-  `,
+    `,
     styleUrls: ['./player-details.component.css'],
     animations: [
         trigger('slideDown', [

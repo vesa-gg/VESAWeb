@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 
 @Component({
     selector: 'app-join-scrims',
-    imports: [CommonModule],
+    imports: [],
     template: `
     <section class="wrap block">
       <div class="join-panel">

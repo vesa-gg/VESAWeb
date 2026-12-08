@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../auth/auth.service';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { ChipComponent } from '../../components/ui';
 import { AdminSessionService, PREVIEW_PERSONAS } from '../../admin/admin-session.service';
@@ -19,7 +19,7 @@ type AdminTab = 'league' | 'scrims';
  */
 @Component({
     selector: 'app-admin',
-    imports: [CommonModule, RouterModule, ChipComponent, AdminLeagueComponent, AdminScrimsComponent],
+    imports: [RouterModule, ChipComponent, AdminLeagueComponent, AdminScrimsComponent],
     template: `
     <div class="admin">
       <div class="preview-banner" role="note">

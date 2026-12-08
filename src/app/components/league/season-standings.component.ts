@@ -15,82 +15,93 @@ export class SeasonLabelPipe implements PipeTransform {
     imports: [CommonModule, DatePipe, SeasonLabelPipe, IconComponent],
     template: `
     <div class="standings-container">
-      <div *ngIf="loading" class="loading-indicator">Loading standings...</div>
-
-      <div *ngIf="!loading && !summary" class="empty-state">
-        <p>No standings data available for this division.</p>
-      </div>
-
-      <ng-container *ngIf="!loading && summary">
+      @if (loading) {
+        <div class="loading-indicator">Loading standings...</div>
+      }
+    
+      @if (!loading && !summary) {
+        <div class="empty-state">
+          <p>No standings data available for this division.</p>
+        </div>
+      }
+    
+      @if (!loading && summary) {
         <div class="standings-header">
           <h3>{{ summary.season | seasonLabel }} &mdash; Division {{ summary.division }}</h3>
           <p class="generated-note">Last updated {{ summary.generatedAt | date:'mediumDate' }}</p>
         </div>
-
         <!-- Match Point Champion -->
-        <div *ngIf="summary.matchPointChampion" class="champion-banner">
-          <app-icon class="champion-crown" name="trophy" [size]="28" />
-          <div class="champion-info">
-            <div class="champion-label">Match Point Champion</div>
-            <div class="champion-team">{{ summary.matchPointChampion.teamName }}</div>
-            <div class="champion-roster">{{ summary.matchPointChampion.players.join(' &bull; ') }}</div>
+        @if (summary.matchPointChampion) {
+          <div class="champion-banner">
+            <app-icon class="champion-crown" name="trophy" [size]="28" />
+            <div class="champion-info">
+              <div class="champion-label">Match Point Champion</div>
+              <div class="champion-team">{{ summary.matchPointChampion.teamName }}</div>
+              <div class="champion-roster">{{ summary.matchPointChampion.players.join(' &bull; ') }}</div>
+            </div>
           </div>
-        </div>
-
+        }
         <!-- Season Standings (Weeks 1-5) -->
-        <div class="table-section" *ngIf="summary.seasonStandings.length">
-          <h4 class="table-title">Season Standings</h4>
-          <div class="table-scroll">
-            <table class="standings-table">
-              <thead>
-                <tr>
-                  <th class="rank-col">#</th>
-                  <th class="team-col">Team</th>
-                  <th class="pts-col">Points</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let team of summary.seasonStandings; let i = index"
-                    [class.top-three]="i < 3">
-                  <td class="rank-col">
-                    <span class="rank-badge" [attr.data-rank]="team.rank">{{ team.rank }}</span>
-                  </td>
-                  <td class="team-col">{{ team.teamName }}</td>
-                  <td class="pts-col total-pts">{{ team.points }}</td>
-                </tr>
-              </tbody>
-            </table>
+        @if (summary.seasonStandings.length) {
+          <div class="table-section">
+            <h4 class="table-title">Season Standings</h4>
+            <div class="table-scroll">
+              <table class="standings-table">
+                <thead>
+                  <tr>
+                    <th class="rank-col">#</th>
+                    <th class="team-col">Team</th>
+                    <th class="pts-col">Points</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (team of summary.seasonStandings; track team; let i = $index) {
+                    <tr
+                      [class.top-three]="i < 3">
+                      <td class="rank-col">
+                        <span class="rank-badge" [attr.data-rank]="team.rank">{{ team.rank }}</span>
+                      </td>
+                      <td class="team-col">{{ team.teamName }}</td>
+                      <td class="pts-col total-pts">{{ team.points }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-
+        }
         <!-- Match Point Finals Standings -->
-        <div class="table-section" *ngIf="summary.matchPointFinalsStandings.length">
-          <h4 class="table-title">Match Point Finals</h4>
-          <div class="table-scroll">
-            <table class="standings-table">
-              <thead>
-                <tr>
-                  <th class="rank-col">#</th>
-                  <th class="team-col">Team</th>
-                  <th class="pts-col">Points</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let team of summary.matchPointFinalsStandings; let i = index"
-                    [class.top-three]="i < 3">
-                  <td class="rank-col">
-                    <span class="rank-badge" [attr.data-rank]="team.rank">{{ team.rank }}</span>
-                  </td>
-                  <td class="team-col">{{ team.teamName }}</td>
-                  <td class="pts-col total-pts">{{ team.points }}</td>
-                </tr>
-              </tbody>
-            </table>
+        @if (summary.matchPointFinalsStandings.length) {
+          <div class="table-section">
+            <h4 class="table-title">Match Point Finals</h4>
+            <div class="table-scroll">
+              <table class="standings-table">
+                <thead>
+                  <tr>
+                    <th class="rank-col">#</th>
+                    <th class="team-col">Team</th>
+                    <th class="pts-col">Points</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (team of summary.matchPointFinalsStandings; track team; let i = $index) {
+                    <tr
+                      [class.top-three]="i < 3">
+                      <td class="rank-col">
+                        <span class="rank-badge" [attr.data-rank]="team.rank">{{ team.rank }}</span>
+                      </td>
+                      <td class="team-col">{{ team.teamName }}</td>
+                      <td class="pts-col total-pts">{{ team.points }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      </ng-container>
+        }
+      }
     </div>
-  `,
+    `,
     styles: [`
     .standings-container {
       padding: 8px 0;

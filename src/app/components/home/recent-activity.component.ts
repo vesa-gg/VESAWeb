@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { IconComponent, IconName, SectionHeaderComponent } from '../ui';
 
 export interface ActivityItem {
@@ -12,7 +12,7 @@ export interface ActivityItem {
 
 @Component({
     selector: 'app-recent-activity',
-    imports: [CommonModule, IconComponent, SectionHeaderComponent],
+    imports: [IconComponent, SectionHeaderComponent],
     template: `
     <section class="wrap block">
       <app-section-header index="04" title="Latest activity" />

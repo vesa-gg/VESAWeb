@@ -6,7 +6,7 @@ import {
   OnDestroy,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { StatStripComponent, StatItem } from '../ui';
 import { CURRENT_SEASON, SIGNUPS_OPEN } from '../../config/season';
@@ -21,7 +21,7 @@ interface Star {
 
 @Component({
     selector: 'app-home-hero',
-    imports: [CommonModule, RouterModule, StatStripComponent],
+    imports: [RouterModule, StatStripComponent],
     template: `
     <section class="hero">
       <canvas #stars class="stars" aria-hidden="true"></canvas>

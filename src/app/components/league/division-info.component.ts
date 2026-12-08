@@ -1,10 +1,10 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Division } from '../../pages/league/league.component';
 
 @Component({
     selector: 'app-division-info',
-    imports: [CommonModule],
+    imports: [],
     template: `
     <section class="info-section">
       <div class="info-content">

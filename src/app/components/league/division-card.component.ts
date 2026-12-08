@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 
 export interface Division {
@@ -20,7 +20,7 @@ export interface Division {
  */
 @Component({
     selector: 'app-division-card',
-    imports: [CommonModule, RouterModule],
+    imports: [RouterModule],
     template: `
     <a class="division-card"
        [routerLink]="['/league', division.id]"

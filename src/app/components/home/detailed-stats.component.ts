@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { SectionHeaderComponent, StatStripComponent, StatItem } from '../ui';
 
 export interface StatsData {
@@ -11,7 +11,7 @@ export interface StatsData {
 
 @Component({
     selector: 'app-detailed-stats',
-    imports: [CommonModule, SectionHeaderComponent, StatStripComponent],
+    imports: [SectionHeaderComponent, StatStripComponent],
     template: `
     <section class="wrap block">
       <app-section-header index="02" title="By the numbers" />

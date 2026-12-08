@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 
 export interface StatItem {
   label: string;
@@ -17,7 +17,7 @@ export interface StatItem {
  */
 @Component({
     selector: 'app-stat-strip',
-    imports: [CommonModule],
+    imports: [],
     template: `
     <div class="strip" [class.flush]="flush">
       @for (stat of stats; track stat.label) {

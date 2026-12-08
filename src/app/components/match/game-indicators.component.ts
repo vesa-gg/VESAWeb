@@ -6,17 +6,18 @@ import { CommonModule } from '@angular/common';
     imports: [CommonModule],
     template: `
     <div class="game-indicators">
-      <div 
-        *ngFor="let gameNum of gameNumbers" 
-        class="game-indicator"
-        [title]="getTooltipText(gameNum)">
-        <span class="trophy-icon" 
-              [ngClass]="getTrophyClass(gameNum)">
-          ●
-        </span>
-      </div>
+      @for (gameNum of gameNumbers; track gameNum) {
+        <div
+          class="game-indicator"
+          [title]="getTooltipText(gameNum)">
+          <span class="trophy-icon"
+            [ngClass]="getTrophyClass(gameNum)">
+            ●
+          </span>
+        </div>
+      }
     </div>
-  `,
+    `,
     styleUrls: ['./game-indicators.component.css']
 })
 export class GameIndicatorsComponent {

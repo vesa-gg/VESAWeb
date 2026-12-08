@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatchDayTableComponent } from '../match/match-day-table.component';
 import { MatchDayResults, TeamGameResult, PlayerStats } from '../../models/match-day-results.model';
 
@@ -38,26 +38,27 @@ export interface Season {
 
 @Component({
     selector: 'app-archive-match-history',
-    imports: [CommonModule, MatchDayTableComponent],
+    imports: [MatchDayTableComponent],
     template: `
     <div class="matches-section">
       <h2>Historical Matches</h2>
-      
+    
       <div class="matches-list">
-        <div *ngFor="let match of filteredMatches" class="match-card">
-          <div class="match-header">
-            <div class="match-title">
-              <h3>Division {{ match.division }} &middot; {{ getSeasonName(match.seasonId) }} &middot; {{ match.week }}</h3>
+        @for (match of filteredMatches; track match) {
+          <div class="match-card">
+            <div class="match-header">
+              <div class="match-title">
+                <h3>Division {{ match.division }} &middot; {{ getSeasonName(match.seasonId) }} &middot; {{ match.week }}</h3>
+              </div>
             </div>
+            <app-match-day-table
+              [matchResults]="convertToMatchDayResults(match)">
+            </app-match-day-table>
           </div>
-
-          <app-match-day-table 
-            [matchResults]="convertToMatchDayResults(match)">
-          </app-match-day-table>
-        </div>
+        }
       </div>
     </div>
-  `,
+    `,
     styleUrl: './archive-match-history-enhanced.component.css'
 })
 export class ArchiveMatchHistoryComponent {

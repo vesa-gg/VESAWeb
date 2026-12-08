@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of, Observable } from 'rxjs';
 import { map, catchError, switchMap } from 'rxjs/operators';
@@ -24,19 +24,18 @@ interface FilterSeason {
 @Component({
     selector: 'app-scores-archive',
     imports: [
-        CommonModule,
-        FormsModule,
-        ArchiveHeaderComponent,
-        ArchiveFiltersComponent,
-        SeasonChampionsComponent,
-        ArchiveMatchHistoryComponent,
-        ModernPaginationComponent,
-        SeasonStandingsComponent
-    ],
+    FormsModule,
+    ArchiveHeaderComponent,
+    ArchiveFiltersComponent,
+    SeasonChampionsComponent,
+    ArchiveMatchHistoryComponent,
+    ModernPaginationComponent,
+    SeasonStandingsComponent
+],
     template: `
     <div class="scores-archive-container">
       <app-archive-header></app-archive-header>
-
+    
       <app-archive-filters
         [seasons]="seasons"
         [selectedSeason]="selectedSeason"
@@ -46,43 +45,49 @@ interface FilterSeason {
         (divisionChange)="onDivisionChange($event)"
         (viewModeChange)="onViewModeChange($event)">
       </app-archive-filters>
-
+    
       <!-- Match Point Champions View -->
-      <app-season-champions 
-        *ngIf="viewMode === 'champions'"
-        [filteredChampions]="filteredChampions"
-        [selectedDivision]="getDivisionDisplayName(selectedDivision)">
-      </app-season-champions>
-
+      @if (viewMode === 'champions') {
+        <app-season-champions
+          [filteredChampions]="filteredChampions"
+          [selectedDivision]="getDivisionDisplayName(selectedDivision)">
+        </app-season-champions>
+      }
+    
       <!-- Final Leaderboards removed -->
-
+    
       <!-- Season Standings View -->
-      <app-season-standings
-        *ngIf="viewMode === 'standings'"
-        [summary]="divisionSummary"
-        [loading]="loadingStandings">
-      </app-season-standings>
-
+      @if (viewMode === 'standings') {
+        <app-season-standings
+          [summary]="divisionSummary"
+          [loading]="loadingStandings">
+        </app-season-standings>
+      }
+    
       <!-- Match History View -->
-      <ng-container *ngIf="viewMode === 'matches'">
-        <div *ngIf="loading" class="loading-indicator">Loading match data...</div>
-        <div *ngIf="loadingPage && !loading" class="loading-indicator">Loading page...</div>
-
-        <app-archive-match-history
-          *ngIf="!loading"
-          [filteredMatches]="pagedMatches"
-          [seasons]="convertToLeaderboardSeasons(seasons)">
-        </app-archive-match-history>
-
-        <app-modern-pagination
-          *ngIf="!loading && totalPages > 1"
-          [page]="page"
-          [totalPages]="totalPages"
-          (pageChange)="setPage($event)">
-        </app-modern-pagination>
-      </ng-container>
+      @if (viewMode === 'matches') {
+        @if (loading) {
+          <div class="loading-indicator">Loading match data...</div>
+        }
+        @if (loadingPage && !loading) {
+          <div class="loading-indicator">Loading page...</div>
+        }
+        @if (!loading) {
+          <app-archive-match-history
+            [filteredMatches]="pagedMatches"
+            [seasons]="convertToLeaderboardSeasons(seasons)">
+          </app-archive-match-history>
+        }
+        @if (!loading && totalPages > 1) {
+          <app-modern-pagination
+            [page]="page"
+            [totalPages]="totalPages"
+            (pageChange)="setPage($event)">
+          </app-modern-pagination>
+        }
+      }
     </div>
-  `,
+    `,
     styleUrl: './scores-archive.component.css'
 })
 

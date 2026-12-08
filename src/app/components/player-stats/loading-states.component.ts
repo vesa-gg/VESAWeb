@@ -1,19 +1,23 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 
 @Component({
     selector: 'app-loading-states',
-    imports: [CommonModule],
+    imports: [],
     template: `
-    <div *ngIf="isLoading" class="loading-indicator">
-      <div class="spinner"></div>
-      <span>Loading more players...</span>
-    </div>
+    @if (isLoading) {
+      <div class="loading-indicator">
+        <div class="spinner"></div>
+        <span>Loading more players...</span>
+      </div>
+    }
     
-    <div *ngIf="hasMorePlayers && !isLoading" class="load-more-trigger">
-      <span>Scroll down to load more players</span>
-    </div>
-  `,
+    @if (hasMorePlayers && !isLoading) {
+      <div class="load-more-trigger">
+        <span>Scroll down to load more players</span>
+      </div>
+    }
+    `,
     styles: [`
     .loading-indicator {
       display: flex;

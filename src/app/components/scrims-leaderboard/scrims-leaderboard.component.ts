@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { BaseGridComponent, GridConfig } from '../base-grid/base-grid.component';
 import { tierFor } from '../../services/elo/elo-tiers';
 
@@ -21,86 +21,95 @@ export interface ScrimPlayer {
 
 @Component({
     selector: 'app-scrims-leaderboard',
-    imports: [CommonModule, BaseGridComponent],
+    imports: [BaseGridComponent],
     template: `
-    <app-base-grid 
-      [data]="players" 
-      [config]="gridConfig" 
+    <app-base-grid
+      [data]="players"
+      [config]="gridConfig"
       containerClass="scrims-leaderboard-grid">
-      
+    
       <ng-template #cellTemplate let-item let-column="column" let-value="value" let-index="index">
-        <ng-container [ngSwitch]="column.key">
+        @switch (column.key) {
           <!-- Rank Column -->
-          <span *ngSwitchCase="'rank'" class="rank-number">#{{ value }}</span>
-          
+          @case ('rank') {
+            <span class="rank-number">#{{ value }}</span>
+          }
           <!-- Player Column -->
-          <div *ngSwitchCase="'name'" class="player-cell">
-            <div class="player-info">
-              <span class="player-name">{{ value }}</span>
-              <div class="player-details">
-                <span class="elo-tier" [style.color]="getEloTierColor(item.elo)">
-                  {{ getEloTier(item.elo) }}
-                </span>
-                <span 
-                  *ngIf="item.isLeaguePlayer" 
-                  class="league-badge"
-                  [style.color]="getDivisionColor(item.division)"
-                >
-                  {{ item.division }} {{ item.divisionRank ? '#' + item.divisionRank : '' }}
-                </span>
+          @case ('name') {
+            <div class="player-cell">
+              <div class="player-info">
+                <span class="player-name">{{ value }}</span>
+                <div class="player-details">
+                  <span class="elo-tier" [style.color]="getEloTierColor(item.elo)">
+                    {{ getEloTier(item.elo) }}
+                  </span>
+                  @if (item.isLeaguePlayer) {
+                    <span
+                      class="league-badge"
+                      [style.color]="getDivisionColor(item.division)"
+                      >
+                      {{ item.division }} {{ item.divisionRank ? '#' + item.divisionRank : '' }}
+                    </span>
+                  }
+                </div>
               </div>
             </div>
-          </div>
-          
+          }
           <!-- ELO Column -->
-          <div *ngSwitchCase="'elo'" class="elo-cell">
-            <span class="elo-value">{{ value }}</span>
-            <span 
-              class="elo-change"
-              [class.positive]="item.eloChange > 0"
-              [class.negative]="item.eloChange < 0"
-            >
-              {{ item.eloChange > 0 ? '+' : '' }}{{ item.eloChange }}
-            </span>
-          </div>
-          
+          @case ('elo') {
+            <div class="elo-cell">
+              <span class="elo-value">{{ value }}</span>
+              <span
+                class="elo-change"
+                [class.positive]="item.eloChange > 0"
+                [class.negative]="item.eloChange < 0"
+                >
+                {{ item.eloChange > 0 ? '+' : '' }}{{ item.eloChange }}
+              </span>
+            </div>
+          }
           <!-- Stats Column -->
-          <div *ngSwitchCase="'stats'" class="stats-cell">
-            <div class="stat-item">
-              <span class="stat-label">Games:</span>
-              <span class="stat-value">{{ item.gamesPlayed }}</span>
+          @case ('stats') {
+            <div class="stats-cell">
+              <div class="stat-item">
+                <span class="stat-label">Games:</span>
+                <span class="stat-value">{{ item.gamesPlayed }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Kills:</span>
+                <span class="stat-value">{{ item.totalKills }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Avg K/G:</span>
+                <span class="stat-value">{{ item.averageKills }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Win Rate:</span>
+                <span class="stat-value">{{ item.winRate }}%</span>
+              </div>
             </div>
-            <div class="stat-item">
-              <span class="stat-label">Kills:</span>
-              <span class="stat-value">{{ item.totalKills }}</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">Avg K/G:</span>
-              <span class="stat-value">{{ item.averageKills }}</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">Win Rate:</span>
-              <span class="stat-value">{{ item.winRate }}%</span>
-            </div>
-          </div>
-          
+          }
           <!-- Badges Column -->
-          <div *ngSwitchCase="'badges'" class="badges-cell">
-            <span 
-              *ngFor="let badge of value" 
-              class="badge"
-              [class]="getBadgeClass(badge)"
-            >
-              {{ badge }}
-            </span>
-          </div>
-          
+          @case ('badges') {
+            <div class="badges-cell">
+              @for (badge of value; track badge) {
+                <span
+                  class="badge"
+                  [class]="getBadgeClass(badge)"
+                  >
+                  {{ badge }}
+                </span>
+              }
+            </div>
+          }
           <!-- Default -->
-          <span *ngSwitchDefault>{{ value }}</span>
-        </ng-container>
+          @default {
+            <span>{{ value }}</span>
+          }
+        }
       </ng-template>
     </app-base-grid>
-  `,
+    `,
     styleUrl: './scrims-leaderboard.component.css'
 })
 export class ScrimsLeaderboardComponent {

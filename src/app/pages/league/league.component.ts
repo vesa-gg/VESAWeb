@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { LeagueHeaderComponent } from '../../components/league/league-header.component';
 import { DivisionsGridComponent } from '../../components/league/divisions-grid.component';
@@ -21,7 +21,7 @@ export interface Division {
 
 @Component({
     selector: 'app-league',
-    imports: [CommonModule, RouterModule, LeagueHeaderComponent, DivisionsGridComponent],
+    imports: [RouterModule, LeagueHeaderComponent, DivisionsGridComponent],
     templateUrl: './league.component.html',
     styleUrl: './league.component.css'
 })

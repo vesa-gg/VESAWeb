@@ -1,11 +1,11 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { Division } from '../../pages/league/league.component';
 
 @Component({
     selector: 'app-division-header',
-    imports: [CommonModule, RouterModule],
+    imports: [RouterModule],
     template: `
     <section class="division-header" [style.--division-color]="division.color">
       <div class="header-content">

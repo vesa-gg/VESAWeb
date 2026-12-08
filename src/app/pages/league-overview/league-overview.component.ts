@@ -1,11 +1,11 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { IconComponent, SectionHeaderComponent } from '../../components/ui';
 
 @Component({
     selector: 'app-league-overview',
-    imports: [CommonModule, RouterModule, IconComponent, SectionHeaderComponent],
+    imports: [RouterModule, IconComponent, SectionHeaderComponent],
     template: `
     <div class="overview">
 

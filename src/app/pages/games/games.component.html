@@ -26,29 +26,43 @@
         [disabled]="!archiveEnabled"
         [title]="archiveEnabled ? '' : 'League Archive — coming soon'"
         (click)="viewModeSetter = 'archive'">
-        League Archive <span *ngIf="!archiveEnabled" class="soon">(Coming soon)</span>
-      </button>
-    </div>
+        League Archive @if (!archiveEnabled) {
+        <span class="soon">(Coming soon)</span>
+      }
+    </button>
   </div>
+</div>
 
-  <!-- Scrims History View -->
-  <div *ngIf="viewMode === 'current'" class="wrap current-games-view" @fadeSlide>
+<!-- Scrims History View -->
+@if (viewMode === 'current') {
+  <div class="wrap current-games-view" @fadeSlide>
     <app-scrim-filters (searchChange)="onSearchChange($event)"></app-scrim-filters>
-    <div *ngIf="loading" class="loading">Loading scrim records…</div>
-    <div *ngIf="error" class="error">{{ error }}</div>
-    <div class="scrims-list" *ngIf="!loading && !error">
-      <ng-container *ngFor="let scrim of pagedScrims">
-        <app-scrim-collapsible [file]="scrim.file" [matchResults]="scrim.matchResults"></app-scrim-collapsible>
-      </ng-container>
-      <app-modern-pagination [page]="page" [totalPages]="totalPages" (pageChange)="setPage($event)"></app-modern-pagination>
-    </div>
-    <div class="no-results" *ngIf="!loading && !error && pagedScrims.length === 0">
-      <p>No scrim records found.</p>
-    </div>
+    @if (loading) {
+      <div class="loading">Loading scrim records…</div>
+    }
+    @if (error) {
+      <div class="error">{{ error }}</div>
+    }
+    @if (!loading && !error) {
+      <div class="scrims-list">
+        @for (scrim of pagedScrims; track scrim) {
+          <app-scrim-collapsible [file]="scrim.file" [matchResults]="scrim.matchResults"></app-scrim-collapsible>
+        }
+        <app-modern-pagination [page]="page" [totalPages]="totalPages" (pageChange)="setPage($event)"></app-modern-pagination>
+      </div>
+    }
+    @if (!loading && !error && pagedScrims.length === 0) {
+      <div class="no-results">
+        <p>No scrim records found.</p>
+      </div>
+    }
   </div>
+}
 
-  <!-- League Archive View -->
-  <div *ngIf="viewMode === 'archive' && archiveEnabled" class="wrap archive-view" @fadeSlide>
+<!-- League Archive View -->
+@if (viewMode === 'archive' && archiveEnabled) {
+  <div class="wrap archive-view" @fadeSlide>
     <app-scores-archive></app-scores-archive>
   </div>
+}
 </div>

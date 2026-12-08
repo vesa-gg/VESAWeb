@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 
 export interface MatchDetail {
   id: string;
@@ -20,7 +20,7 @@ export interface MatchDetail {
 
 @Component({
     selector: 'app-match-live-section',
-    imports: [CommonModule],
+    imports: [],
     template: `
     <section class="live-section">
       <div class="live-content">

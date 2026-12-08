@@ -1,11 +1,11 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MatchDayResults } from '../../models/match-day-results.model';
 import { MatchDayTableComponent } from '../match/match-day-table.component';
 
 @Component({
     selector: 'app-scrim-collapsible',
-    imports: [CommonModule, MatchDayTableComponent],
+    imports: [MatchDayTableComponent],
     templateUrl: './scrim-collapsible.component.html',
     styleUrl: './scrim-collapsible.component.css'
 })

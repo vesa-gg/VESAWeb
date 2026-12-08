@@ -1,10 +1,10 @@
 import { Component, EventEmitter, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 
 @Component({
     selector: 'app-scrim-filters',
-    imports: [CommonModule, FormsModule],
+    imports: [FormsModule],
     template: `
     <div class="filter-controls">
       <div class="search-box">

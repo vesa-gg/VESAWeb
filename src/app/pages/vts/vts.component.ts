@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import {
   ChipComponent,
   IconComponent,
@@ -30,7 +30,7 @@ interface PriorityTier {
  */
 @Component({
     selector: 'app-vts',
-    imports: [CommonModule, ChipComponent, IconComponent, SectionHeaderComponent, StatStripComponent],
+    imports: [ChipComponent, IconComponent, SectionHeaderComponent, StatStripComponent],
     template: `
     <div class="vts">
 

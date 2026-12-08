@@ -1,5 +1,5 @@
 import { Component, OnInit, HostListener } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { ScrimsLeaderboardComponent, ScrimPlayer } from '../../components/scrims-leaderboard/scrims-leaderboard.component';
 import { PlayerStatsHeaderComponent } from '../../components/player-stats/player-stats-header.component';
@@ -9,13 +9,12 @@ import { LoadingStatesComponent } from '../../components/player-stats/loading-st
 @Component({
     selector: 'app-player-stats',
     imports: [
-        CommonModule,
-        FormsModule,
-        ScrimsLeaderboardComponent,
-        PlayerStatsHeaderComponent,
-        PlayerFiltersComponent,
-        LoadingStatesComponent
-    ],
+    FormsModule,
+    ScrimsLeaderboardComponent,
+    PlayerStatsHeaderComponent,
+    PlayerFiltersComponent,
+    LoadingStatesComponent
+],
     template: `
     <div class="player-stats-container">
       <app-player-stats-header></app-player-stats-header>
@@ -65,7 +64,7 @@ export class PlayerStatsComponent implements OnInit {
   currentPage = 0;
   playersPerPage = 10;
 
-  @HostListener('window:scroll', ['$event'])
+  @HostListener('window:scroll')
   onScroll() {
     if (this.isNearBottom() && this.hasMorePlayers && !this.isLoading) {
       this.loadMorePlayers();

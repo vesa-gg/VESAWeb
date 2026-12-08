@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { IconComponent, SectionHeaderComponent } from '../ui';
 
 @Component({
     selector: 'app-scrim-format',
-    imports: [CommonModule, IconComponent, SectionHeaderComponent],
+    imports: [IconComponent, SectionHeaderComponent],
     template: `
     <section class="wrap block">
       <app-section-header index="03" title="Format &amp; rules" />
