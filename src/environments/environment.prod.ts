@@ -9,6 +9,7 @@ export const environment = {
   },
   features: {
     playerStats: false,
+    teamProfiles: false,
     ratingsLeaderboard: false,
     leagueTwitchEmbeds: false,
     leagueArchive: false,
