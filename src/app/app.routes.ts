@@ -15,7 +15,8 @@ import { PlayerProfileComponent } from './pages/player-profile/player.profile.co
 import { TeamProfileComponent } from './pages/team-profile/team-profile.component';
 import { VtsComponent } from './pages/vts/vts.component';
 import { AdminComponent } from './pages/admin/admin.component';
-import { adminPreviewEnabled } from './admin/admin-session.service';
+import { AuthPreviewComponent } from './pages/auth/auth-preview.component';
+import { AuthCallbackComponent } from './pages/auth/auth-callback.component';
 
 const playerStatsGuard: CanActivateFn = () => {
   if (environment.features.playerStats) {
@@ -29,11 +30,25 @@ const teamProfilesGuard: CanActivateFn = () => {
       return true;
     }
     return inject(Router).createUrlTree(['/']);
-  };
+};
 
-// /admin preview: localhost and dev.vesa.gg only, until Discord login (#78).
+// /admin preview: dev only, until Discord login (#78).
 const adminPreviewGuard: CanActivateFn = () => {
-  if (adminPreviewEnabled()) {
+  if (environment.features.adminPreview) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
+const vtsPageGuard: CanActivateFn = () => {
+  if (environment.features.vtsPage) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
+const discordLoginGuard: CanActivateFn = () => {
+  if (environment.features.discordLogin) {
     return true;
   }
   return inject(Router).createUrlTree(['/']);
@@ -59,8 +74,10 @@ export const routes: Routes = [
   { path: 'league/signup', component: LeagueSignupComponent },
   { path: 'league/:id', component: DivisionComponent },
   { path: 'match/:id', component: MatchComponent },
-  { path: 'vts', component: VtsComponent },
+  { path: 'vts', component: VtsComponent, canActivate: [vtsPageGuard] },
   { path: 'admin', component: AdminComponent, canActivate: [adminPreviewGuard] },
+  { path: 'auth/preview', component: AuthPreviewComponent, canActivate: [discordLoginGuard] },
+  { path: 'auth/callback', component: AuthCallbackComponent, canActivate: [discordLoginGuard] },
   { path: 'ratings', component: RatingsComponent, canActivate: [ratingsLeaderboardGuard] },
   { path: '**', redirectTo: '' }
 ];

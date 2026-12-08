@@ -1,3 +1,5 @@
+// Dev: local `ng serve` and dev.vesa.gg (`npm run build:dev`).
+// vesa.gg uses environment.prod.ts.
 export const environment = {
   production: false,
   nhost: {
@@ -8,13 +10,15 @@ export const environment = {
     inviteUrl: 'https://chat.vesa.gg/league'
   },
   features: {
-    playerStats: false,
+    playerStats: true,
     teamProfiles: false,
     ratingsLeaderboard: false,
     leagueTwitchEmbeds: true,
+    vtsPage: true,
     leagueArchive: true,
-    // /admin preview (mock data until Discord login, #78). Checked at runtime:
-    // dev.vesa.gg and vesa.gg share the production build.
-    adminPreviewHosts: ['localhost', '127.0.0.1', 'dev.vesa.gg']
+    // Discord sign-in UI. Uses sample accounts until a Discord app is connected (#78).
+    discordLogin: true,
+    // /admin preview: mock data until Discord login (#78).
+    adminPreview: true
   }
 };

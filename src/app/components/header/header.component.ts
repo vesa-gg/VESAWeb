@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, ElementRef, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/season';
+import { AuthService, initials } from '../../auth/auth.service';
 
 @Component({
   selector: 'app-header',
@@ -29,7 +30,9 @@ import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/sea
         <nav class="links" aria-label="Primary">
           <a routerLink="/league" routerLinkActive="active">League</a>
           <a routerLink="/scrims" routerLinkActive="active">Scrims</a>
-          <a routerLink="/vts" routerLinkActive="active">VTS</a>
+          @if (environment.features.vtsPage) {
+            <a routerLink="/vts" routerLinkActive="active">VTS</a>
+          }
           @if (environment.features.playerStats) {
             <a routerLink="/players" routerLinkActive="active">Players</a>
           }
@@ -43,6 +46,39 @@ import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/sea
           class="btn primary small register"
           routerLink="/league/signup"
         >Register</a>
+
+        @if (environment.features.discordLogin) {
+          @if (auth.session(); as s) {
+            <div class="account">
+              <button
+                type="button"
+                class="avatar-btn"
+                (click)="toggleAccountMenu()"
+                [attr.aria-expanded]="isAccountMenuOpen"
+                aria-haspopup="menu"
+                [attr.aria-label]="'Account menu for ' + s.displayName"
+              >
+                <span class="avatar" aria-hidden="true">
+                  @if (s.avatarUrl) { <img [src]="s.avatarUrl" alt="" /> } @else { {{ initialsOf(s.displayName) }} }
+                </span>
+              </button>
+              @if (isAccountMenuOpen) {
+                <div class="account-menu" role="menu">
+                  <div class="account-who">
+                    <span class="account-name">{{ s.displayName }}</span>
+                    <span class="account-sub">Signed in with Discord</span>
+                  </div>
+                  @if (environment.features.adminPreview && auth.isAnyAdmin()) {
+                    <a role="menuitem" routerLink="/admin" (click)="closeAccountMenu()">Admin tools</a>
+                  }
+                  <button type="button" role="menuitem" (click)="signOut()">Sign out</button>
+                </div>
+              }
+            </div>
+          } @else {
+            <button type="button" class="btn ghost small sign-in" (click)="auth.signIn()">Sign in</button>
+          }
+        }
 
         <button
           class="mobile-toggle"
@@ -60,7 +96,9 @@ import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/sea
       <nav class="mobile-menu" [class.open]="isNavOpen" aria-label="Primary mobile">
         <a routerLink="/league" routerLinkActive="active" (click)="closeNav()">League</a>
         <a routerLink="/scrims" routerLinkActive="active" (click)="closeNav()">Scrims</a>
-        <a routerLink="/vts" routerLinkActive="active" (click)="closeNav()">VTS</a>
+        @if (environment.features.vtsPage) {
+          <a routerLink="/vts" routerLinkActive="active" (click)="closeNav()">VTS</a>
+        }
         @if (environment.features.playerStats) {
           <a routerLink="/players" routerLinkActive="active" (click)="closeNav()">Players</a>
         }
@@ -73,6 +111,20 @@ import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/sea
           routerLink="/league/signup"
           (click)="closeNav()"
         >Register</a>
+        @if (environment.features.discordLogin) {
+          @if (auth.session(); as s) {
+            <div class="mobile-account">
+              <span class="avatar" aria-hidden="true">{{ initialsOf(s.displayName) }}</span>
+              <span>{{ s.displayName }}</span>
+            </div>
+            @if (environment.features.adminPreview && auth.isAnyAdmin()) {
+              <a routerLink="/admin" routerLinkActive="active" (click)="closeNav()">Admin tools</a>
+            }
+            <button type="button" class="btn ghost small" (click)="signOut()">Sign out</button>
+          } @else {
+            <button type="button" class="btn ghost small" (click)="closeNav(); auth.signIn()">Sign in with Discord</button>
+          }
+        }
       </nav>
     </header>
   `,
@@ -197,6 +249,82 @@ import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/sea
       flex-shrink: 0;
     }
 
+    /* ---------- account ---------- */
+    .sign-in { flex-shrink: 0; margin-left: -16px; }
+    .account { position: relative; flex-shrink: 0; margin-left: -12px; }
+    .avatar-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      border-radius: 50%;
+    }
+    .avatar-btn:focus-visible { outline: 2px solid var(--vesa-cyan); outline-offset: 2px; }
+    .avatar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: var(--vesa-raised);
+      border: 1px solid var(--vesa-line-strong);
+      color: var(--vesa-text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-btn:hover .avatar, .avatar-btn[aria-expanded="true"] .avatar { border-color: var(--vesa-red); }
+    .account-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 10px);
+      min-width: 220px;
+      background: var(--vesa-panel);
+      border: 1px solid var(--vesa-line-strong);
+      border-radius: 6px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .account-who {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 10px 12px;
+      border-bottom: 1px solid var(--vesa-line);
+      margin-bottom: 4px;
+    }
+    .account-name { color: var(--vesa-text); font-size: 14px; }
+    .account-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--vesa-faint);
+    }
+    .account-menu a, .account-menu button {
+      background: none;
+      border: none;
+      text-align: left;
+      font: inherit;
+      font-size: 13px;
+      color: var(--vesa-dim);
+      text-decoration: none;
+      padding: 9px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .account-menu a:hover, .account-menu a:focus-visible,
+    .account-menu button:hover, .account-menu button:focus-visible {
+      background: var(--vesa-raised);
+      color: var(--vesa-text);
+    }
+
     /* ---------- mobile ---------- */
     .mobile-toggle {
       display: none;
@@ -231,7 +359,9 @@ import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/sea
 
     @media (max-width: 768px) {
       .links,
-      .register {
+      .register,
+      .sign-in,
+      .account {
         display: none;
       }
       .ticker-right {
@@ -284,11 +414,23 @@ import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/sea
       .mobile-menu .btn {
         margin-top: 12px;
       }
+      .mobile-account {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 10px 0;
+        color: var(--vesa-text);
+        font-size: 14px;
+      }
     }
   `]
 })
 export class HeaderComponent {
+  protected readonly auth = inject(AuthService);
+  private readonly host = inject(ElementRef<HTMLElement>);
   protected readonly environment = environment;
+  protected readonly initialsOf = initials;
+  isAccountMenuOpen = false;
   protected readonly season = CURRENT_SEASON;
   protected readonly signupsOpenDate = formatTickerDate(SIGNUPS_OPEN);
   isNavOpen = false;
@@ -299,5 +441,31 @@ export class HeaderComponent {
 
   closeNav() {
     this.isNavOpen = false;
+  }
+
+  toggleAccountMenu() {
+    this.isAccountMenuOpen = !this.isAccountMenuOpen;
+  }
+
+  closeAccountMenu() {
+    this.isAccountMenuOpen = false;
+  }
+
+  signOut() {
+    this.auth.signOut();
+    this.closeAccountMenu();
+    this.closeNav();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    if (this.isAccountMenuOpen && !this.host.nativeElement.querySelector('.account')?.contains(event.target as Node)) {
+      this.closeAccountMenu();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    this.closeAccountMenu();
   }
 }

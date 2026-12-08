@@ -1,20 +1,17 @@
 import { TestBed } from '@angular/core/testing';
-import { AdminSessionService, adminPreviewEnabled } from './admin-session.service';
+import { provideRouter } from '@angular/router';
+import { AdminSessionService } from './admin-session.service';
 
 describe('admin preview', () => {
-  it('is enabled on localhost and dev.vesa.gg only', () => {
-    expect(adminPreviewEnabled('localhost')).toBeTrue();
-    expect(adminPreviewEnabled('dev.vesa.gg')).toBeTrue();
-    expect(adminPreviewEnabled('vesa.gg')).toBeFalse();
-    expect(adminPreviewEnabled('www.vesa.gg')).toBeFalse();
-  });
-
   describe('AdminSessionService', () => {
     let service: AdminSessionService;
     beforeEach(() => {
-      TestBed.configureTestingModule({});
+      localStorage.removeItem('vesa.previewSession');
+      TestBed.configureTestingModule({ providers: [provideRouter([])] });
       service = TestBed.inject(AdminSessionService);
     });
+
+    afterEach(() => localStorage.removeItem('vesa.previewSession'));
 
     it('gives a league admin only the league tab', () => {
       service.selectPersona('league-admin');
@@ -33,6 +30,7 @@ describe('admin preview', () => {
       expect(service.isAnyAdmin()).toBeFalse();
       service.selectPersona('signed-out');
       expect(service.session()).toBeNull();
+      expect(service.persona().id).toBe('signed-out');
       expect(service.isAnyAdmin()).toBeFalse();
     });
   });
