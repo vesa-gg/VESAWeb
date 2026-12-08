@@ -1,17 +1,11 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
+import { AuthService } from '../auth/auth.service';
+import { PREVIEW_ACCOUNTS, type Permission, type Session } from '../auth/preview-accounts';
 
-/**
- * Permissions, mirroring vesa-gg/core's `PERMISSIONS` and the `permissions`
- * enum table (see core auth-design.md). Keep in step with core.
- */
-export type Permission = 'scrim_admin' | 'lobby_host' | 'league_admin' | 'moderator';
+export type { Permission } from '../auth/preview-accounts';
 
-/** Shape of the Worker's planned `GET /me` response (#78, core step 5). */
-export interface AdminSession {
-  discordId: string;
-  displayName: string;
-  permissions: Permission[];
-}
+/** What the admin pages need from the session (`GET /me`, #78). */
+export type AdminSession = Session;
 
 export interface PreviewPersona {
   id: string;
@@ -19,61 +13,34 @@ export interface PreviewPersona {
   session: AdminSession | null;
 }
 
-/**
- * Personas for the admin preview. Each one is what `/me` would return for
- * that kind of user, so every permission combination can be checked
- * before real Discord login exists.
- */
+/** The sign-in preview's sample accounts, plus "signed out", for the admin page's switcher. */
 export const PREVIEW_PERSONAS: PreviewPersona[] = [
-  {
-    id: 'league-admin',
-    label: 'League admin',
-    session: { discordId: '100000000000000001', displayName: 'Preview League Admin', permissions: ['league_admin'] },
-  },
-  {
-    id: 'scrim-admin',
-    label: 'Scrim admin',
-    session: { discordId: '100000000000000002', displayName: 'Preview Scrim Admin', permissions: ['scrim_admin', 'moderator'] },
-  },
-  {
-    id: 'lobby-host',
-    label: 'Lobby host',
-    session: { discordId: '100000000000000003', displayName: 'Preview Lobby Host', permissions: ['lobby_host'] },
-  },
-  {
-    id: 'staff',
-    label: 'All staff',
-    session: {
-      discordId: '100000000000000004',
-      displayName: 'Preview Staff',
-      permissions: ['league_admin', 'scrim_admin', 'lobby_host', 'moderator'],
-    },
-  },
-  { id: 'player', label: 'Regular player', session: { discordId: '100000000000000005', displayName: 'Preview Player', permissions: [] } },
+  ...PREVIEW_ACCOUNTS,
   { id: 'signed-out', label: 'Signed out', session: null },
 ];
 
 /**
- * Who the current user is and what they may do.
- *
- * PREVIEW: the session comes from a mock persona. When Discord login and the
- * Worker's `/me` exist (#78), replace `selectPersona` / `session` with a
- * call to `GET /me` using the Nhost access token. Pages only read
- * `session`, `can()` and the derived signals, so they don't need to change.
+ * Admin view of the signed-in user. Reads the session from AuthService, so
+ * signing in through the header and switching accounts on /admin agree.
  */
 @Injectable({ providedIn: 'root' })
 export class AdminSessionService {
-  private readonly personaId = signal(PREVIEW_PERSONAS[3].id);
+  private readonly auth = inject(AuthService);
 
-  readonly persona = computed(() => PREVIEW_PERSONAS.find((p) => p.id === this.personaId()) ?? PREVIEW_PERSONAS[0]);
-  readonly session = computed(() => this.persona().session);
+  readonly session = this.auth.session;
+  readonly persona = computed(
+    () => PREVIEW_PERSONAS.find((p) => p.session?.discordId === this.session()?.discordId) ?? PREVIEW_PERSONAS[PREVIEW_PERSONAS.length - 1],
+  );
 
   readonly canLeague = computed(() => this.can('league_admin'));
   readonly canScrims = computed(() => this.can('scrim_admin') || this.can('lobby_host'));
   readonly isAnyAdmin = computed(() => this.canLeague() || this.canScrims() || this.can('moderator'));
 
+  /** Preview only: switch to another sample account, or sign out. */
   selectPersona(id: string): void {
-    this.personaId.set(id);
+    if (!this.auth.completeSignIn(id)) {
+      this.auth.signOut();
+    }
   }
 
   can(permission: Permission): boolean {

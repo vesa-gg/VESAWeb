@@ -32,7 +32,7 @@ static build and proxies external API calls (see `wrangler.jsonc` and
 
 Each has its own Angular config. dev builds with `npm run build:dev` and uses
 `src/environments/environment.ts` (also used by `npm start`), so features under
-test (`playerStats`, `vtsPage`, `adminPreview`, ...) are on. prod builds with
+test (`playerStats`, `vtsPage`, `adminPreview`, `discordLogin`, ...) are on. prod builds with
 `npm run build` and uses `environment.prod.ts`. To launch a feature, flip its
 flag in `environment.prod.ts`.
 

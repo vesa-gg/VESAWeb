@@ -15,6 +15,8 @@ export const environment = {
     leagueTwitchEmbeds: true,
     vtsPage: true,
     leagueArchive: true,
+    // Discord sign-in UI. Uses sample accounts until a Discord app is connected (#78).
+    discordLogin: true,
     // /admin preview: mock data until Discord login (#78).
     adminPreview: true
   }

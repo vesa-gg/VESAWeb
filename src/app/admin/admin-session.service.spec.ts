@@ -1,13 +1,17 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AdminSessionService } from './admin-session.service';
 
 describe('admin preview', () => {
   describe('AdminSessionService', () => {
     let service: AdminSessionService;
     beforeEach(() => {
-      TestBed.configureTestingModule({});
+      localStorage.removeItem('vesa.previewSession');
+      TestBed.configureTestingModule({ providers: [provideRouter([])] });
       service = TestBed.inject(AdminSessionService);
     });
+
+    afterEach(() => localStorage.removeItem('vesa.previewSession'));
 
     it('gives a league admin only the league tab', () => {
       service.selectPersona('league-admin');
@@ -26,6 +30,7 @@ describe('admin preview', () => {
       expect(service.isAnyAdmin()).toBeFalse();
       service.selectPersona('signed-out');
       expect(service.session()).toBeNull();
+      expect(service.persona().id).toBe('signed-out');
       expect(service.isAnyAdmin()).toBeFalse();
     });
   });
