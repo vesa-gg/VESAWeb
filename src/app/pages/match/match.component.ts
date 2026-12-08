@@ -16,18 +16,17 @@ const DIVISION_NAMES: Record<number, string> = {
 };
 
 @Component({
-  selector: 'app-match',
-  standalone: true,
-  imports: [
-    CommonModule, 
-    RouterModule, 
-    MatchHeaderComponent, 
-    MatchResultsComponent,
-    MatchDayTableComponent,
-    MatchLiveSectionComponent, 
-    MatchUpcomingSectionComponent
-  ],
-  template: `
+    selector: 'app-match',
+    imports: [
+        CommonModule,
+        RouterModule,
+        MatchHeaderComponent,
+        MatchResultsComponent,
+        MatchDayTableComponent,
+        MatchLiveSectionComponent,
+        MatchUpcomingSectionComponent
+    ],
+    template: `
     <div class="match-container" *ngIf="match">
       <!-- Match Header -->
       <app-match-header [match]="match"></app-match-header>
@@ -63,7 +62,7 @@ const DIVISION_NAMES: Record<number, string> = {
       <a routerLink="/league" class="back-link">â† Back to League</a>
     </div>
   `,
-  styleUrl: './match.component.css'
+    styleUrl: './match.component.css'
 })
 export class MatchComponent implements OnInit {
   match: MatchDetail | null = null;

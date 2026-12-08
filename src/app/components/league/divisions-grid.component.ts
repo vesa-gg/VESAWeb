@@ -4,10 +4,9 @@ import { DivisionCardComponent, Division } from './division-card.component';
 import { SectionHeaderComponent } from '../ui';
 
 @Component({
-  selector: 'app-divisions-grid',
-  standalone: true,
-  imports: [CommonModule, DivisionCardComponent, SectionHeaderComponent],
-  template: `
+    selector: 'app-divisions-grid',
+    imports: [CommonModule, DivisionCardComponent, SectionHeaderComponent],
+    template: `
     <section class="wrap divisions-section">
       <app-section-header index="01" title="Divisions" />
       <p class="meta">{{ divisions?.length ?? 0 }} active divisions this season</p>
@@ -21,7 +20,7 @@ import { SectionHeaderComponent } from '../ui';
       </div>
     </section>
   `,
-  styles: [`
+    styles: [`
     .divisions-section {
       padding-top: 56px;
     }

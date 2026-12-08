@@ -20,11 +20,10 @@ export interface Division {
 }
 
 @Component({
-  selector: 'app-league',
-  standalone: true,
-  imports: [CommonModule, RouterModule, LeagueHeaderComponent, DivisionsGridComponent],
-  templateUrl: './league.component.html',
-  styleUrl: './league.component.css'
+    selector: 'app-league',
+    imports: [CommonModule, RouterModule, LeagueHeaderComponent, DivisionsGridComponent],
+    templateUrl: './league.component.html',
+    styleUrl: './league.component.css'
 })
 export class LeagueComponent implements OnInit {
   currentSeason = 14;

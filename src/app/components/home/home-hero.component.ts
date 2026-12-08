@@ -20,10 +20,9 @@ interface Star {
 }
 
 @Component({
-  selector: 'app-home-hero',
-  standalone: true,
-  imports: [CommonModule, RouterModule, StatStripComponent],
-  template: `
+    selector: 'app-home-hero',
+    imports: [CommonModule, RouterModule, StatStripComponent],
+    template: `
     <section class="hero">
       <canvas #stars class="stars" aria-hidden="true"></canvas>
       <div class="glow" aria-hidden="true"></div>
@@ -48,7 +47,7 @@ interface Star {
       <app-stat-strip [stats]="heroStats" />
     </div>
   `,
-  styles: [`
+    styles: [`
     :host {
       display: block;
     }

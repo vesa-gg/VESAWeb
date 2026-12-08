@@ -11,10 +11,9 @@ export class SeasonLabelPipe implements PipeTransform {
 }
 
 @Component({
-  selector: 'app-season-standings',
-  standalone: true,
-  imports: [CommonModule, DatePipe, SeasonLabelPipe, IconComponent],
-  template: `
+    selector: 'app-season-standings',
+    imports: [CommonModule, DatePipe, SeasonLabelPipe, IconComponent],
+    template: `
     <div class="standings-container">
       <div *ngIf="loading" class="loading-indicator">Loading standings...</div>
 
@@ -92,7 +91,7 @@ export class SeasonLabelPipe implements PipeTransform {
       </ng-container>
     </div>
   `,
-  styles: [`
+    styles: [`
     .standings-container {
       padding: 8px 0;
     }

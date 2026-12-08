@@ -7,17 +7,16 @@ import { PlayerFiltersComponent } from '../../components/player-stats/player-fil
 import { LoadingStatesComponent } from '../../components/player-stats/loading-states.component';
 
 @Component({
-  selector: 'app-player-stats',
-  standalone: true,
-  imports: [
-    CommonModule, 
-    FormsModule, 
-    ScrimsLeaderboardComponent,
-    PlayerStatsHeaderComponent,
-    PlayerFiltersComponent,
-    LoadingStatesComponent
-  ],
-  template: `
+    selector: 'app-player-stats',
+    imports: [
+        CommonModule,
+        FormsModule,
+        ScrimsLeaderboardComponent,
+        PlayerStatsHeaderComponent,
+        PlayerFiltersComponent,
+        LoadingStatesComponent
+    ],
+    template: `
     <div class="player-stats-container">
       <app-player-stats-header></app-player-stats-header>
       
@@ -37,7 +36,7 @@ import { LoadingStatesComponent } from '../../components/player-stats/loading-st
       </div>
     </div>
   `,
-  styles: [`
+    styles: [`
     .player-stats-container {
       max-width: 1400px;
       margin: 0 auto;

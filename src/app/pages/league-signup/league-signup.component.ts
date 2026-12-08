@@ -45,10 +45,9 @@ function emptyRosterPlayer(): RosterPlayer {
 }
 
 @Component({
-  selector: 'app-league-signup',
-  standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, LeagueScheduleComponent],
-  template: `
+    selector: 'app-league-signup',
+    imports: [CommonModule, RouterModule, FormsModule, LeagueScheduleComponent],
+    template: `
     <div class="signup-container">
       <div class="signup-header">
         <a routerLink="/league" class="back-link">← League Overview</a>
@@ -246,7 +245,7 @@ function emptyRosterPlayer(): RosterPlayer {
 
     </div>
   `,
-  styles: [`
+    styles: [`
     .signup-container {
       min-height: 100vh;
       width: 100%;

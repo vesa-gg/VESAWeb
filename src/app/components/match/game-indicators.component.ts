@@ -2,10 +2,9 @@ import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'app-game-indicators',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-game-indicators',
+    imports: [CommonModule],
+    template: `
     <div class="game-indicators">
       <div 
         *ngFor="let gameNum of gameNumbers" 
@@ -18,7 +17,7 @@ import { CommonModule } from '@angular/common';
       </div>
     </div>
   `,
-  styleUrls: ['./game-indicators.component.css']
+    styleUrls: ['./game-indicators.component.css']
 })
 export class GameIndicatorsComponent {
   @Input() gameNumbers: number[] = [];

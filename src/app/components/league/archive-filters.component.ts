@@ -5,10 +5,9 @@ import { LeagueSeason } from '../../models/season.model';
 export type Season = LeagueSeason;
 
 @Component({
-  selector: 'app-archive-filters',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  template: `
+    selector: 'app-archive-filters',
+    imports: [CommonModule, FormsModule],
+    template: `
     <div class="filter-section">
       <div class="filter-row">
         <select [(ngModel)]="selectedSeason" (ngModelChange)="onSeasonChange()" class="filter-select">
@@ -33,7 +32,7 @@ export type Season = LeagueSeason;
       </div>
     </div>
   `,
-  styles: [`
+    styles: [`
     .filter-section {
       margin-bottom: 32px;
     }

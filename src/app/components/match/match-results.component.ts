@@ -23,10 +23,9 @@ export interface OverallStanding {
 }
 
 @Component({
-  selector: 'app-match-results',
-  standalone: true,
-  imports: [CommonModule, BaseGridComponent],
-  template: `
+    selector: 'app-match-results',
+    imports: [CommonModule, BaseGridComponent],
+    template: `
     <section class="results-section" *ngIf="gameResults && getGameNumbers().length > 0">
       <div class="results-content">
         <h2>Match Results</h2>
@@ -102,7 +101,7 @@ export interface OverallStanding {
       </div>
     </section>
   `,
-  styleUrl: './match-results.component.css'
+    styleUrl: './match-results.component.css'
 })
 export class MatchResultsComponent {
   @Input() gameResults!: MatchResults;

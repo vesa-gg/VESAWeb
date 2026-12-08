@@ -22,10 +22,9 @@ export interface GridConfig {
 }
 
 @Component({
-  selector: 'app-base-grid',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-base-grid',
+    imports: [CommonModule],
+    template: `
     <div class="grid-container" [class]="containerClass">
       <!-- Header -->
       <div class="grid-header" *ngIf="config.showHeader !== false" [style.grid-template-columns]="getGridColumns()">
@@ -82,7 +81,7 @@ export interface GridConfig {
       </div>
     </ng-template>
   `,
-  styleUrl: './base-grid.component.css'
+    styleUrl: './base-grid.component.css'
 })
 export class BaseGridComponent {
   @Input() data: any[] = [];

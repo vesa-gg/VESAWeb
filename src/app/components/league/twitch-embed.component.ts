@@ -3,15 +3,14 @@ import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Component({
-  selector: 'app-twitch-embed',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-twitch-embed',
+    imports: [CommonModule],
+    template: `
     <div class="twitch-wrapper" *ngIf="channel">
       <iframe [src]="embedUrl" [style.height]="height" allowfullscreen frameborder="0" scrolling="no"></iframe>
     </div>
   `,
-  styles: [`
+    styles: [`
     .twitch-wrapper {
       width: 100%;
       border-radius: 12px;

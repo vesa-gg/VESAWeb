@@ -30,10 +30,9 @@ export interface OverallTeamStanding {
 }
 
 @Component({
-  selector: 'app-overall-standings-table',
-  standalone: true,
-  imports: [CommonModule, PlayerDetailsComponent, GameIndicatorsComponent],
-  template: `
+    selector: 'app-overall-standings-table',
+    imports: [CommonModule, PlayerDetailsComponent, GameIndicatorsComponent],
+    template: `
     <div class="overall-standings-container">
       <div class="standings-table">
         <div class="table-header">
@@ -80,7 +79,7 @@ export interface OverallTeamStanding {
       </div>
     </div>
   `,
-  styleUrls: ['./overall-standings-table.component.css']
+    styleUrls: ['./overall-standings-table.component.css']
 })
 export class OverallStandingsTableComponent {
   @Input() standings: OverallTeamStanding[] = [];

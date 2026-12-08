@@ -22,19 +22,18 @@ interface FilterSeason {
 }
 
 @Component({
-  selector: 'app-scores-archive',
-  standalone: true,
-  imports: [
-    CommonModule, 
-    FormsModule, 
-    ArchiveHeaderComponent,
-    ArchiveFiltersComponent,
-    SeasonChampionsComponent,
-    ArchiveMatchHistoryComponent,
-    ModernPaginationComponent,
-    SeasonStandingsComponent
-  ],
-  template: `
+    selector: 'app-scores-archive',
+    imports: [
+        CommonModule,
+        FormsModule,
+        ArchiveHeaderComponent,
+        ArchiveFiltersComponent,
+        SeasonChampionsComponent,
+        ArchiveMatchHistoryComponent,
+        ModernPaginationComponent,
+        SeasonStandingsComponent
+    ],
+    template: `
     <div class="scores-archive-container">
       <app-archive-header></app-archive-header>
 
@@ -84,7 +83,7 @@ interface FilterSeason {
       </ng-container>
     </div>
   `,
-  styleUrl: './scores-archive.component.css'
+    styleUrl: './scores-archive.component.css'
 })
 
 export class ScoresArchiveComponent implements OnInit {

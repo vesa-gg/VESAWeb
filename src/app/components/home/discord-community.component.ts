@@ -2,10 +2,9 @@ import { Component } from '@angular/core';
 import { IconComponent, SectionHeaderComponent } from '../ui';
 
 @Component({
-  selector: 'app-discord-community',
-  standalone: true,
-  imports: [IconComponent, SectionHeaderComponent],
-  template: `
+    selector: 'app-discord-community',
+    imports: [IconComponent, SectionHeaderComponent],
+    template: `
     <section class="wrap block">
       <app-section-header index="03" title="Community" />
       <div class="servers">
@@ -38,7 +37,7 @@ import { IconComponent, SectionHeaderComponent } from '../ui';
       </div>
     </section>
   `,
-  styles: [`
+    styles: [`
     :host {
       display: block;
     }

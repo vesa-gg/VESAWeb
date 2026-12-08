@@ -4,10 +4,9 @@ import { ScrimsLeaderboardComponent, ScrimPlayer } from '../scrims-leaderboard/s
 import { ChipComponent, SectionHeaderComponent } from '../ui';
 
 @Component({
-  selector: 'app-scrims-leaderboard-section',
-  standalone: true,
-  imports: [CommonModule, ScrimsLeaderboardComponent, ChipComponent, SectionHeaderComponent],
-  template: `
+    selector: 'app-scrims-leaderboard-section',
+    imports: [CommonModule, ScrimsLeaderboardComponent, ChipComponent, SectionHeaderComponent],
+    template: `
     <section class="wrap block">
       <app-section-header index="01" title="Leaderboard">
         <app-chip variant="red">Beta</app-chip>
@@ -22,7 +21,7 @@ import { ChipComponent, SectionHeaderComponent } from '../ui';
       <app-scrims-leaderboard [players]="players"></app-scrims-leaderboard>
     </section>
   `,
-  styles: [`
+    styles: [`
     :host {
       display: block;
     }

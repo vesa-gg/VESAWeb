@@ -18,10 +18,9 @@ type AdminTab = 'league' | 'scrims';
  * switcher here is for trying permission combinations and goes away then.
  */
 @Component({
-  selector: 'app-admin',
-  standalone: true,
-  imports: [CommonModule, RouterModule, ChipComponent, AdminLeagueComponent, AdminScrimsComponent],
-  template: `
+    selector: 'app-admin',
+    imports: [CommonModule, RouterModule, ChipComponent, AdminLeagueComponent, AdminScrimsComponent],
+    template: `
     <div class="admin">
       <div class="preview-banner" role="note">
         <div class="wrap banner-row">
@@ -92,7 +91,7 @@ type AdminTab = 'league' | 'scrims';
       </section>
     </div>
   `,
-  styles: [`
+    styles: [`
     .admin {
       min-height: 100vh;
       background: var(--vesa-void);
@@ -221,7 +220,7 @@ type AdminTab = 'league' | 'scrims';
       font-size: 14px;
     }
     .gate-action { margin-top: 20px; }
-  `],
+  `]
 })
 export class AdminComponent {
   readonly sessionService = inject(AdminSessionService);

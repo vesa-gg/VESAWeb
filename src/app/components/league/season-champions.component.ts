@@ -23,10 +23,9 @@ export interface SeasonChampions {
 }
 
 @Component({
-  selector: 'app-season-champions',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-season-champions',
+    imports: [CommonModule],
+    template: `
     <div class="champions-section">
       <h2>Match Point Champions</h2>
       <div *ngIf="!filteredChampions || filteredChampions.length === 0" class="no-data">No match point champion data for the selected season/division.</div>
@@ -85,7 +84,7 @@ export interface SeasonChampions {
       </div>
     </div>
   `,
-  styles: [`
+    styles: [`
     .champions-section h2 {
       font-family: var(--font-display);
       font-size: 24px;

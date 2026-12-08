@@ -4,10 +4,9 @@ import { ChipComponent, SectionHeaderComponent } from '../ui';
 import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
 
 @Component({
-  selector: 'app-elo-system',
-  standalone: true,
-  imports: [CommonModule, ChipComponent, SectionHeaderComponent],
-  template: `
+    selector: 'app-elo-system',
+    imports: [CommonModule, ChipComponent, SectionHeaderComponent],
+    template: `
     <section class="wrap block">
       <app-section-header index="02" title="VESA Rating">
         <app-chip variant="red">Beta</app-chip>
@@ -49,7 +48,7 @@ import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
       </div>
     </section>
   `,
-  styles: [`
+    styles: [`
     :host {
       display: block;
     }

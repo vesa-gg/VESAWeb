@@ -6,10 +6,9 @@ import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/sea
 import { AuthService, initials } from '../../auth/auth.service';
 
 @Component({
-  selector: 'app-header',
-  standalone: true,
-  imports: [CommonModule, RouterModule],
-  template: `
+    selector: 'app-header',
+    imports: [CommonModule, RouterModule],
+    template: `
     <div class="ticker">
       <div class="wrap ticker-row">
         <span class="ticker-left"><b>VESA</b> // VIRTUAL ESPORTS ASSOCIATION</span>
@@ -134,7 +133,7 @@ import { AuthService, initials } from '../../auth/auth.service';
       </nav>
     </header>
   `,
-  styles: [`
+    styles: [`
     :host {
       display: block;
       position: sticky;

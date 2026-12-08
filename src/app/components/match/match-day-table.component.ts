@@ -15,10 +15,9 @@ const PLACEMENT_POINTS: { [key: number]: number } = {
 };
 
 @Component({
-  selector: 'app-match-day-table',
-  standalone: true,
-  imports: [CommonModule, GameTabsComponent, GameResultsTableComponent, OverallStandingsTableComponent],
-  template: `
+    selector: 'app-match-day-table',
+    imports: [CommonModule, GameTabsComponent, GameResultsTableComponent, OverallStandingsTableComponent],
+    template: `
     <section class="match-day-section" *ngIf="matchResults && getGameNumbers().length > 0">
       <div class="match-day-content">
         <h2>Match Day Results</h2>
@@ -48,33 +47,33 @@ const PLACEMENT_POINTS: { [key: number]: number } = {
       </div>
     </section>
   `,
-  styleUrl: './match-day-table.component.css',
-  animations: [
-    trigger('slideDown', [
-      transition(':enter', [
-        style({ 
-          opacity: 0, 
-          height: '0px', 
-          overflow: 'hidden'
-        }),
-        animate('300ms cubic-bezier(0.25, 0.46, 0.45, 0.94)', style({ 
-          opacity: 1, 
-          height: '*'
-        }))
-      ]),
-      transition(':leave', [
-        style({ 
-          opacity: 1, 
-          height: '*', 
-          overflow: 'hidden'
-        }),
-        animate('300ms cubic-bezier(0.25, 0.46, 0.45, 0.94)', style({ 
-          opacity: 0, 
-          height: '0px'
-        }))
-      ])
-    ])
-  ]
+    styleUrl: './match-day-table.component.css',
+    animations: [
+        trigger('slideDown', [
+            transition(':enter', [
+                style({
+                    opacity: 0,
+                    height: '0px',
+                    overflow: 'hidden'
+                }),
+                animate('300ms cubic-bezier(0.25, 0.46, 0.45, 0.94)', style({
+                    opacity: 1,
+                    height: '*'
+                }))
+            ]),
+            transition(':leave', [
+                style({
+                    opacity: 1,
+                    height: '*',
+                    overflow: 'hidden'
+                }),
+                animate('300ms cubic-bezier(0.25, 0.46, 0.45, 0.94)', style({
+                    opacity: 0,
+                    height: '0px'
+                }))
+            ])
+        ])
+    ]
 })
 export class MatchDayTableComponent {
   @Input() matchResults!: MatchDayResults;

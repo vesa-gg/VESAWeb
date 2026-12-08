@@ -16,18 +16,17 @@ const EMPTY_STATS: StatsData = {
 };
 
 @Component({
-  selector: 'app-home',
-  standalone: true,
-  imports: [
-    CommonModule, 
-    RouterModule,
-    HomeHeroComponent,
-    DiscordCommunityComponent,
-    DetailedStatsComponent,
-    FeaturesShowcaseComponent,
-    RecentActivityComponent
-  ],
-  template: `
+    selector: 'app-home',
+    imports: [
+        CommonModule,
+        RouterModule,
+        HomeHeroComponent,
+        DiscordCommunityComponent,
+        DetailedStatsComponent,
+        FeaturesShowcaseComponent,
+        RecentActivityComponent
+    ],
+    template: `
     <div class="home-container">
       <app-home-hero
         [totalPlayers]="totalPlayers"
@@ -50,7 +49,7 @@ const EMPTY_STATS: StatsData = {
       </app-recent-activity>
     </div>
   `,
-  styleUrl: './home.component.css'
+    styleUrl: './home.component.css'
 })
 export class HomeComponent implements OnInit {
   leagueStats: StatsData = EMPTY_STATS;

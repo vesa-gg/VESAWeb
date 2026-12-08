@@ -10,10 +10,9 @@ export interface StatsData {
 }
 
 @Component({
-  selector: 'app-detailed-stats',
-  standalone: true,
-  imports: [CommonModule, SectionHeaderComponent, StatStripComponent],
-  template: `
+    selector: 'app-detailed-stats',
+    imports: [CommonModule, SectionHeaderComponent, StatStripComponent],
+    template: `
     <section class="wrap block">
       <app-section-header index="02" title="By the numbers" />
       <div class="groups">
@@ -28,7 +27,7 @@ export interface StatsData {
       </div>
     </section>
   `,
-  styles: [`
+    styles: [`
     :host {
       display: block;
     }

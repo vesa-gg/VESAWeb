@@ -2,11 +2,10 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'app-modern-pagination',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './modern-pagination.component.html',
-  styleUrl: './modern-pagination.component.css'
+    selector: 'app-modern-pagination',
+    imports: [CommonModule],
+    templateUrl: './modern-pagination.component.html',
+    styleUrl: './modern-pagination.component.css'
 })
 export class ModernPaginationComponent {
   @Input() page = 1;

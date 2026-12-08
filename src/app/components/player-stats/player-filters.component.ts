@@ -3,10 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-player-filters',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  template: `
+    selector: 'app-player-filters',
+    imports: [CommonModule, FormsModule],
+    template: `
     <div class="filter-controls">
       <select (change)="onSortChange($event)" class="sort-select">
         <option value="elo">Sort by ELO</option>
@@ -27,7 +26,7 @@ import { FormsModule } from '@angular/forms';
       </div>
     </div>
   `,
-  styles: [`
+    styles: [`
     .filter-controls {
       display: flex;
       gap: 1.5rem;

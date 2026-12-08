@@ -2,10 +2,9 @@ import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'app-loading-states',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-loading-states',
+    imports: [CommonModule],
+    template: `
     <div *ngIf="isLoading" class="loading-indicator">
       <div class="spinner"></div>
       <span>Loading more players...</span>
@@ -15,7 +14,7 @@ import { CommonModule } from '@angular/common';
       <span>Scroll down to load more players</span>
     </div>
   `,
-  styles: [`
+    styles: [`
     .loading-indicator {
       display: flex;
       flex-direction: column;

@@ -20,10 +20,9 @@ export interface ScrimPlayer {
 }
 
 @Component({
-  selector: 'app-scrims-leaderboard',
-  standalone: true,
-  imports: [CommonModule, BaseGridComponent],
-  template: `
+    selector: 'app-scrims-leaderboard',
+    imports: [CommonModule, BaseGridComponent],
+    template: `
     <app-base-grid 
       [data]="players" 
       [config]="gridConfig" 
@@ -102,7 +101,7 @@ export interface ScrimPlayer {
       </ng-template>
     </app-base-grid>
   `,
-  styleUrl: './scrims-leaderboard.component.css'
+    styleUrl: './scrims-leaderboard.component.css'
 })
 export class ScrimsLeaderboardComponent {
   @Input() players: ScrimPlayer[] = [];

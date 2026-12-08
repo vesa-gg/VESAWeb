@@ -19,10 +19,9 @@ export interface MatchDetail {
 }
 
 @Component({
-  selector: 'app-match-live-section',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-match-live-section',
+    imports: [CommonModule],
+    template: `
     <section class="live-section">
       <div class="live-content">
         <div class="live-header">
@@ -59,7 +58,7 @@ export interface MatchDetail {
       </div>
     </section>
   `,
-  styleUrl: './match-live-section.component.css'
+    styleUrl: './match-live-section.component.css'
 })
 export class MatchLiveSectionComponent {
   @Input() match!: MatchDetail;

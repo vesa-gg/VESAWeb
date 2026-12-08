@@ -4,10 +4,9 @@ import { RouterModule } from '@angular/router';
 import { IconComponent, SectionHeaderComponent } from '../../components/ui';
 
 @Component({
-  selector: 'app-league-overview',
-  standalone: true,
-  imports: [CommonModule, RouterModule, IconComponent, SectionHeaderComponent],
-  template: `
+    selector: 'app-league-overview',
+    imports: [CommonModule, RouterModule, IconComponent, SectionHeaderComponent],
+    template: `
     <div class="overview">
 
       <section class="hero">
@@ -108,7 +107,7 @@ import { IconComponent, SectionHeaderComponent } from '../../components/ui';
 
     </div>
   `,
-  styles: [`
+    styles: [`
     .overview {
       min-height: 100vh;
       width: 100%;

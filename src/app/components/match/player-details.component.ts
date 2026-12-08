@@ -32,10 +32,9 @@ export interface OverallPlayerStats {
 }
 
 @Component({
-  selector: 'app-player-details',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-player-details',
+    imports: [CommonModule],
+    template: `
     <div class="player-details" [@slideDown]>
       <div class="player-header">
         <div class="player-header-cell player-name-col">Player</div>
@@ -64,18 +63,18 @@ export interface OverallPlayerStats {
       </div>
     </div>
   `,
-  styleUrls: ['./player-details.component.css'],
-  animations: [
-    trigger('slideDown', [
-      transition(':enter', [
-        style({ height: '0', opacity: '0', overflow: 'hidden' }),
-        animate('300ms ease-in-out', style({ height: '*', opacity: '1' }))
-      ]),
-      transition(':leave', [
-        animate('300ms ease-in-out', style({ height: '0', opacity: '0' }))
-      ])
-    ])
-  ]
+    styleUrls: ['./player-details.component.css'],
+    animations: [
+        trigger('slideDown', [
+            transition(':enter', [
+                style({ height: '0', opacity: '0', overflow: 'hidden' }),
+                animate('300ms ease-in-out', style({ height: '*', opacity: '1' }))
+            ]),
+            transition(':leave', [
+                animate('300ms ease-in-out', style({ height: '0', opacity: '0' }))
+            ])
+        ])
+    ]
 })
 export class PlayerDetailsComponent {
   @Input() players: (PlayerStats | OverallPlayerStats)[] = [];

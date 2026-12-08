@@ -70,19 +70,18 @@ const DIVISION_STREAM_CHANNELS: Record<number, string> = {
 const isFinalsFile = (f: string) => /playoffs|finals|_mp/i.test(f);
 
 @Component({
-  selector: 'app-division',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    DivisionHeaderComponent,
-    CurrentMatchComponent,
-    DivisionStandingsComponent,
-    MatchHistoryComponent,
-    DivisionInfoComponent
-  ],
-  templateUrl: './division.component.html',
-  styleUrl: './division.component.css'
+    selector: 'app-division',
+    imports: [
+        CommonModule,
+        RouterModule,
+        DivisionHeaderComponent,
+        CurrentMatchComponent,
+        DivisionStandingsComponent,
+        MatchHistoryComponent,
+        DivisionInfoComponent
+    ],
+    templateUrl: './division.component.html',
+    styleUrl: './division.component.css'
 })
 export class DivisionComponent implements OnInit {
   division: Division | null = null;

@@ -20,10 +20,9 @@ export interface MatchDetail {
 }
 
 @Component({
-  selector: 'app-match-header',
-  standalone: true,
-  imports: [CommonModule, RouterModule],
-  template: `
+    selector: 'app-match-header',
+    imports: [CommonModule, RouterModule],
+    template: `
     <section class="match-header">
       <div class="header-content">
         <div class="breadcrumb">
@@ -66,7 +65,7 @@ export interface MatchDetail {
       </div>
     </section>
   `,
-  styleUrl: './match-header.component.css'
+    styleUrl: './match-header.component.css'
 })
 export class MatchHeaderComponent {
   @Input() match!: MatchDetail;

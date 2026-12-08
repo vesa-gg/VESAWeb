@@ -3,10 +3,9 @@ import { CommonModule } from '@angular/common';
 import { IconComponent, SectionHeaderComponent } from '../ui';
 
 @Component({
-  selector: 'app-scrim-format',
-  standalone: true,
-  imports: [CommonModule, IconComponent, SectionHeaderComponent],
-  template: `
+    selector: 'app-scrim-format',
+    imports: [CommonModule, IconComponent, SectionHeaderComponent],
+    template: `
     <section class="wrap block">
       <app-section-header index="03" title="Format &amp; rules" />
       <div class="modules">
@@ -43,7 +42,7 @@ import { IconComponent, SectionHeaderComponent } from '../ui';
       </div>
     </section>
   `,
-  styles: [`
+    styles: [`
     :host {
       display: block;
     }

@@ -4,10 +4,9 @@ import { RouterModule } from '@angular/router';
 import { Division } from '../../pages/league/league.component';
 
 @Component({
-  selector: 'app-division-header',
-  standalone: true,
-  imports: [CommonModule, RouterModule],
-  template: `
+    selector: 'app-division-header',
+    imports: [CommonModule, RouterModule],
+    template: `
     <section class="division-header" [style.--division-color]="division.color">
       <div class="header-content">
         <div class="breadcrumb">
@@ -41,7 +40,7 @@ import { Division } from '../../pages/league/league.component';
       </div>
     </section>
   `,
-  styleUrl: './division-header.component.css'
+    styleUrl: './division-header.component.css'
 })
 export class DivisionHeaderComponent {
   @Input() division!: Division;

@@ -29,10 +29,9 @@ interface PriorityTier {
  * action); event facts come from src/app/config/vts.ts.
  */
 @Component({
-  selector: 'app-vts',
-  standalone: true,
-  imports: [CommonModule, ChipComponent, IconComponent, SectionHeaderComponent, StatStripComponent],
-  template: `
+    selector: 'app-vts',
+    imports: [CommonModule, ChipComponent, IconComponent, SectionHeaderComponent, StatStripComponent],
+    template: `
     <div class="vts">
 
       <section class="hero">
@@ -142,7 +141,7 @@ interface PriorityTier {
 
     </div>
   `,
-  styles: [`
+    styles: [`
     .vts {
       min-height: 100vh;
       width: 100%;
@@ -297,7 +296,7 @@ interface PriorityTier {
       .block { padding-top: 56px; }
       .hero { padding-top: 48px; }
     }
-  `],
+  `]
 })
 export class VtsComponent {
   readonly event: VtsEvent = VTS_EVENTS[0];

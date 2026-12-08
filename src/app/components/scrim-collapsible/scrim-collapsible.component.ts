@@ -4,11 +4,10 @@ import { MatchDayResults } from '../../models/match-day-results.model';
 import { MatchDayTableComponent } from '../match/match-day-table.component';
 
 @Component({
-  selector: 'app-scrim-collapsible',
-  standalone: true,
-  imports: [CommonModule, MatchDayTableComponent],
-  templateUrl: './scrim-collapsible.component.html',
-  styleUrl: './scrim-collapsible.component.css'
+    selector: 'app-scrim-collapsible',
+    imports: [CommonModule, MatchDayTableComponent],
+    templateUrl: './scrim-collapsible.component.html',
+    styleUrl: './scrim-collapsible.component.css'
 })
 export class ScrimCollapsibleComponent {
   @Input() file!: string;

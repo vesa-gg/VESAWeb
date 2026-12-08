@@ -6,10 +6,9 @@ import { TwitchEmbedComponent } from './twitch-embed.component';
 import { environment } from '../../../environments/environment';
 
 @Component({
-  selector: 'app-current-match',
-  standalone: true,
-  imports: [CommonModule, RouterModule, TwitchEmbedComponent],
-  template: `
+    selector: 'app-current-match',
+    imports: [CommonModule, RouterModule, TwitchEmbedComponent],
+    template: `
     <section class="current-match-section" *ngIf="currentMatch || streamChannel">
       <div class="current-match-content">
 
@@ -57,7 +56,7 @@ import { environment } from '../../../environments/environment';
       </div>
     </section>
   `,
-  styleUrl: './current-match.component.css'
+    styleUrl: './current-match.component.css'
 })
 export class CurrentMatchComponent {
   @Input() currentMatch?: Match;

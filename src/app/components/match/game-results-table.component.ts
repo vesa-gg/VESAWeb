@@ -28,10 +28,9 @@ export interface TeamGameResult {
 }
 
 @Component({
-  selector: 'app-game-results-table',
-  standalone: true,
-  imports: [CommonModule, PlayerDetailsComponent],
-  template: `
+    selector: 'app-game-results-table',
+    imports: [CommonModule, PlayerDetailsComponent],
+    template: `
     <div class="game-results-container">
       <div class="results-table">
         <div class="table-header">
@@ -68,7 +67,7 @@ export interface TeamGameResult {
       </div>
     </div>
   `,
-  styleUrls: ['./game-results-table.component.css']
+    styleUrls: ['./game-results-table.component.css']
 })
 export class GameResultsTableComponent {
   @Input() results: TeamGameResult[] = [];

@@ -65,16 +65,15 @@ interface PlayerSeasonRecord {
 }
 
 @Component({
-  selector: 'app-player-profile',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    SectionHeaderComponent,
-    ChipComponent,
-    StatStripComponent,
-  ],
-  template: `
+    selector: 'app-player-profile',
+    imports: [
+        CommonModule,
+        RouterLink,
+        SectionHeaderComponent,
+        ChipComponent,
+        StatStripComponent,
+    ],
+    template: `
     <ng-container *ngIf="loading">
       <div class="state-msg">Loading...</div>
     </ng-container>
@@ -364,7 +363,7 @@ interface PlayerSeasonRecord {
       </section>
     </div>
   `,
-  styleUrl: './player.profile.css',
+    styleUrl: './player.profile.css'
 })
   
 export class PlayerProfileComponent implements OnInit {

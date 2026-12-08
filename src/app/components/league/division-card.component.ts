@@ -19,10 +19,9 @@ export interface Division {
  * Mission Control system.
  */
 @Component({
-  selector: 'app-division-card',
-  standalone: true,
-  imports: [CommonModule, RouterModule],
-  template: `
+    selector: 'app-division-card',
+    imports: [CommonModule, RouterModule],
+    template: `
     <a class="division-card"
        [routerLink]="['/league', division.id]"
        [style.--division-color]="division.color">
@@ -50,7 +49,7 @@ export interface Division {
       <span class="view-division">View division <span class="arrow">→</span></span>
     </a>
   `,
-  styles: [`
+    styles: [`
     .division-card {
       position: relative;
       display: flex;

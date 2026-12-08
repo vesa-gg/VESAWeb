@@ -4,10 +4,9 @@ import { Team } from '../../pages/league/division/division.component';
 import { BaseGridComponent, GridConfig } from '../base-grid/base-grid.component';
 
 @Component({
-  selector: 'app-division-standings',
-  standalone: true,
-  imports: [CommonModule, BaseGridComponent],
-  template: `
+    selector: 'app-division-standings',
+    imports: [CommonModule, BaseGridComponent],
+    template: `
     <section class="standings-section">
       <div class="standings-content">
         <h2>Current Standings</h2>
@@ -59,7 +58,7 @@ import { BaseGridComponent, GridConfig } from '../base-grid/base-grid.component'
       </div>
     </section>
   `,
-  styleUrl: './division-standings.component.css'
+    styleUrl: './division-standings.component.css'
 })
 export class DivisionStandingsComponent {
   @Input() teams: Team[] = [];

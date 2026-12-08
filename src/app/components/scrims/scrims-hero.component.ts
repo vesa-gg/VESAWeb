@@ -12,10 +12,9 @@ export interface ScrimStats {
 }
 
 @Component({
-  selector: 'app-scrims-hero',
-  standalone: true,
-  imports: [CommonModule, StatStripComponent],
-  template: `
+    selector: 'app-scrims-hero',
+    imports: [CommonModule, StatStripComponent],
+    template: `
     <section class="hero">
       <div class="wrap hero-content">
         <p class="eyebrow"><span class="tick">▸</span> VESA // SCRIMS · NIGHTLY PRACTICE LOBBIES</p>
@@ -30,7 +29,7 @@ export interface ScrimStats {
       </div>
     </section>
   `,
-  styles: [`
+    styles: [`
     :host {
       display: block;
     }

@@ -19,10 +19,9 @@ export interface MatchDetail {
 }
 
 @Component({
-  selector: 'app-match-upcoming-section',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-match-upcoming-section',
+    imports: [CommonModule],
+    template: `
     <section class="upcoming-section">
       <div class="upcoming-content">
         <h2>Match Information</h2>
@@ -101,7 +100,7 @@ export interface MatchDetail {
       </div>
     </section>
   `,
-  styleUrl: './match-upcoming-section.component.css'
+    styleUrl: './match-upcoming-section.component.css'
 })
 export class MatchUpcomingSectionComponent {
   @Input() match!: MatchDetail;

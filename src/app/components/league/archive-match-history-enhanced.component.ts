@@ -37,10 +37,9 @@ export interface Season {
 }
 
 @Component({
-  selector: 'app-archive-match-history',
-  standalone: true,
-  imports: [CommonModule, MatchDayTableComponent],
-  template: `
+    selector: 'app-archive-match-history',
+    imports: [CommonModule, MatchDayTableComponent],
+    template: `
     <div class="matches-section">
       <h2>Historical Matches</h2>
       
@@ -59,7 +58,7 @@ export interface Season {
       </div>
     </div>
   `,
-  styleUrl: './archive-match-history-enhanced.component.css'
+    styleUrl: './archive-match-history-enhanced.component.css'
 })
 export class ArchiveMatchHistoryComponent {
   @Input() filteredMatches: HistoricalMatch[] = [];

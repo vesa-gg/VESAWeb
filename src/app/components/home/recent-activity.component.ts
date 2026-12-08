@@ -11,10 +11,9 @@ export interface ActivityItem {
 }
 
 @Component({
-  selector: 'app-recent-activity',
-  standalone: true,
-  imports: [CommonModule, IconComponent, SectionHeaderComponent],
-  template: `
+    selector: 'app-recent-activity',
+    imports: [CommonModule, IconComponent, SectionHeaderComponent],
+    template: `
     <section class="wrap block">
       <app-section-header index="04" title="Latest activity" />
       <div class="feed">
@@ -33,7 +32,7 @@ export interface ActivityItem {
       </div>
     </section>
   `,
-  styles: [`
+    styles: [`
     :host {
       display: block;
     }

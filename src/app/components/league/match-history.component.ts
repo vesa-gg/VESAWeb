@@ -4,10 +4,9 @@ import { RouterModule } from '@angular/router';
 import { Match } from '../../pages/league/division/division.component';
 
 @Component({
-  selector: 'app-match-history',
-  standalone: true,
-  imports: [CommonModule, RouterModule],
-  template: `
+    selector: 'app-match-history',
+    imports: [CommonModule, RouterModule],
+    template: `
     <section class="matches-section">
       <div class="matches-content">
         <h2>{{ season }} Matches</h2>
@@ -56,7 +55,7 @@ import { Match } from '../../pages/league/division/division.component';
       </div>
     </section>
   `,
-  styleUrl: './match-history.component.css'
+    styleUrl: './match-history.component.css'
 })
 export class MatchHistoryComponent {
   @Input() matches: Match[] = [];

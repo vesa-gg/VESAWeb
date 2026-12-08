@@ -4,11 +4,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-ratings',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './ratings.component.html',
-  styleUrl: './ratings.component.css'
+    selector: 'app-ratings',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './ratings.component.html',
+    styleUrl: './ratings.component.css'
 })
 export class RatingsComponent implements OnInit {
   stats: any = {};

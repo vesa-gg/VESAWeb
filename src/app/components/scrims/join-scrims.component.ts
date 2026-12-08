@@ -2,10 +2,9 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'app-join-scrims',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-join-scrims',
+    imports: [CommonModule],
+    template: `
     <section class="wrap block">
       <div class="join-panel">
         <p class="eyebrow"><span class="tick">▸</span> OPEN LOBBIES NIGHTLY</p>
@@ -33,7 +32,7 @@ import { CommonModule } from '@angular/common';
       </div>
     </section>
   `,
-  styles: [`
+    styles: [`
     :host {
       display: block;
     }

@@ -17,10 +17,9 @@ import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
  * All data is sample data.
  */
 @Component({
-  selector: 'app-admin-scrims',
-  standalone: true,
-  imports: [CommonModule, ChipComponent],
-  template: `
+    selector: 'app-admin-scrims',
+    imports: [CommonModule, ChipComponent],
+    template: `
     @if (isScrimAdmin()) {
       <div class="panel-block">
         <div class="panel-head">
@@ -184,7 +183,7 @@ import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
       </div>
     }
   `,
-  styles: [ADMIN_SHARED_STYLES, `.lobby-tools { border-top: 1px solid var(--vesa-line); }`],
+    styles: [ADMIN_SHARED_STYLES, `.lobby-tools { border-top: 1px solid var(--vesa-line); }`]
 })
 export class AdminScrimsComponent {
   /** Emits a description of an action that would be saved, for the preview notice. */
