@@ -37,6 +37,16 @@
     "LEAGUE_SIGNUP_SHEET_ID": "1fZfivipoR0X4Zp6q1v6UBVYozehChyx976ucAeBQRcc",
     "LEAGUE_SIGNUP_SHEET_TAB": "Discord Submittals"
   },
+  // Wrangler requires preview values for every var. They're left empty on
+  // purpose: with no sheet ID, /api/league-signup answers 503 "not configured"
+  // on Preview deployments instead of writing to the production signup sheet.
+  // To test signups on a preview, point these at a copy of the sheet.
+  "previews": {
+    "vars": {
+      "LEAGUE_SIGNUP_SHEET_ID": "",
+      "LEAGUE_SIGNUP_SHEET_TAB": ""
+    }
+  },
   // Deployed as worker "vesaweb-dev". Inherits main/assets/compatibility_date;
   // routes are intentionally not inherited, so this env only claims dev.vesa.gg.
   "env": {
