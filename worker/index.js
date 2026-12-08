@@ -14,8 +14,14 @@ const HF_ROUTES = {
   '/hf-league-resolve': 'https://huggingface.co/datasets/VESA-apex/apex-league/raw/main',
 };
 
-const DISCORD_PREFIX = '/discord-api';
-const DISCORD_TARGET = 'https://discord.com/api';
+// GET /api/discord-users/{discordId} -> { id, username, avatarUrl }.
+// The Worker makes this one bot-token call itself and returns only the public
+// profile fields, so the bot token is never usable for anything else.
+const DISCORD_USER_ROUTE = /^\/api\/discord-users\/(\d{17,20})$/;
+const DISCORD_API = 'https://discord.com/api/v10';
+// Profiles change rarely; caching also keeps repeat lookups off the bot's
+// Discord rate limit.
+const DISCORD_USER_CACHE_SECONDS = 3600;
 
 // Edge-cache TTL for HuggingFace responses, to stay under upstream rate limits.
 const HF_CACHE_TTL_SECONDS = 300;
@@ -33,6 +39,64 @@ function jsonResponse(obj, status = 200) {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
+}
+
+function discordAvatarUrl(user) {
+  if (user.avatar) {
+    return `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`;
+  }
+  // Discord's default avatar for accounts without one.
+  const index = Number((BigInt(user.id) >> 22n) % 6n);
+  return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
+}
+
+async function handleDiscordUser(discordId, request, env, ctx) {
+  if (!env.DISCORD_BOT_TOKEN) {
+    return jsonResponse({ error: 'Discord lookups are not configured' }, 503);
+  }
+
+  const cache = caches.default;
+  const cacheKey = new Request(new URL(request.url).origin + `/api/discord-users/${discordId}`);
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  let upstream;
+  try {
+    upstream = await fetch(`${DISCORD_API}/users/${discordId}`, {
+      headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    });
+  } catch (err) {
+    console.error('Discord user lookup failed', err);
+    return jsonResponse({ error: 'Discord is unreachable' }, 502);
+  }
+
+  if (upstream.status === 404) {
+    return jsonResponse({ error: 'Unknown Discord user' }, 404);
+  }
+  if (!upstream.ok) {
+    // 401 means the bot token is wrong; 429 means we're rate limited.
+    console.error('Discord user lookup failed', upstream.status, await upstream.text());
+    return jsonResponse({ error: 'Discord lookup failed' }, 502);
+  }
+
+  const user = await upstream.json();
+  const response = new Response(
+    JSON.stringify({
+      id: user.id,
+      username: user.global_name ?? user.username,
+      avatarUrl: discordAvatarUrl(user),
+    }),
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': `public, max-age=${DISCORD_USER_CACHE_SECONDS}`,
+      },
+    },
+  );
+  ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
 }
 
 function base64UrlEncode(input) {
@@ -151,7 +215,7 @@ async function handleLeagueSignup(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     const hfPrefix = Object.keys(HF_ROUTES).find((p) => matchPrefix(url.pathname, p));
@@ -173,21 +237,12 @@ export default {
       return handleLeagueSignup(request, env);
     }
 
-    if (matchPrefix(url.pathname, DISCORD_PREFIX)) {
-      const target = DISCORD_TARGET + url.pathname.slice(DISCORD_PREFIX.length) + url.search;
-      const headers = new Headers();
-      const contentType = request.headers.get('Content-Type');
-      if (contentType) {
-        headers.set('Content-Type', contentType);
+    const discordUser = url.pathname.match(DISCORD_USER_ROUTE);
+    if (discordUser) {
+      if (request.method !== 'GET') {
+        return jsonResponse({ error: 'Method not allowed' }, 405);
       }
-      if (env.DISCORD_BOT_TOKEN) {
-        headers.set('Authorization', `Bot ${env.DISCORD_BOT_TOKEN}`);
-      }
-      return fetch(target, {
-        method: request.method,
-        headers,
-        body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body,
-      });
+      return handleDiscordUser(discordUser[1], request, env, ctx);
     }
 
     // Everything else is a static asset or an Angular route (SPA fallback).
