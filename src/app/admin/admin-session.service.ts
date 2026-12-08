@@ -1,5 +1,4 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { environment } from '../../environments/environment';
 
 /**
  * Permissions, mirroring vesa-gg/core's `PERMISSIONS` and the `permissions`
@@ -53,11 +52,6 @@ export const PREVIEW_PERSONAS: PreviewPersona[] = [
   { id: 'player', label: 'Regular player', session: { discordId: '100000000000000005', displayName: 'Preview Player', permissions: [] } },
   { id: 'signed-out', label: 'Signed out', session: null },
 ];
-
-/** Whether the admin preview is available on this host (localhost and dev.vesa.gg only). */
-export function adminPreviewEnabled(hostname: string = globalThis.location?.hostname ?? ''): boolean {
-  return environment.features.adminPreviewHosts.includes(hostname);
-}
 
 /**
  * Who the current user is and what they may do.
