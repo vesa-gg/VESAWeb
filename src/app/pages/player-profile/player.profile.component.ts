@@ -253,13 +253,10 @@ interface PlayerSeasonRecord {
                     target="_blank"
                     rel="noopener"
                   >
-                    {{ s.scrim.date_time_field | date: 'MMM d, y' }}
+                    {{ s.scrim?.date_time_field | date: 'MMM d, y' }}
                   </a>
                   <ng-template #plain>{{
-                    s.scrim?.date_time_field
-                      | date
-                        : 'MMM
-  d, y'
+                    s.scrim?.date_time_field | date : 'MMM d, y'
                   }}</ng-template>
                 </td>
                 <td>{{ s.games_played }}</td>
