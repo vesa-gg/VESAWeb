@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService, initials, safeReturnTo } from './auth.service';
+import { SAMPLE_PLAYER_ID } from './preview-accounts';
 
 describe('AuthService', () => {
   let auth: AuthService;
@@ -24,6 +25,11 @@ describe('AuthService', () => {
     expect(auth.can('league_admin')).toBeTrue();
     expect(auth.isAnyAdmin()).toBeTrue();
     expect(localStorage.getItem('vesa.previewSession')).toBe('league-admin');
+  });
+
+  it('links sample accounts to the sample player profile', () => {
+    auth.completeSignIn('player');
+    expect(auth.session()?.playerId).toBe(SAMPLE_PLAYER_ID);
   });
 
   it('rejects an unknown account and signs out cleanly', () => {

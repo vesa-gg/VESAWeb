@@ -16,7 +16,8 @@ const STORAGE_KEY = 'vesa.previewSession';
  * - `signIn()`: call `nhost.auth.signIn({ provider: 'discord', options: { redirectTo } })`
  *   with `redirectTo` = `${origin}/auth/callback?returnTo=...`.
  * - `completeSignIn()`: let Nhost pick up the refresh token from the URL,
- *   then load `session` from the Worker's `GET /me`.
+ *   then load `session` from the Worker's `GET /me` (including `playerId`,
+ *   from the auth.users -> players link).
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
