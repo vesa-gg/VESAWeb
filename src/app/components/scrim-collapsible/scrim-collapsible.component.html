@@ -4,7 +4,9 @@
     <span class="scrim-date">{{ getScrimDate(file) }}</span>
     <span class="scrim-chip">Scrim session</span>
   </button>
-  <div class="collapsible-content" *ngIf="expanded">
-    <app-match-day-table [matchResults]="matchResults"></app-match-day-table>
-  </div>
+  @if (expanded) {
+    <div class="collapsible-content">
+      <app-match-day-table [matchResults]="matchResults"></app-match-day-table>
+    </div>
+  }
 </div>

@@ -1,62 +1,74 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 import { Match } from '../../pages/league/division/division.component';
 
 @Component({
-  selector: 'app-match-history',
-  standalone: true,
-  imports: [CommonModule, RouterModule],
-  template: `
+    selector: 'app-match-history',
+    imports: [RouterModule],
+    template: `
     <section class="matches-section">
       <div class="matches-content">
         <h2>{{ season }} Matches</h2>
-
+    
         <div class="matches-grid">
           <!-- Completed Matches -->
-          <div class="match-history" *ngIf="getCompletedMatches().length > 0">
-            <h3>Match History</h3>
-            <div class="match-list">
-              <div class="match-card"
-                   [class.match-card-finale]="match.isFinale"
-                   *ngFor="let match of getCompletedMatches()">
-                <div class="match-header">
-                  <span class="match-week">{{ match.isFinale ? 'Finals' : 'Week ' + match.weekNumber }}</span>
-                  <span class="match-status status-completed">Completed</span>
-                </div>
-                <h4>{{ match.matchDay }}</h4>
-                <div class="match-meta">
-                  <span class="match-teams">{{ match.teamsCount }} Teams</span>
-                </div>
-                <a [routerLink]="['/match', match.id]" class="match-link">View Results</a>
+          @if (getCompletedMatches().length > 0) {
+            <div class="match-history">
+              <h3>Match History</h3>
+              <div class="match-list">
+                @for (match of getCompletedMatches(); track match) {
+                  <div class="match-card"
+                    [class.match-card-finale]="match.isFinale"
+                    >
+                    <div class="match-header">
+                      <span class="match-week">{{ match.isFinale ? 'Finals' : 'Week ' + match.weekNumber }}</span>
+                      <span class="match-status status-completed">Completed</span>
+                    </div>
+                    <h4>{{ match.matchDay }}</h4>
+                    <div class="match-meta">
+                      <span class="match-teams">{{ match.teamsCount }} Teams</span>
+                    </div>
+                    <a [routerLink]="['/match', match.id]" class="match-link">View Results</a>
+                  </div>
+                }
               </div>
             </div>
-          </div>
-
+          }
+    
           <!-- Upcoming Matches -->
-          <div class="upcoming-matches" *ngIf="getUpcomingMatches().length > 0">
-            <h3>Upcoming</h3>
-            <div class="match-list">
-              <div class="match-card"
-                   [class.match-card-finale]="match.isFinale"
-                   *ngFor="let match of getUpcomingMatches()">
-                <div class="match-header">
-                  <span class="match-week">{{ match.isFinale ? 'Finals' : 'Week ' + match.weekNumber }}</span>
-                  <span class="match-status status-upcoming">Upcoming</span>
-                </div>
-                <h4>{{ match.matchDay }}</h4>
-                <div class="match-meta">
-                  <span class="match-teams" *ngIf="match.teamsCount">{{ match.teamsCount }} Teams</span>
-                  <span class="match-date" *ngIf="match.date">{{ match.date }}</span>
-                </div>
+          @if (getUpcomingMatches().length > 0) {
+            <div class="upcoming-matches">
+              <h3>Upcoming</h3>
+              <div class="match-list">
+                @for (match of getUpcomingMatches(); track match) {
+                  <div class="match-card"
+                    [class.match-card-finale]="match.isFinale"
+                    >
+                    <div class="match-header">
+                      <span class="match-week">{{ match.isFinale ? 'Finals' : 'Week ' + match.weekNumber }}</span>
+                      <span class="match-status status-upcoming">Upcoming</span>
+                    </div>
+                    <h4>{{ match.matchDay }}</h4>
+                    <div class="match-meta">
+                      @if (match.teamsCount) {
+                        <span class="match-teams">{{ match.teamsCount }} Teams</span>
+                      }
+                      @if (match.date) {
+                        <span class="match-date">{{ match.date }}</span>
+                      }
+                    </div>
+                  </div>
+                }
               </div>
             </div>
-          </div>
+          }
         </div>
       </div>
     </section>
-  `,
-  styleUrl: './match-history.component.css'
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './match-history.component.css'
 })
 export class MatchHistoryComponent {
   @Input() matches: Match[] = [];

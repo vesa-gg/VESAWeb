@@ -1,13 +1,12 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 import { Division } from '../../pages/league/league.component';
 
 @Component({
-  selector: 'app-division-header',
-  standalone: true,
-  imports: [CommonModule, RouterModule],
-  template: `
+    selector: 'app-division-header',
+    imports: [RouterModule],
+    template: `
     <section class="division-header" [style.--division-color]="division.color">
       <div class="header-content">
         <div class="breadcrumb">
@@ -41,7 +40,8 @@ import { Division } from '../../pages/league/league.component';
       </div>
     </section>
   `,
-  styleUrl: './division-header.component.css'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './division-header.component.css'
 })
 export class DivisionHeaderComponent {
   @Input() division!: Division;

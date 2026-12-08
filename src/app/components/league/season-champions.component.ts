@@ -1,5 +1,5 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 
 export interface SeasonChampions {
   seasonId: string;
@@ -23,69 +23,80 @@ export interface SeasonChampions {
 }
 
 @Component({
-  selector: 'app-season-champions',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-season-champions',
+    imports: [],
+    template: `
     <div class="champions-section">
       <h2>Match Point Champions</h2>
-      <div *ngIf="!filteredChampions || filteredChampions.length === 0" class="no-data">No match point champion data for the selected season/division.</div>
+      @if (!filteredChampions || filteredChampions.length === 0) {
+        <div class="no-data">No match point champion data for the selected season/division.</div>
+      }
       <div class="seasons-list">
-        <ng-container *ngFor="let season of filteredChampions">
-          <div class="season-champions-row" *ngIf="hasSelectedDivisionChampion(season)">
-            <div class="season-header">
-              <h3>{{ season.seasonName }}</h3>
-              <div class="season-id">{{ season.seasonId }}</div>
+        @for (season of filteredChampions; track season) {
+          @if (hasSelectedDivisionChampion(season)) {
+            <div class="season-champions-row">
+              <div class="season-header">
+                <h3>{{ season.seasonName }}</h3>
+                <div class="season-id">{{ season.seasonId }}</div>
+              </div>
+              <div class="champions-row">
+                <!-- Division 1 Champion (Pinnacle) -->
+                @if (season.champions.division1 && (!selectedDivision || selectedDivision === 'Pinnacle')) {
+                  <div class="champion-item">
+                    <div class="division-badge division-pinnacle">Pinnacle</div>
+                    <div class="champion-name">{{ season.champions.division1 }}</div>
+                    <div class="champion-points">{{ season.totalPoints.division1 }}pts</div>
+                  </div>
+                }
+                <!-- Division 2 Champion (Vanguard) -->
+                @if (season.champions.division2 && (!selectedDivision || selectedDivision === 'Vanguard')) {
+                  <div class="champion-item">
+                    <div class="division-badge division-vanguard">Vanguard</div>
+                    <div class="champion-name">{{ season.champions.division2 }}</div>
+                    <div class="champion-points">{{ season.totalPoints.division2 }}pts</div>
+                  </div>
+                }
+                <!-- Division 3 Champion (Ascendant) -->
+                @if (season.champions.division3 && (!selectedDivision || selectedDivision === 'Ascendant')) {
+                  <div class="champion-item">
+                    <div class="division-badge division-ascendant">Ascendant</div>
+                    <div class="champion-name">{{ season.champions.division3 }}</div>
+                    <div class="champion-points">{{ season.totalPoints.division3 }}pts</div>
+                  </div>
+                }
+                <!-- Division 4 Champion (Emergent) -->
+                @if (season.champions.division4 && (!selectedDivision || selectedDivision === 'Emergent')) {
+                  <div class="champion-item">
+                    <div class="division-badge division-emergent">Emergent</div>
+                    <div class="champion-name">{{ season.champions.division4 }}</div>
+                    <div class="champion-points">{{ season.totalPoints.division4 }}pts</div>
+                  </div>
+                }
+                <!-- Division 5 Champion (Challengers) -->
+                @if (season.champions.division5 && (!selectedDivision || selectedDivision === 'Challengers')) {
+                  <div class="champion-item">
+                    <div class="division-badge division-challengers">Challengers</div>
+                    <div class="champion-name">{{ season.champions.division5 }}</div>
+                    <div class="champion-points">{{ season.totalPoints.division5 }}pts</div>
+                  </div>
+                }
+                <!-- Division 6 Champion (Contenders) -->
+                @if (season.champions.division6 && (!selectedDivision || selectedDivision === 'Contenders')) {
+                  <div class="champion-item">
+                    <div class="division-badge division-contenders">Contenders</div>
+                    <div class="champion-name">{{ season.champions.division6 }}</div>
+                    <div class="champion-points">{{ season.totalPoints.division6 }}pts</div>
+                  </div>
+                }
+              </div>
             </div>
-            <div class="champions-row">
-              <!-- Division 1 Champion (Pinnacle) -->
-              <div class="champion-item" *ngIf="season.champions.division1 && (!selectedDivision || selectedDivision === 'Pinnacle')">
-                <div class="division-badge division-pinnacle">Pinnacle</div>
-                <div class="champion-name">{{ season.champions.division1 }}</div>
-                <div class="champion-points">{{ season.totalPoints.division1 }}pts</div>
-              </div>
-              
-              <!-- Division 2 Champion (Vanguard) -->
-              <div class="champion-item" *ngIf="season.champions.division2 && (!selectedDivision || selectedDivision === 'Vanguard')">
-                <div class="division-badge division-vanguard">Vanguard</div>
-                <div class="champion-name">{{ season.champions.division2 }}</div>
-                <div class="champion-points">{{ season.totalPoints.division2 }}pts</div>
-              </div>
-              
-              <!-- Division 3 Champion (Ascendant) -->
-              <div class="champion-item" *ngIf="season.champions.division3 && (!selectedDivision || selectedDivision === 'Ascendant')">
-                <div class="division-badge division-ascendant">Ascendant</div>
-                <div class="champion-name">{{ season.champions.division3 }}</div>
-                <div class="champion-points">{{ season.totalPoints.division3 }}pts</div>
-              </div>
-              
-              <!-- Division 4 Champion (Emergent) -->
-              <div class="champion-item" *ngIf="season.champions.division4 && (!selectedDivision || selectedDivision === 'Emergent')">
-                <div class="division-badge division-emergent">Emergent</div>
-                <div class="champion-name">{{ season.champions.division4 }}</div>
-                <div class="champion-points">{{ season.totalPoints.division4 }}pts</div>
-              </div>
-              
-              <!-- Division 5 Champion (Challengers) -->
-              <div class="champion-item" *ngIf="season.champions.division5 && (!selectedDivision || selectedDivision === 'Challengers')">
-                <div class="division-badge division-challengers">Challengers</div>
-                <div class="champion-name">{{ season.champions.division5 }}</div>
-                <div class="champion-points">{{ season.totalPoints.division5 }}pts</div>
-              </div>
-              
-              <!-- Division 6 Champion (Contenders) -->
-              <div class="champion-item" *ngIf="season.champions.division6 && (!selectedDivision || selectedDivision === 'Contenders')">
-                <div class="division-badge division-contenders">Contenders</div>
-                <div class="champion-name">{{ season.champions.division6 }}</div>
-                <div class="champion-points">{{ season.totalPoints.division6 }}pts</div>
-              </div>
-            </div>
-          </div>
-        </ng-container>
+          }
+        }
       </div>
     </div>
-  `,
-  styles: [`
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .champions-section h2 {
       font-family: var(--font-display);
       font-size: 24px;

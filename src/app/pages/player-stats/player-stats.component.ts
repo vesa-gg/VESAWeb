@@ -1,5 +1,5 @@
-import { Component, OnInit, HostListener } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, HostListener, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { ScrimsLeaderboardComponent, ScrimPlayer } from '../../components/scrims-leaderboard/scrims-leaderboard.component';
 import { PlayerStatsHeaderComponent } from '../../components/player-stats/player-stats-header.component';
@@ -7,17 +7,15 @@ import { PlayerFiltersComponent } from '../../components/player-stats/player-fil
 import { LoadingStatesComponent } from '../../components/player-stats/loading-states.component';
 
 @Component({
-  selector: 'app-player-stats',
-  standalone: true,
-  imports: [
-    CommonModule, 
-    FormsModule, 
+    selector: 'app-player-stats',
+    imports: [
+    FormsModule,
     ScrimsLeaderboardComponent,
     PlayerStatsHeaderComponent,
     PlayerFiltersComponent,
     LoadingStatesComponent
-  ],
-  template: `
+],
+    template: `
     <div class="player-stats-container">
       <app-player-stats-header></app-player-stats-header>
       
@@ -37,7 +35,8 @@ import { LoadingStatesComponent } from '../../components/player-stats/loading-st
       </div>
     </div>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .player-stats-container {
       max-width: 1400px;
       margin: 0 auto;
@@ -66,7 +65,7 @@ export class PlayerStatsComponent implements OnInit {
   currentPage = 0;
   playersPerPage = 10;
 
-  @HostListener('window:scroll', ['$event'])
+  @HostListener('window:scroll')
   onScroll() {
     if (this.isNearBottom() && this.hasMorePlayers && !this.isLoading) {
       this.loadMorePlayers();

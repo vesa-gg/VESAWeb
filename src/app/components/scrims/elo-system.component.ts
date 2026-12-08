@@ -1,19 +1,18 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+
 import { ChipComponent, SectionHeaderComponent } from '../ui';
 import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
 
 @Component({
-  selector: 'app-elo-system',
-  standalone: true,
-  imports: [CommonModule, ChipComponent, SectionHeaderComponent],
-  template: `
+    selector: 'app-elo-system',
+    imports: [ChipComponent, SectionHeaderComponent],
+    template: `
     <section class="wrap block">
       <app-section-header index="02" title="VESA Rating">
         <app-chip variant="red">Beta</app-chip>
         <app-chip>Live · Seasonal</app-chip>
       </app-section-header>
-
+    
       <div class="rating-grid">
         <div class="explanation panel-cell">
           <h3>How it works</h3>
@@ -35,21 +34,24 @@ import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
             <li><strong>Lobby strength</strong> Expectations come from every opponent's rating</li>
           </ul>
         </div>
-
+    
         <div class="tiers panel-cell">
           <h3>Rating tiers</h3>
           <div class="tier-list">
-            <div class="tier-item" *ngFor="let tier of tiers">
-              <span class="tier-dot" [style.background]="tier.color"></span>
-              <span class="tier-name" [style.color]="tier.color">{{ tier.name }}</span>
-              <span class="tier-range">{{ rangeLabel(tier) }}</span>
-            </div>
+            @for (tier of tiers; track tier) {
+              <div class="tier-item">
+                <span class="tier-dot" [style.background]="tier.color"></span>
+                <span class="tier-name" [style.color]="tier.color">{{ tier.name }}</span>
+                <span class="tier-range">{{ rangeLabel(tier) }}</span>
+              </div>
+            }
           </div>
         </div>
       </div>
     </section>
-  `,
-  styles: [`
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     :host {
       display: block;
     }

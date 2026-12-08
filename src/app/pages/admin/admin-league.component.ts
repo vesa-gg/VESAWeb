@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, computed, signal } from '@angular/core';
+import { Component, EventEmitter, Output, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ChipComponent, StatStripComponent, type StatItem } from '../../components/ui';
 import { CURRENT_SEASON, SEASON_SCHEDULE, SIGNUPS_CLOSE, SIGNUPS_OPEN } from '../../config/season';
@@ -15,10 +15,9 @@ const ET_DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric
 
 /** League admin tab (needs `league_admin`). Season dates are real; everything else is sample data. */
 @Component({
-  selector: 'app-admin-league',
-  standalone: true,
-  imports: [CommonModule, ChipComponent, StatStripComponent],
-  template: `
+    selector: 'app-admin-league',
+    imports: [CommonModule, ChipComponent, StatStripComponent],
+    template: `
     <app-stat-strip [stats]="seasonStats" />
     <div class="spacer"></div>
 
@@ -112,9 +111,10 @@ const ET_DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric
       </div>
     </div>
   `,
-  styles: [
-    ADMIN_SHARED_STYLES,
-    `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [
+        ADMIN_SHARED_STYLES,
+        `
       .spacer { height: 24px; }
       .division-grid {
         display: grid;
@@ -154,7 +154,7 @@ const ET_DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric
         .div-name { grid-column: 1 / -1; }
       }
     `,
-  ],
+    ]
 })
 export class AdminLeagueComponent {
   /** Emits a description of an action that would be saved, for the preview notice. */

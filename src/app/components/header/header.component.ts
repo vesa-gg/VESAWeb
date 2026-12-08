@@ -1,15 +1,14 @@
-import { Component, ElementRef, HostListener, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ElementRef, HostListener, inject, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/season';
 import { AuthService, initials } from '../../auth/auth.service';
 
 @Component({
-  selector: 'app-header',
-  standalone: true,
-  imports: [CommonModule, RouterModule],
-  template: `
+    selector: 'app-header',
+    imports: [RouterModule],
+    template: `
     <div class="ticker">
       <div class="wrap ticker-row">
         <span class="ticker-left"><b>VESA</b> // VIRTUAL ESPORTS ASSOCIATION</span>
@@ -134,7 +133,8 @@ import { AuthService, initials } from '../../auth/auth.service';
       </nav>
     </header>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     :host {
       display: block;
       position: sticky;

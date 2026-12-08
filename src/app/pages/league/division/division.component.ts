@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Division } from '../league.component';
 import { DivisionHeaderComponent } from '../../../components/league/division-header.component';
@@ -70,19 +70,18 @@ const DIVISION_STREAM_CHANNELS: Record<number, string> = {
 const isFinalsFile = (f: string) => /playoffs|finals|_mp/i.test(f);
 
 @Component({
-  selector: 'app-division',
-  standalone: true,
-  imports: [
-    CommonModule,
+    selector: 'app-division',
+    imports: [
     RouterModule,
     DivisionHeaderComponent,
     CurrentMatchComponent,
     DivisionStandingsComponent,
     MatchHistoryComponent,
     DivisionInfoComponent
-  ],
-  templateUrl: './division.component.html',
-  styleUrl: './division.component.css'
+],
+    templateUrl: './division.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './division.component.css'
 })
 export class DivisionComponent implements OnInit {
   division: Division | null = null;

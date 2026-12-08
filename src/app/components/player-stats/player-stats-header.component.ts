@@ -1,4 +1,4 @@
-import { Component, Output, EventEmitter } from '@angular/core';
+import { Component, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-player-stats-header',
@@ -9,6 +9,7 @@ import { Component, Output, EventEmitter } from '@angular/core';
       <p>Complete rankings for all VESA players with ELO ratings</p>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .header-section {
       text-align: center;

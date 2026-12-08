@@ -1,27 +1,28 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { DivisionCardComponent, Division } from './division-card.component';
 import { SectionHeaderComponent } from '../ui';
 
 @Component({
-  selector: 'app-divisions-grid',
-  standalone: true,
-  imports: [CommonModule, DivisionCardComponent, SectionHeaderComponent],
-  template: `
+    selector: 'app-divisions-grid',
+    imports: [DivisionCardComponent, SectionHeaderComponent],
+    template: `
     <section class="wrap divisions-section">
       <app-section-header index="01" title="Divisions" />
       <p class="meta">{{ divisions?.length ?? 0 }} active divisions this season</p>
-
+    
       <div class="divisions-grid">
-        <app-division-card
-          *ngFor="let division of divisions"
-          [division]="division"
-          [totalWeeks]="totalWeeks">
-        </app-division-card>
+        @for (division of divisions; track division) {
+          <app-division-card
+            [division]="division"
+            [totalWeeks]="totalWeeks">
+          </app-division-card>
+        }
       </div>
     </section>
-  `,
-  styles: [`
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .divisions-section {
       padding-top: 56px;
     }

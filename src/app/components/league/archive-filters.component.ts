@@ -1,39 +1,43 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { LeagueSeason } from '../../models/season.model';
 export type Season = LeagueSeason;
 
 @Component({
-  selector: 'app-archive-filters',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  template: `
+    selector: 'app-archive-filters',
+    imports: [FormsModule],
+    template: `
     <div class="filter-section">
       <div class="filter-row">
         <select [(ngModel)]="selectedSeason" (ngModelChange)="onSeasonChange()" class="filter-select">
           <option value="">All Seasons</option>
-          <option *ngFor="let season of seasons" [value]="season.id">
-            {{ season.name }}
-          </option>
+          @for (season of seasons; track season) {
+            <option [value]="season.id">
+              {{ season.name }}
+            </option>
+          }
         </select>
-
+    
         <select [(ngModel)]="viewMode" (ngModelChange)="onViewModeChange()" class="filter-select">
           <option value="matches" [disabled]="!selectedSeason || !selectedDivision">Match History</option>
           <option value="standings" [disabled]="!selectedSeason || !selectedDivision">Season Standings</option>
           <option value="champions">Match Point Champions</option>
         </select>
-
+    
         <select [(ngModel)]="selectedDivision" (ngModelChange)="onDivisionChange()" class="filter-select" [disabled]="!selectedSeason && viewMode !== 'champions'">
           <option value="">All Divisions</option>
-          <option *ngFor="let division of getSelectedSeasonDivisions()" [value]="division">
-            Division {{ division }}
-          </option>
+          @for (division of getSelectedSeasonDivisions(); track division) {
+            <option [value]="division">
+              Division {{ division }}
+            </option>
+          }
         </select>
       </div>
     </div>
-  `,
-  styles: [`
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .filter-section {
       margin-bottom: 32px;
     }

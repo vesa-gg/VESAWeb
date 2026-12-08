@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, of, forkJoin } from 'rxjs';
@@ -65,306 +65,327 @@ interface PlayerSeasonRecord {
 }
 
 @Component({
-  selector: 'app-player-profile',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    SectionHeaderComponent,
-    ChipComponent,
-    StatStripComponent,
-  ],
-  template: `
-    <ng-container *ngIf="loading">
+    selector: 'app-player-profile',
+    imports: [
+        CommonModule,
+        RouterLink,
+        SectionHeaderComponent,
+        ChipComponent,
+        StatStripComponent,
+    ],
+    template: `
+    @if (loading) {
       <div class="state-msg">Loading...</div>
-    </ng-container>
-
-    <ng-container *ngIf="!loading && !player">
+    }
+    
+    @if (!loading && !player) {
       <div class="state-msg error">Player not found.</div>
-    </ng-container>
-
-    <div class="profile-container" *ngIf="!loading && player">
-      <div class="profile-header">
-        <img
-          *ngIf="player.avatar_url"
-          [src]="player.avatar_url"
-          class="avatar"
-          alt="avatar"
-        />
-        <div *ngIf="!player.avatar_url" class="avatar-placeholder">
-          {{ initials }}
-        </div>
-        <div class="player-info">
-          <div class="name-row">
-            <h1>{{ player.display_name }}</h1>
-            <app-chip *ngIf="player.platform" variant="neutral">{{
-              platformLabel(player.platform)
-            }}</app-chip>
-          </div>
-          <div class="badges">
-            <app-chip variant="blue"
-              >ELO {{ player.elo ?? 'Unranked' }}</app-chip
-            >
-          </div>
-          <a
-            *ngIf="player.overstat_id"
-            [href]="'https://overstat.gg/player/' + player.overstat_id"
-            target="_blank"
-            rel="noopener"
-            class="overstat-link"
-          >
-            Overstat ↗
-          </a>
-
-          <div>
-            <p class="summary-heading">League Summary</p>
-            <div class="league-summary">
-              <div class="summary-row">
-                <span class="summary-label">Division</span>
-                <span class="summary-value">{{
-                  leagueSummary?.division ?? '-'
-                }}</span>
+    }
+    
+    @if (!loading && player) {
+      <div class="profile-container">
+        <div class="profile-header">
+          @if (player.avatar_url) {
+            <img
+              [src]="player.avatar_url"
+              class="avatar"
+              alt="avatar"
+              />
+          }
+          @if (!player.avatar_url) {
+            <div class="avatar-placeholder">
+              {{ initials }}
+            </div>
+          }
+          <div class="player-info">
+            <div class="name-row">
+              <h1>{{ player.display_name }}</h1>
+              @if (player.platform) {
+                <app-chip variant="neutral">{{
+                  platformLabel(player.platform)
+                }}</app-chip>
+              }
+            </div>
+            <div class="badges">
+              <app-chip variant="blue"
+                >ELO {{ player.elo ?? 'Unranked' }}</app-chip
+                >
               </div>
-              <div class="summary-row">
-                <span class="summary-label">Team</span>
-                <span class="summary-value">{{
-                  leagueSummary?.teamName ?? '-'
-                }}</span>
+              @if (player.overstat_id) {
+                <a
+                  [href]="'https://overstat.gg/player/' + player.overstat_id"
+                  target="_blank"
+                  rel="noopener"
+                  class="overstat-link"
+                  >
+                  Overstat ↗
+                </a>
+              }
+              <div>
+                <p class="summary-heading">League Summary</p>
+                <div class="league-summary">
+                  <div class="summary-row">
+                    <span class="summary-label">Division</span>
+                    <span class="summary-value">{{
+                      leagueSummary?.division ?? '-'
+                    }}</span>
+                  </div>
+                  <div class="summary-row">
+                    <span class="summary-label">Team</span>
+                    <span class="summary-value">{{
+                      leagueSummary?.teamName ?? '-'
+                    }}</span>
+                  </div>
+                  <div class="summary-row">
+                    <span class="summary-label">Avg Placement</span>
+                    <span class="summary-value">{{
+                      leagueSummary
+                      ? (leagueSummary.avgPlacement | number: '1.1-1')
+                      : '-'
+                    }}</span>
+                  </div>
+                  <div class="summary-row">
+                    <span class="summary-label">Avg Kills</span>
+                    <span class="summary-value">{{
+                      leagueSummary
+                      ? (leagueSummary.avgKills | number: '1.1-1')
+                      : '-'
+                    }}</span>
+                  </div>
+                  <div class="summary-row">
+                    <span class="summary-label">Avg Damage</span>
+                    <span class="summary-value">{{
+                      leagueSummary
+                      ? (leagueSummary.avgDamage | number: '1.0-0')
+                      : '-'
+                    }}</span>
+                  </div>
+                  <div class="summary-row">
+                    <span class="summary-label">Top Legend</span>
+                    <span class="summary-value">{{
+                      leagueSummary?.topLegend ?? '-'
+                    }}</span>
+                  </div>
+                </div>
               </div>
-              <div class="summary-row">
-                <span class="summary-label">Avg Placement</span>
-                <span class="summary-value">{{
-                  leagueSummary
-                    ? (leagueSummary.avgPlacement | number: '1.1-1')
-                    : '-'
-                }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">Avg Kills</span>
-                <span class="summary-value">{{
-                  leagueSummary
-                    ? (leagueSummary.avgKills | number: '1.1-1')
-                    : '-'
-                }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">Avg Damage</span>
-                <span class="summary-value">{{
-                  leagueSummary
-                    ? (leagueSummary.avgDamage | number: '1.0-0')
-                    : '-'
-                }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">Top Legend</span>
-                <span class="summary-value">{{
-                  leagueSummary?.topLegend ?? '-'
-                }}</span>
+              <div>
+                <p class="summary-heading">Scrims Summary</p>
+                <div class="league-summary">
+                  <div class="summary-row">
+                    <span class="summary-label">Games</span>
+                    <span class="summary-value">{{
+                      agg ? agg.totalGames : '-'
+                    }}</span>
+                  </div>
+                  <div class="summary-row">
+                    <span class="summary-label">Avg Kills</span>
+                    <span class="summary-value">{{
+                      agg ? (agg.avgKillsPerGame | number: '1.1-1') : '-'
+                    }}</span>
+                  </div>
+                  <div class="summary-row">
+                    <span class="summary-label">Avg Damage</span>
+                    <span class="summary-value">{{
+                      agg ? (agg.avgDamagePerGame | number: '1.0-0') : '-'
+                    }}</span>
+                  </div>
+                  <div class="summary-row">
+                    <span class="summary-label">K/D</span>
+                    <span class="summary-value">{{
+                      agg ? (agg.kdRatio | number: '1.2-2') : '-'
+                    }}</span>
+                  </div>
+                  <div class="summary-row">
+                    <span class="summary-label">Revives</span>
+                    <span class="summary-value">{{
+                      agg ? agg.totalRevives : '-'
+                    }}</span>
+                  </div>
+                  <div class="summary-row">
+                    <span class="summary-label">Respawns</span>
+                    <span class="summary-value">{{
+                      agg ? agg.totalRespawns : '-'
+                    }}</span>
+                  </div>
+                  <div class="summary-row">
+                    <span class="summary-label">Top Legend</span>
+                    <span class="summary-value">{{
+                      characterUsage.length > 0 ? characterUsage[0].name : '-'
+                    }}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-
-          <div>
-            <p class="summary-heading">Scrims Summary</p>
-            <div class="league-summary">
-              <div class="summary-row">
-                <span class="summary-label">Games</span>
-                <span class="summary-value">{{
-                  agg ? agg.totalGames : '-'
-                }}</span>
+          <section class="section">
+            <app-section-header index="01" title="Scrim Stats" />
+            @if (agg && agg.totalGames > 0) {
+              <app-stat-strip
+                [stats]="scrimStatItems"
+                />
+            }
+            @if (!agg || agg.totalGames === 0) {
+              <p class="no-data">
+                No scrim data yet.
+              </p>
+            }
+          </section>
+          @if (recentScrims.length > 0) {
+            <section class="section">
+              <app-section-header index="02" title="Recent Scrims" />
+              <div class="table-scroll">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Games</th>
+                      <th>Kills</th>
+                      <th>Damage</th>
+                      <th>Score</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (
+                      s of showAllScrims
+                      ? recentScrims
+                      : recentScrims.slice(0, PAGE_SIZE)
+                      ; track
+                      s) {
+                      <tr
+                        >
+                        <td>
+                          @if (s.scrim?.overstat_link) {
+                            <a
+                              [href]="s.scrim!.overstat_link!"
+                              target="_blank"
+                              rel="noopener"
+                              >
+                              {{ $safeNavigationMigration(s.scrim?.date_time_field) | date: 'MMM d, y' }}
+                            </a>
+                          } @else {
+                            {{
+                            $safeNavigationMigration(s.scrim?.date_time_field) | date : 'MMM d, y'
+                            }}
+                          }
+                        </td>
+                        <td>{{ s.games_played }}</td>
+                        <td>{{ s.kills }}</td>
+                        <td>{{ s.damage_dealt | number }}</td>
+                        <td>{{ s.score }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
               </div>
-              <div class="summary-row">
-                <span class="summary-label">Avg Kills</span>
-                <span class="summary-value">{{
-                  agg ? (agg.avgKillsPerGame | number: '1.1-1') : '-'
-                }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">Avg Damage</span>
-                <span class="summary-value">{{
-                  agg ? (agg.avgDamagePerGame | number: '1.0-0') : '-'
-                }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">K/D</span>
-                <span class="summary-value">{{
-                  agg ? (agg.kdRatio | number: '1.2-2') : '-'
-                }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">Revives</span>
-                <span class="summary-value">{{
-                  agg ? agg.totalRevives : '-'
-                }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">Respawns</span>
-                <span class="summary-value">{{
-                  agg ? agg.totalRespawns : '-'
-                }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="summary-label">Top Legend</span>
-                <span class="summary-value">{{
-                  characterUsage.length > 0 ? characterUsage[0].name : '-'
-                }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <section class="section">
-        <app-section-header index="01" title="Scrim Stats" />
-        <app-stat-strip
-          *ngIf="agg && agg.totalGames > 0"
-          [stats]="scrimStatItems"
-        />
-        <p class="no-data" *ngIf="!agg || agg.totalGames === 0">
-          No scrim data yet.
-        </p>
-      </section>
-
-      <section class="section" *ngIf="recentScrims.length > 0">
-        <app-section-header index="02" title="Recent Scrims" />
-        <div class="table-scroll">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Games</th>
-                <th>Kills</th>
-                <th>Damage</th>
-                <th>Score</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                *ngFor="
-                  let s of showAllScrims
-                    ? recentScrims
-                    : recentScrims.slice(0, PAGE_SIZE)
-                "
-              >
-                <td>
-                  <a
-                    *ngIf="s.scrim?.overstat_link; else plain"
-                    [href]="s.scrim!.overstat_link!"
-                    target="_blank"
-                    rel="noopener"
+              @if (recentScrims.length > PAGE_SIZE && !showAllScrims) {
+                <button
+                  class="btn ghost small more-btn"
+                  (click)="showAllScrims = true"
                   >
-                    {{ s.scrim?.date_time_field | date: 'MMM d, y' }}
-                  </a>
-                  <ng-template #plain>{{
-                    s.scrim?.date_time_field | date : 'MMM d, y'
-                  }}</ng-template>
-                </td>
-                <td>{{ s.games_played }}</td>
-                <td>{{ s.kills }}</td>
-                <td>{{ s.damage_dealt | number }}</td>
-                <td>{{ s.score }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <button
-          *ngIf="recentScrims.length > PAGE_SIZE && !showAllScrims"
-          class="btn ghost small more-btn"
-          (click)="showAllScrims = true"
-        >
-          Show more ({{ recentScrims.length - PAGE_SIZE }} more)
-        </button>
-      </section>
-
-      <!-- League History — one row per season, click to expand individual
-  games -->
-      <section class="section">
-        <app-section-header index="03" title="League History" />
-        <div *ngIf="leagueLoading" class="no-data">Loading...</div>
-        <div
-          class="table-scroll"
-          *ngIf="!leagueLoading && seasonHistory.length > 0"
-        >
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Season</th>
-                <th>Division</th>
-                <th>Team</th>
-                <th>Placement</th>
-                <th>Points</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <ng-container *ngFor="let r of seasonHistory">
-                <tr
-                  class="season-row"
-                  (click)="toggleSeason(r.season + '_' + r.divisionNum)"
+                  Show more ({{ recentScrims.length - PAGE_SIZE }} more)
+                </button>
+              }
+            </section>
+          }
+          <!-- League History — one row per season, click to expand individual
+          games -->
+          <section class="section">
+            <app-section-header index="03" title="League History" />
+            @if (leagueLoading) {
+              <div class="no-data">Loading...</div>
+            }
+            @if (!leagueLoading && seasonHistory.length > 0) {
+              <div
+                class="table-scroll"
                 >
-                  <td>{{ seasonLabel(r.season) }}</td>
-                  <td>{{ r.divisionName }}</td>
-                  <td>{{ r.teamName }}</td>
-                  <td>
-                    {{
-                      r.seasonPlacement != null ? '#' + r.seasonPlacement : '-'
-                    }}
-                  </td>
-                  <td>
-                    {{ r.totalPoints != null ? r.totalPoints + ' pts' : '-' }}
-                  </td>
-                  <td>
-                    <a
-                      *ngIf="r.divisionSlug"
-                      [routerLink]="['/league', r.divisionSlug]"
-                      class="div-link"
-                      (click)="$event.stopPropagation()"
-                      >View Division ↗</a
-                    >
-                  </td>
-                </tr>
-                <ng-container
-                  *ngIf="expandedSeasons.has(r.season + '_' + r.divisionNum)"
-                >
-                  <tr
-                    class="game-row"
-                    *ngFor="let g of getSeasonGames(r.season, r.divisionNum)"
-                  >
-                    <td class="game-week">
-                      ↳ {{ weekLabel(g.week)
-                      }}{{ g.isPlayoffs ? ' · Finals' : '' }}
-                    </td>
-                    <td></td>
-                    <td>{{ g.teamName }}</td>
-                    <td>#{{ g.teamPlacement }}</td>
-                    <td>
-                      {{ g.kills }}K · {{ g.damage | number: '1.0-0' }} dmg
-                    </td>
-                    <td>{{ g.assists }} ast · {{ g.revives }} rev</td>
-                  </tr>
-                </ng-container>
-              </ng-container>
-            </tbody>
-          </table>
-        </div>
-        <p class="no-data" *ngIf="!leagueLoading && seasonHistory.length === 0">
-          No league data yet.
-        </p>
-      </section>
-
-      <!-- Character Usage -->
-      <section class="section" *ngIf="characterUsage.length > 0">
-        <app-section-header index="04" title="Legend Usage" />
-        <div class="char-list">
-          <div class="char-item" *ngFor="let c of characterUsage">
-            <span class="char-name">{{ c.name }}</span>
-            <span class="char-count">{{ c.count }} games</span>
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Season</th>
+                      <th>Division</th>
+                      <th>Team</th>
+                      <th>Placement</th>
+                      <th>Points</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of seasonHistory; track r) {
+                      <tr
+                        class="season-row"
+                        (click)="toggleSeason(r.season + '_' + r.divisionNum)"
+                        >
+                        <td>{{ seasonLabel(r.season) }}</td>
+                        <td>{{ r.divisionName }}</td>
+                        <td>{{ r.teamName }}</td>
+                        <td>
+                          {{
+                          r.seasonPlacement != null ? '#' + r.seasonPlacement : '-'
+                          }}
+                        </td>
+                        <td>
+                          {{ r.totalPoints != null ? r.totalPoints + ' pts' : '-' }}
+                        </td>
+                        <td>
+                          @if (r.divisionSlug) {
+                            <a
+                              [routerLink]="['/league', r.divisionSlug]"
+                              class="div-link"
+                              (click)="$event.stopPropagation()"
+                              >View Division ↗</a
+                              >
+                            }
+                          </td>
+                        </tr>
+                        @if (expandedSeasons.has(r.season + '_' + r.divisionNum)) {
+                          @for (g of getSeasonGames(r.season, r.divisionNum); track g) {
+                            <tr
+                              class="game-row"
+                              >
+                              <td class="game-week">
+                                ↳ {{ weekLabel(g.week)
+                                }}{{ g.isPlayoffs ? ' · Finals' : '' }}
+                              </td>
+                              <td></td>
+                              <td>{{ g.teamName }}</td>
+                              <td>#{{ g.teamPlacement }}</td>
+                              <td>
+                                {{ g.kills }}K · {{ g.damage | number: '1.0-0' }} dmg
+                              </td>
+                              <td>{{ g.assists }} ast · {{ g.revives }} rev</td>
+                            </tr>
+                          }
+                        }
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+              @if (!leagueLoading && seasonHistory.length === 0) {
+                <p class="no-data">
+                  No league data yet.
+                </p>
+              }
+            </section>
+            <!-- Character Usage -->
+            @if (characterUsage.length > 0) {
+              <section class="section">
+                <app-section-header index="04" title="Legend Usage" />
+                <div class="char-list">
+                  @for (c of characterUsage; track c) {
+                    <div class="char-item">
+                      <span class="char-name">{{ c.name }}</span>
+                      <span class="char-count">{{ c.count }} games</span>
+                    </div>
+                  }
+                </div>
+              </section>
+            }
           </div>
-        </div>
-      </section>
-    </div>
-  `,
-  styleUrl: './player.profile.css',
+        }
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './player.profile.css'
 })
   
 export class PlayerProfileComponent implements OnInit {

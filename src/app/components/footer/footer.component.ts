@@ -1,11 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 
 @Component({
-  selector: 'app-footer',
-  standalone: true,
-  imports: [RouterModule],
-  template: `
+    selector: 'app-footer',
+    imports: [RouterModule],
+    template: `
     <footer class="footer">
       <div class="wrap">
         <div class="top">
@@ -37,7 +36,8 @@ import { RouterModule } from '@angular/router';
       </div>
     </footer>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .footer {
       border-top: 1px solid var(--vesa-line);
       background: var(--vesa-panel);

@@ -1,12 +1,11 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { StatStripComponent, StatItem } from '../ui';
 
 @Component({
-  selector: 'app-league-header',
-  standalone: true,
-  imports: [CommonModule, StatStripComponent],
-  template: `
+    selector: 'app-league-header',
+    imports: [StatStripComponent],
+    template: `
     <section class="league-header">
       <div class="wrap">
         <p class="eyebrow"><span class="tick">▸</span> VESA // APEX LEGENDS LEAGUE</p>
@@ -27,7 +26,8 @@ import { StatStripComponent, StatItem } from '../ui';
       </div>
     </section>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .league-header {
       border-bottom: 1px solid var(--vesa-line);
       padding: 56px 0 40px;

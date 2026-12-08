@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -21,19 +21,19 @@ const EMPTY_STATS: ScrimStats = {
 };
 
 @Component({
-  selector: 'app-scrims',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    ScrimsHeroComponent,
-    EloSystemComponent,
-    ScrimFormatComponent,
-    JoinScrimsComponent,
-    ScrimsLeaderboardSectionComponent
-  ],
-  templateUrl: './scrims.component.html',
-  styleUrl: './scrims.component.css'
+    selector: 'app-scrims',
+    imports: [
+        CommonModule,
+        RouterModule,
+        ScrimsHeroComponent,
+        EloSystemComponent,
+        ScrimFormatComponent,
+        JoinScrimsComponent,
+        ScrimsLeaderboardSectionComponent
+    ],
+    templateUrl: './scrims.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './scrims.component.css'
 })
 export class ScrimsComponent {
   /** Top 10 rated Season 29 players from the generated ELO data. */

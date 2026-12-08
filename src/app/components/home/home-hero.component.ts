@@ -4,9 +4,10 @@ import {
   ElementRef,
   Input,
   OnDestroy,
-  ViewChild
+  ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { StatStripComponent, StatItem } from '../ui';
 import { CURRENT_SEASON, SIGNUPS_OPEN } from '../../config/season';
@@ -20,10 +21,9 @@ interface Star {
 }
 
 @Component({
-  selector: 'app-home-hero',
-  standalone: true,
-  imports: [CommonModule, RouterModule, StatStripComponent],
-  template: `
+    selector: 'app-home-hero',
+    imports: [RouterModule, StatStripComponent],
+    template: `
     <section class="hero">
       <canvas #stars class="stars" aria-hidden="true"></canvas>
       <div class="glow" aria-hidden="true"></div>
@@ -48,7 +48,8 @@ interface Star {
       <app-stat-strip [stats]="heroStats" />
     </div>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     :host {
       display: block;
     }

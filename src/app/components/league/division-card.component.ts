@@ -1,5 +1,5 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 
 export interface Division {
@@ -19,10 +19,9 @@ export interface Division {
  * Mission Control system.
  */
 @Component({
-  selector: 'app-division-card',
-  standalone: true,
-  imports: [CommonModule, RouterModule],
-  template: `
+    selector: 'app-division-card',
+    imports: [RouterModule],
+    template: `
     <a class="division-card"
        [routerLink]="['/league', division.id]"
        [style.--division-color]="division.color">
@@ -50,7 +49,8 @@ export interface Division {
       <span class="view-division">View division <span class="arrow">→</span></span>
     </a>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .division-card {
       position: relative;
       display: flex;

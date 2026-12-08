@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-archive-header',
@@ -10,6 +10,7 @@ import { Component } from '@angular/core';
       <p class="sub">Complete historical records for every VESA League season and division.</p>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .archive-header {
       text-align: center;

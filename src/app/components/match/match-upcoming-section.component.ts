@@ -1,5 +1,5 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 
 export interface MatchDetail {
   id: string;
@@ -19,10 +19,9 @@ export interface MatchDetail {
 }
 
 @Component({
-  selector: 'app-match-upcoming-section',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-match-upcoming-section',
+    imports: [],
+    template: `
     <section class="upcoming-section">
       <div class="upcoming-content">
         <h2>Match Information</h2>
@@ -101,7 +100,8 @@ export interface MatchDetail {
       </div>
     </section>
   `,
-  styleUrl: './match-upcoming-section.component.css'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './match-upcoming-section.component.css'
 })
 export class MatchUpcomingSectionComponent {
   @Input() match!: MatchDetail;

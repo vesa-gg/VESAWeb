@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService, safeReturnTo } from '../../auth/auth.service';
 import { AUTH_PAGE_STYLES } from './auth-page.styles';
@@ -10,10 +10,9 @@ type CallbackState = 'working' | 'cancelled' | 'failed';
  * Finishes sign-in, then returns to the page they started from.
  */
 @Component({
-  selector: 'app-auth-callback',
-  standalone: true,
-  imports: [RouterModule],
-  template: `
+    selector: 'app-auth-callback',
+    imports: [RouterModule],
+    template: `
     <div class="auth-page">
       <div class="card center" aria-live="polite">
         @switch (state()) {
@@ -44,9 +43,10 @@ type CallbackState = 'working' | 'cancelled' | 'failed';
       </div>
     </div>
   `,
-  styles: [
-    AUTH_PAGE_STYLES,
-    `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [
+        AUTH_PAGE_STYLES,
+        `
       .spinner {
         width: 28px;
         height: 28px;
@@ -59,7 +59,7 @@ type CallbackState = 'working' | 'cancelled' | 'failed';
       @keyframes spin { to { transform: rotate(360deg); } }
       @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
     `,
-  ],
+    ]
 })
 export class AuthCallbackComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ChipComponent } from '../../components/ui';
 import { PREVIEW_ACCOUNTS } from '../../auth/preview-accounts';
@@ -12,10 +12,9 @@ import { AUTH_PAGE_STYLES } from './auth-page.styles';
  * Delete this page when real login lands.
  */
 @Component({
-  selector: 'app-auth-preview',
-  standalone: true,
-  imports: [ChipComponent],
-  template: `
+    selector: 'app-auth-preview',
+    imports: [ChipComponent],
+    template: `
     <div class="auth-page">
       <div class="preview-note" role="note">
         <app-chip variant="red">Preview</app-chip>
@@ -56,9 +55,10 @@ import { AUTH_PAGE_STYLES } from './auth-page.styles';
       </div>
     </div>
   `,
-  styles: [
-    AUTH_PAGE_STYLES,
-    `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [
+        AUTH_PAGE_STYLES,
+        `
       .scopes {
         list-style: none;
         padding: 0;
@@ -113,7 +113,7 @@ import { AUTH_PAGE_STYLES } from './auth-page.styles';
       .perms { display: inline-flex; gap: 4px; flex-wrap: wrap; }
       .no-perms { font-size: 12px; color: var(--vesa-faint); }
     `,
-  ],
+    ]
 })
 export class AuthPreviewComponent {
   private readonly router = inject(Router);

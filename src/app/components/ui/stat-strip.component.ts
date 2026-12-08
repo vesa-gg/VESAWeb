@@ -1,5 +1,5 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 
 export interface StatItem {
   label: string;
@@ -16,10 +16,9 @@ export interface StatItem {
  *   <app-stat-strip [stats]="[{ label: 'Players', value: 1284 }]" />
  */
 @Component({
-  selector: 'app-stat-strip',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-stat-strip',
+    imports: [],
+    template: `
     <div class="strip" [class.flush]="flush">
       @for (stat of stats; track stat.label) {
         <div class="cell">
@@ -34,7 +33,8 @@ export interface StatItem {
       }
     </div>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .strip {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

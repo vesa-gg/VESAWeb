@@ -1,9 +1,11 @@
-<div class="pagination" *ngIf="totalPages > 1">
-  <button class="pagination-btn" (click)="prev()" [disabled]="page === 1">
-    ← Prev
-  </button>
-  <span class="pagination-info">Page {{ page }} / {{ totalPages }}</span>
-  <button class="pagination-btn" (click)="next()" [disabled]="page === totalPages">
-    Next →
-  </button>
-</div>
+@if (totalPages > 1) {
+  <div class="pagination">
+    <button class="pagination-btn" (click)="prev()" [disabled]="page === 1">
+      ← Prev
+    </button>
+    <span class="pagination-info">Page {{ page }} / {{ totalPages }}</span>
+    <button class="pagination-btn" (click)="next()" [disabled]="page === totalPages">
+      Next →
+    </button>
+  </div>
+}
