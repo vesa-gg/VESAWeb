@@ -21,8 +21,8 @@
             <td>{{ stats[key]?.min }}</td>
             <td>{{ stats[key]?.max }}</td>
             <td>{{ stats[key]?.median }}</td>
-            <td>{{ stats[key]?.avg | number:'1.1-2' }}</td>
-            <td>{{ stats[key]?.std | number:'1.1-2' }}</td>
+            <td>{{ $safeNavigationMigration(stats[key]?.avg) | number:'1.1-2' }}</td>
+            <td>{{ $safeNavigationMigration(stats[key]?.std) | number:'1.1-2' }}</td>
             <td>{{ stats[key]?.count }}</td>
           </tr>
         }
@@ -31,8 +31,8 @@
           <td>{{ stats.averageDamage?.min }}</td>
           <td>{{ stats.averageDamage?.max }}</td>
           <td>{{ stats.averageDamage?.median }}</td>
-          <td>{{ stats.averageDamage?.avg | number:'1.1-2' }}</td>
-          <td>{{ stats.averageDamage?.std | number:'1.1-2' }}</td>
+          <td>{{ $safeNavigationMigration(stats.averageDamage?.avg) | number:'1.1-2' }}</td>
+          <td>{{ $safeNavigationMigration(stats.averageDamage?.std) | number:'1.1-2' }}</td>
           <td>{{ stats.averageDamage?.count }}</td>
         </tr>
         <tr>
@@ -40,8 +40,8 @@
           <td>{{ stats.performanceScore?.min }}</td>
           <td>{{ stats.performanceScore?.max }}</td>
           <td>{{ stats.performanceScore?.median }}</td>
-          <td>{{ stats.performanceScore?.avg | number:'1.1-2' }}</td>
-          <td>{{ stats.performanceScore?.std | number:'1.1-2' }}</td>
+          <td>{{ $safeNavigationMigration(stats.performanceScore?.avg) | number:'1.1-2' }}</td>
+          <td>{{ $safeNavigationMigration(stats.performanceScore?.std) | number:'1.1-2' }}</td>
           <td>{{ stats.performanceScore?.count }}</td>
         </tr>
       </tbody>

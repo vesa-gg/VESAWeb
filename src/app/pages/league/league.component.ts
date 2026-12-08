@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { LeagueHeaderComponent } from '../../components/league/league-header.component';
@@ -23,6 +23,7 @@ export interface Division {
     selector: 'app-league',
     imports: [RouterModule, LeagueHeaderComponent, DivisionsGridComponent],
     templateUrl: './league.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './league.component.css'
 })
 export class LeagueComponent implements OnInit {

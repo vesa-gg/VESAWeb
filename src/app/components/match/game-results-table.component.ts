@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PlayerDetailsComponent } from './player-details.component';
 
@@ -67,6 +67,7 @@ export interface TeamGameResult {
       </div>
     </div>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./game-results-table.component.css']
 })
 export class GameResultsTableComponent {

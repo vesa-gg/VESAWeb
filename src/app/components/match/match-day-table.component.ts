@@ -1,5 +1,5 @@
 import { MatchDayResults, TeamGameResult, PlayerStats, OverallPlayerStats, OverallTeamStanding } from '../../models/match-day-results.model';
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { trigger, state, style, transition, animate } from '@angular/animations';
 import { GameTabsComponent } from './game-tabs.component';
@@ -49,6 +49,7 @@ const PLACEMENT_POINTS: { [key: number]: number } = {
     }
     `,
     styleUrl: './match-day-table.component.css',
+    changeDetection: ChangeDetectionStrategy.Eager,
     animations: [
         trigger('slideDown', [
             transition(':enter', [

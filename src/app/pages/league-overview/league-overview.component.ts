@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { IconComponent, SectionHeaderComponent } from '../../components/ui';
@@ -107,6 +107,7 @@ import { IconComponent, SectionHeaderComponent } from '../../components/ui';
 
     </div>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     .overview {
       min-height: 100vh;

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatchDayTableComponent } from '../match/match-day-table.component';
 import { MatchDayResults, TeamGameResult, PlayerStats } from '../../models/match-day-results.model';
@@ -59,6 +59,7 @@ export interface Season {
       </div>
     </div>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './archive-match-history-enhanced.component.css'
 })
 export class ArchiveMatchHistoryComponent {

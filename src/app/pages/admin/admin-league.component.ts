@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, computed, signal } from '@angular/core';
+import { Component, EventEmitter, Output, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ChipComponent, StatStripComponent, type StatItem } from '../../components/ui';
 import { CURRENT_SEASON, SEASON_SCHEDULE, SIGNUPS_CLOSE, SIGNUPS_OPEN } from '../../config/season';
@@ -111,6 +111,7 @@ const ET_DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric
       </div>
     </div>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [
         ADMIN_SHARED_STYLES,
         `

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ChipComponent } from '../../components/ui';
 import { PREVIEW_ACCOUNTS } from '../../auth/preview-accounts';
@@ -55,6 +55,7 @@ import { AUTH_PAGE_STYLES } from './auth-page.styles';
       </div>
     </div>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [
         AUTH_PAGE_STYLES,
         `

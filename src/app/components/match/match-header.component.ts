@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 
@@ -71,6 +71,7 @@ export interface MatchDetail {
       </div>
     </section>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './match-header.component.css'
 })
 export class MatchHeaderComponent {

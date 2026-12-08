@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { Division } from '../../pages/league/league.component';
@@ -40,6 +40,7 @@ import { Division } from '../../pages/league/league.component';
       </div>
     </section>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './division-header.component.css'
 })
 export class DivisionHeaderComponent {

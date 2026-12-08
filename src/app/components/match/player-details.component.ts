@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { trigger, state, style, transition, animate } from '@angular/animations';
 
@@ -66,6 +66,7 @@ export interface OverallPlayerStats {
     </div>
     `,
     styleUrls: ['./player-details.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     animations: [
         trigger('slideDown', [
             transition(':enter', [

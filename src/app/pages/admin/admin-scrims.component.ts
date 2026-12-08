@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Output, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ChipComponent } from '../../components/ui';
 import { AdminSessionService } from '../../admin/admin-session.service';
@@ -183,6 +183,7 @@ import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
       </div>
     }
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [ADMIN_SHARED_STYLES, `.lobby-tools { border-top: 1px solid var(--vesa-line); }`]
 })
 export class AdminScrimsComponent {

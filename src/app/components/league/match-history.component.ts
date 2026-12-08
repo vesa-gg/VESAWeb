@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { Match } from '../../pages/league/division/division.component';
@@ -67,6 +67,7 @@ import { Match } from '../../pages/league/division/division.component';
       </div>
     </section>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './match-history.component.css'
 })
 export class MatchHistoryComponent {

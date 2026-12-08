@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, TemplateRef, ContentChild } from '@angular/core';
+import { Component, Input, Output, EventEmitter, TemplateRef, ContentChild, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 export interface GridColumn {
@@ -89,6 +89,7 @@ export interface GridConfig {
       </div>
     </ng-template>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './base-grid.component.css'
 })
 export class BaseGridComponent {

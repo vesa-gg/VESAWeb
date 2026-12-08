@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 import { ChipComponent, SectionHeaderComponent } from '../ui';
 import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
@@ -50,6 +50,7 @@ import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
       </div>
     </section>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     :host {
       display: block;

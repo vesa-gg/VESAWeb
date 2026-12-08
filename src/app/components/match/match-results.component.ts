@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BaseGridComponent, GridConfig } from '../base-grid/base-grid.component';
 
@@ -101,6 +101,7 @@ export interface OverallStanding {
       </div>
     </section>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './match-results.component.css'
 })
 export class MatchResultsComponent {

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { Team } from '../../pages/league/division/division.component';
 import { BaseGridComponent, GridConfig } from '../base-grid/base-grid.component';
@@ -75,6 +75,7 @@ import { BaseGridComponent, GridConfig } from '../base-grid/base-grid.component'
       </div>
     </section>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './division-standings.component.css'
 })
 export class DivisionStandingsComponent {

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { DivisionCardComponent, Division } from './division-card.component';
 import { SectionHeaderComponent } from '../ui';
@@ -21,6 +21,7 @@ import { SectionHeaderComponent } from '../ui';
       </div>
     </section>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     .divisions-section {
       padding-top: 56px;

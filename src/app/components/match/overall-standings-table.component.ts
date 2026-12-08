@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PlayerDetailsComponent } from './player-details.component';
 import { GameIndicatorsComponent } from './game-indicators.component';
@@ -79,6 +79,7 @@ export interface OverallTeamStanding {
       </div>
     </div>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./overall-standings-table.component.css']
 })
 export class OverallStandingsTableComponent {

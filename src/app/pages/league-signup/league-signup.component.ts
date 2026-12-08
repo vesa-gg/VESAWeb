@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -279,6 +279,7 @@ function emptyRosterPlayer(): RosterPlayer {
     
             </div>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     .signup-container {
       min-height: 100vh;

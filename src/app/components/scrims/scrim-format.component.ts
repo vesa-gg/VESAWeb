@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 import { IconComponent, SectionHeaderComponent } from '../ui';
 
@@ -42,6 +42,7 @@ import { IconComponent, SectionHeaderComponent } from '../ui';
       </div>
     </section>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     :host {
       display: block;

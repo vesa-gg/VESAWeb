@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { HomeHeroComponent } from '../../components/home/home-hero.component';
@@ -48,6 +48,7 @@ const EMPTY_STATS: StatsData = {
       </app-recent-activity>
     </div>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './home.component.css'
 })
 export class HomeComponent implements OnInit {

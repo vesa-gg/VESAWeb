@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { CommonModule } from '@angular/common';
 import { ScrimFiltersComponent } from '../../components/games/scrim-filters.component';
@@ -16,6 +16,7 @@ import { environment } from '../../../environments/environment';
     imports: [CommonModule, ScrimFiltersComponent, ScoresArchiveComponent, ScrimCollapsibleComponent, ModernPaginationComponent],
     templateUrl: './games.component.html',
     styleUrl: './games.component.css',
+    changeDetection: ChangeDetectionStrategy.Eager,
     animations: [
         trigger('fadeSlide', [
             transition(':enter', [

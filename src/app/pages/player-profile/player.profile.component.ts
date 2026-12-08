@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, of, forkJoin } from 'rxjs';
@@ -260,11 +260,11 @@ interface PlayerSeasonRecord {
                               target="_blank"
                               rel="noopener"
                               >
-                              {{ s.scrim?.date_time_field | date: 'MMM d, y' }}
+                              {{ $safeNavigationMigration(s.scrim?.date_time_field) | date: 'MMM d, y' }}
                             </a>
                           } @else {
                             {{
-                            s.scrim?.date_time_field | date : 'MMM d, y'
+                            $safeNavigationMigration(s.scrim?.date_time_field) | date : 'MMM d, y'
                             }}
                           }
                         </td>
@@ -384,6 +384,7 @@ interface PlayerSeasonRecord {
           </div>
         }
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './player.profile.css'
 })
   

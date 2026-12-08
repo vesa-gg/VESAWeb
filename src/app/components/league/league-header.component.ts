@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { StatStripComponent, StatItem } from '../ui';
 
@@ -26,6 +26,7 @@ import { StatStripComponent, StatItem } from '../ui';
       </div>
     </section>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     .league-header {
       border-bottom: 1px solid var(--vesa-line);

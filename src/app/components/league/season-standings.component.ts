@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges, Pipe, PipeTransform } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, Pipe, PipeTransform, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { DivisionSummary, StandingEntry } from '../../services/league.service';
 import { IconComponent } from '../ui';
@@ -102,6 +102,7 @@ export class SeasonLabelPipe implements PipeTransform {
       }
     </div>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     .standings-container {
       padding: 8px 0;

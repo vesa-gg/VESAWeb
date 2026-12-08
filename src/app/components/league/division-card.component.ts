@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 
@@ -49,6 +49,7 @@ export interface Division {
       <span class="view-division">View division <span class="arrow">→</span></span>
     </a>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     .division-card {
       position: relative;

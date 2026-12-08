@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 import {
   ChipComponent,
@@ -141,6 +141,7 @@ interface PriorityTier {
 
     </div>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     .vts {
       min-height: 100vh;

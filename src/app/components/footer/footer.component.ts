@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 
 @Component({
@@ -36,6 +36,7 @@ import { RouterModule } from '@angular/router';
       </div>
     </footer>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     .footer {
       border-top: 1px solid var(--vesa-line);

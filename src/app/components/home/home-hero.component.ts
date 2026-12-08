@@ -4,7 +4,8 @@ import {
   ElementRef,
   Input,
   OnDestroy,
-  ViewChild
+  ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
@@ -47,6 +48,7 @@ interface Star {
       <app-stat-strip [stats]="heroStats" />
     </div>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     :host {
       display: block;

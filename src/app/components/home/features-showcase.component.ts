@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { ChipComponent, IconComponent, SectionHeaderComponent } from '../ui';
@@ -52,6 +52,7 @@ import { ChipComponent, IconComponent, SectionHeaderComponent } from '../ui';
       </div>
     </section>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     :host {
       display: block;

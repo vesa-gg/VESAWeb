@@ -1,4 +1,4 @@
-﻿import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MatchHeaderComponent } from '../../components/match/match-header.component';
@@ -65,6 +65,7 @@ const DIVISION_NAMES: Record<number, string> = {
       </div>
     }
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './match.component.css'
 })
 export class MatchComponent implements OnInit {

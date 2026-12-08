@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 
 export interface SeasonChampions {
@@ -95,6 +95,7 @@ export interface SeasonChampions {
       </div>
     </div>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     .champions-section h2 {
       font-family: var(--font-display);

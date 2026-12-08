@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -32,6 +32,7 @@ const EMPTY_STATS: ScrimStats = {
         ScrimsLeaderboardSectionComponent
     ],
     templateUrl: './scrims.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './scrims.component.css'
 })
 export class ScrimsComponent {

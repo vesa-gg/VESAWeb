@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of, Observable } from 'rxjs';
@@ -88,6 +88,7 @@ interface FilterSeason {
       }
     </div>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './scores-archive.component.css'
 })
 

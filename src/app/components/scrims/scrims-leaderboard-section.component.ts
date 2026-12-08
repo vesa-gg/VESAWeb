@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { ScrimsLeaderboardComponent, ScrimPlayer } from '../scrims-leaderboard/scrims-leaderboard.component';
 import { ChipComponent, SectionHeaderComponent } from '../ui';
@@ -21,6 +21,7 @@ import { ChipComponent, SectionHeaderComponent } from '../ui';
       <app-scrims-leaderboard [players]="players"></app-scrims-leaderboard>
     </section>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
     :host {
       display: block;

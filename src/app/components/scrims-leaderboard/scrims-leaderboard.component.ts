@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { BaseGridComponent, GridConfig } from '../base-grid/base-grid.component';
 import { tierFor } from '../../services/elo/elo-tiers';
@@ -110,6 +110,7 @@ export interface ScrimPlayer {
       </ng-template>
     </app-base-grid>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './scrims-leaderboard.component.css'
 })
 export class ScrimsLeaderboardComponent {

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Small mono status label.
@@ -33,6 +33,7 @@ import { Component, Input } from '@angular/core';
       color: var(--vesa-dim);
     }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     '[class.red]': `variant === 'red'`,
     '[class.neutral]': `variant === 'neutral'`

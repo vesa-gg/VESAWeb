@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatchDayResults } from '../../models/match-day-results.model';
 import { MatchDayTableComponent } from '../match/match-day-table.component';
@@ -7,6 +7,7 @@ import { MatchDayTableComponent } from '../match/match-day-table.component';
     selector: 'app-scrim-collapsible',
     imports: [MatchDayTableComponent],
     templateUrl: './scrim-collapsible.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './scrim-collapsible.component.css'
 })
 export class ScrimCollapsibleComponent {

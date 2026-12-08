@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 
 export interface MatchDetail {
@@ -100,6 +100,7 @@ export interface MatchDetail {
       </div>
     </section>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './match-upcoming-section.component.css'
 })
 export class MatchUpcomingSectionComponent {

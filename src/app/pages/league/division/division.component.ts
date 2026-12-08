@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Division } from '../league.component';
@@ -80,6 +80,7 @@ const isFinalsFile = (f: string) => /playoffs|finals|_mp/i.test(f);
     DivisionInfoComponent
 ],
     templateUrl: './division.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './division.component.css'
 })
 export class DivisionComponent implements OnInit {

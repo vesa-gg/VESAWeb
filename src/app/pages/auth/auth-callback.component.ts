@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService, safeReturnTo } from '../../auth/auth.service';
 import { AUTH_PAGE_STYLES } from './auth-page.styles';
@@ -43,6 +43,7 @@ type CallbackState = 'working' | 'cancelled' | 'failed';
       </div>
     </div>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [
         AUTH_PAGE_STYLES,
         `

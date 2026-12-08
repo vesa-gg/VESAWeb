@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { Division } from '../../pages/league/league.component';
 
@@ -25,6 +25,7 @@ import { Division } from '../../pages/league/league.component';
       </div>
     </section>
   `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './division-info.component.css'
 })
 export class DivisionInfoComponent {

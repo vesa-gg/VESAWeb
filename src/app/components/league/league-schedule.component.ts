@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CURRENT_SEASON, ScheduleEntry } from '../../config/season';
 
 
@@ -71,6 +71,7 @@ import { CURRENT_SEASON, ScheduleEntry } from '../../config/season';
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .schedule-widget {
       max-width: 760px;
