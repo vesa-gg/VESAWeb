@@ -68,6 +68,9 @@ import { AuthService, initials } from '../../auth/auth.service';
                     <span class="account-name">{{ s.displayName }}</span>
                     <span class="account-sub">Signed in with Discord</span>
                   </div>
+                  @if (environment.features.playerStats && s.playerId) {
+                    <a role="menuitem" [routerLink]="['/players', s.playerId]" (click)="closeAccountMenu()">My profile</a>
+                  }
                   @if (environment.features.adminPreview && auth.isAnyAdmin()) {
                     <a role="menuitem" routerLink="/admin" (click)="closeAccountMenu()">Admin tools</a>
                   }
@@ -117,6 +120,9 @@ import { AuthService, initials } from '../../auth/auth.service';
               <span class="avatar" aria-hidden="true">{{ initialsOf(s.displayName) }}</span>
               <span>{{ s.displayName }}</span>
             </div>
+            @if (environment.features.playerStats && s.playerId) {
+              <a [routerLink]="['/players', s.playerId]" routerLinkActive="active" (click)="closeNav()">My profile</a>
+            }
             @if (environment.features.adminPreview && auth.isAnyAdmin()) {
               <a routerLink="/admin" routerLinkActive="active" (click)="closeNav()">Admin tools</a>
             }
