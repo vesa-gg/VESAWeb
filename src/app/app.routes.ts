@@ -12,6 +12,7 @@ import { MatchComponent } from './pages/match/match.component';
 import { ScrimsComponent } from './pages/scrims/scrims.component';
 import { RatingsComponent } from './pages/ratings/ratings.component';
 import { PlayerProfileComponent } from './pages/player-profile/player.profile.component';
+import { VtsComponent } from './pages/vts/vts.component';
 
 const playerStatsGuard: CanActivateFn = () => {
   if (environment.features.playerStats) {
@@ -39,6 +40,7 @@ export const routes: Routes = [
   { path: 'league/signup', component: LeagueSignupComponent },
   { path: 'league/:id', component: DivisionComponent },
   { path: 'match/:id', component: MatchComponent },
+  { path: 'vts', component: VtsComponent },
   { path: 'ratings', component: RatingsComponent, canActivate: [ratingsLeaderboardGuard] },
   { path: '**', redirectTo: '' }
 ];

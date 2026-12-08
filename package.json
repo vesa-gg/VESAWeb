@@ -23,7 +23,6 @@
     "@angular/platform-browser-dynamic": "^18.2.0",
     "@angular/router": "^18.2.0",
     "@nhost/nhost-js": "^3.3.0",
-    "express": "^5.2.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.14.10"
@@ -42,6 +41,10 @@
     "karma-jasmine-html-reporter": "~2.1.0",
     "ts-node": "^10.9.2",
     "typescript": "~5.5.2",
-    "undici-types": "^7.15.0"
+    "undici-types": "^7.15.0",
+    "wrangler": "4.171.1"
+  },
+  "overrides": {
+    "websocket-driver": "^0.8.3"
   }
 }
