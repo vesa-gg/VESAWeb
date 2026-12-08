@@ -17,10 +17,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 20.x
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20.x'
+          node-version-file: '.node-version'
 
       - name: Cache node_modules
         uses: actions/cache@v4
@@ -34,9 +34,6 @@ jobs:
       - name: Build (production)
         run: npx ng build --configuration production
 
-      # ChromeHeadlessNoSandbox is a custom launcher defined in karma.conf.cjs.
-      # The .cjs extension is required because package.json uses "type": "module" (ESM),
-      # which would cause Node to reject a plain .js file that uses module.exports.
-      # angular.json's test architect options point to karma.conf.cjs via "karmaConfig".
-      - name: Test (headless Chrome, no sandbox)
-        run: npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox
+      # Vitest with jsdom (angular.json "test" target); no browser needed.
+      - name: Test
+        run: npx ng test --watch=false

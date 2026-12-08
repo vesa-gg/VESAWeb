@@ -1,7 +1,7 @@
 
 # VESAWeb — Virtual Esports Association
 
-VESAWeb is the official web platform for the Virtual Esports Association (VESA), a structured competitive Apex Legends community offering both a tiered **League** format and a casual **Scrims** system. Built with Angular 18 standalone components, it pulls match data from HuggingFace datasets, player/team data from an Nhost (Hasura/PostgreSQL) backend, and uses Discord OAuth for authentication.
+VESAWeb is the official web platform for the Virtual Esports Association (VESA), a structured competitive Apex Legends community offering both a tiered **League** format and a casual **Scrims** system. Built with Angular 22 standalone components, it pulls match data from HuggingFace datasets, player/team data from an Nhost (Hasura/PostgreSQL) backend, and uses Discord OAuth for authentication.
 
 ---
 
@@ -170,7 +170,7 @@ The ratings system (`rating.service.ts`) uses a multi-factor ELO designed for 20
 ```bash
 npm start          # ng serve — dev server at http://localhost:4200 with proxy
 npm run build      # ng build — production build to dist/
-npm test           # ng test — Karma/Jasmine unit tests
+npm test           # ng test — Vitest unit tests (jsdom)
 npm run generate-summaries  # Node script to pre-compute league _summary.json files
 ```
 
@@ -182,14 +182,14 @@ The dev server requires `proxy.conf.json` to reach HuggingFace and the local lea
 
 | Layer | Technology |
 |---|---|
-| Framework | Angular 18 (standalone components, no NgModules) |
+| Framework | Angular 22 (standalone components, no NgModules); Node 22 (`.node-version`) |
 | Language | TypeScript 5.5 |
 | Styling | CSS variables, Grid, Flexbox, glass morphism dark theme |
 | Backend / DB | Nhost (Hasura GraphQL + PostgreSQL) |
 | Auth | Nhost Auth — Discord OAuth provider |
 | Match Data | HuggingFace Datasets (`VESA-apex/apex-scrims`, `VESA-apex/apex-league`) |
 | Leaderboard API | Local Node.js server (`localhost:3001`) |
-| Testing | Karma + Jasmine |
+| Testing | Vitest (`@angular/build:unit-test`) |
 
 ---
 ## Contributing

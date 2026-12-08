@@ -123,8 +123,8 @@ since the endpoint has no other abuse protection.
 
 ## Local deploys / debugging
 
-Wrangler 4 requires **Node 22+** (the repo currently targets Node 20 for
-Angular; both work with Angular 18). With Node 22 installed:
+Angular 22 and Wrangler 4 both need **Node 22** (`.node-version` pins the
+version Cloudflare Workers Builds and CI use). With Node 22 installed:
 
 ```sh
 npm run build
