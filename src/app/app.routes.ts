@@ -11,9 +11,19 @@ import { DivisionComponent } from './pages/league/division/division.component';
 import { MatchComponent } from './pages/match/match.component';
 import { ScrimsComponent } from './pages/scrims/scrims.component';
 import { RatingsComponent } from './pages/ratings/ratings.component';
+import { AdminComponent } from './pages/admin/admin.component';
+import { adminPreviewEnabled } from './admin/admin-session.service';
 
 const playerStatsGuard: CanActivateFn = () => {
   if (environment.features.playerStats) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
+// /admin preview: localhost and dev.vesa.gg only, until Discord login (#78).
+const adminPreviewGuard: CanActivateFn = () => {
+  if (adminPreviewEnabled()) {
     return true;
   }
   return inject(Router).createUrlTree(['/']);
@@ -37,6 +47,7 @@ export const routes: Routes = [
   { path: 'league/signup', component: LeagueSignupComponent },
   { path: 'league/:id', component: DivisionComponent },
   { path: 'match/:id', component: MatchComponent },
+  { path: 'admin', component: AdminComponent, canActivate: [adminPreviewGuard] },
   { path: 'ratings', component: RatingsComponent, canActivate: [ratingsLeaderboardGuard] },
   { path: '**', redirectTo: '' }
 ];
