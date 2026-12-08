@@ -1,14 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { AdminSessionService, adminPreviewEnabled } from './admin-session.service';
+import { AdminSessionService } from './admin-session.service';
 
 describe('admin preview', () => {
-  it('is enabled on localhost and dev.vesa.gg only', () => {
-    expect(adminPreviewEnabled('localhost')).toBeTrue();
-    expect(adminPreviewEnabled('dev.vesa.gg')).toBeTrue();
-    expect(adminPreviewEnabled('vesa.gg')).toBeFalse();
-    expect(adminPreviewEnabled('www.vesa.gg')).toBeFalse();
-  });
-
   describe('AdminSessionService', () => {
     let service: AdminSessionService;
     beforeEach(() => {

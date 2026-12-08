@@ -30,6 +30,12 @@ static build and proxies external API calls (see `wrangler.jsonc` and
 | dev | `vesaweb-dev` | dev.vesa.gg | `main` (every merge) |
 | prod | `vesaweb` | vesa.gg, www.vesa.gg | `release` (manual promotion) |
 
+Each has its own Angular config. dev builds with `npm run build:dev` and uses
+`src/environments/environment.ts` (also used by `npm start`), so features under
+test (`playerStats`, `vtsPage`, `adminPreview`, ...) are on. prod builds with
+`npm run build` and uses `environment.prod.ts`. To launch a feature, flip its
+flag in `environment.prod.ts`.
+
 - **Feature branches are local-only** (`npm start`). Nothing deploys until the
   branch merges to `main`.
 - **Merge to `main`** → Workers Builds auto-deploys to **dev.vesa.gg**.
@@ -57,12 +63,13 @@ static build and proxies external API calls (see `wrangler.jsonc` and
 3. **Connect the repo twice** under Compute (Workers) → Create → Import a
    repository — once per environment:
    - Worker **`vesaweb-dev`** — production branch `main`,
-     build command `npm ci && npm run build`,
+     build command `npm ci && npm run build:dev`,
      deploy command `npx wrangler deploy --env dev`.
    - Worker **`vesaweb`** — production branch `release`,
      build command `npm ci && npm run build`,
      deploy command `npx wrangler deploy`.
-   - Disable non-production branch builds on both (feature branches are local-only).
+   - Uncheck **Enable Preview Builds** on both (Settings → Build → Branch control);
+     feature branches are local-only.
    - Everything else (assets dir, custom domains) comes from `wrangler.jsonc`.
 4. **Secrets**: on **each** Worker → Settings → Variables and Secrets, add:
    - `DISCORD_BOT_TOKEN` (used by `/api/discord-users/:id` for avatar lookups).

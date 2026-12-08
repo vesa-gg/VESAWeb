@@ -29,7 +29,9 @@ import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/sea
         <nav class="links" aria-label="Primary">
           <a routerLink="/league" routerLinkActive="active">League</a>
           <a routerLink="/scrims" routerLinkActive="active">Scrims</a>
-          <a routerLink="/vts" routerLinkActive="active">VTS</a>
+          @if (environment.features.vtsPage) {
+            <a routerLink="/vts" routerLinkActive="active">VTS</a>
+          }
           @if (environment.features.playerStats) {
             <a routerLink="/players" routerLinkActive="active">Players</a>
           }
@@ -60,7 +62,9 @@ import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/sea
       <nav class="mobile-menu" [class.open]="isNavOpen" aria-label="Primary mobile">
         <a routerLink="/league" routerLinkActive="active" (click)="closeNav()">League</a>
         <a routerLink="/scrims" routerLinkActive="active" (click)="closeNav()">Scrims</a>
-        <a routerLink="/vts" routerLinkActive="active" (click)="closeNav()">VTS</a>
+        @if (environment.features.vtsPage) {
+          <a routerLink="/vts" routerLinkActive="active" (click)="closeNav()">VTS</a>
+        }
         @if (environment.features.playerStats) {
           <a routerLink="/players" routerLinkActive="active" (click)="closeNav()">Players</a>
         }

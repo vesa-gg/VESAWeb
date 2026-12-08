@@ -1,3 +1,4 @@
+// Prod: vesa.gg (`npm run build`). Dev and local use environment.ts.
 export const environment = {
   production: true,
   nhost: {
@@ -11,9 +12,9 @@ export const environment = {
     playerStats: false,
     ratingsLeaderboard: false,
     leagueTwitchEmbeds: false,
+    vtsPage: false,
     leagueArchive: false,
-    // /admin preview (mock data until Discord login, #78). Checked at runtime:
-    // dev.vesa.gg and vesa.gg share the production build.
-    adminPreviewHosts: ['localhost', '127.0.0.1', 'dev.vesa.gg']
+    // /admin preview: mock data until Discord login (#78).
+    adminPreview: false
   }
 };
