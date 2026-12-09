@@ -1,5 +1,4 @@
-import { Injectable, computed, inject } from '@angular/core';
-import { AuthService } from '../auth/auth.service';
+import { Injectable, computed, signal } from '@angular/core';
 import { PREVIEW_ACCOUNTS, type Permission, type Session } from '../auth/preview-accounts';
 
 export type { Permission } from '../auth/preview-accounts';
@@ -13,24 +12,30 @@ export interface PreviewPersona {
   session: AdminSession | null;
 }
 
-/** The sign-in preview's sample accounts, plus "signed out", for the admin page's switcher. */
+/** Sample accounts, plus "signed out", for the admin page's switcher. */
 export const PREVIEW_PERSONAS: PreviewPersona[] = [
   ...PREVIEW_ACCOUNTS,
   { id: 'signed-out', label: 'Signed out', session: null },
 ];
 
+const DEFAULT_PERSONA_ID = 'staff';
+
 /**
- * Admin view of the signed-in user. Reads the session from AuthService, so
- * signing in through the header and switching accounts on /admin agree.
+ * Admin view of the signed-in user.
+ *
+ * PREVIEW: real Discord sign-in works, but nobody has permissions until the
+ * Worker's `GET /me` exists (#78 steps 2-3). Until then /admin uses its own
+ * sample-account switcher, separate from the real session, so every
+ * permission combination can still be tried.
  */
 @Injectable({ providedIn: 'root' })
 export class AdminSessionService {
-  private readonly auth = inject(AuthService);
+  private readonly personaId = signal(DEFAULT_PERSONA_ID);
 
-  readonly session = this.auth.session;
   readonly persona = computed(
-    () => PREVIEW_PERSONAS.find((p) => p.session?.discordId === this.session()?.discordId) ?? PREVIEW_PERSONAS[PREVIEW_PERSONAS.length - 1],
+    () => PREVIEW_PERSONAS.find((p) => p.id === this.personaId()) ?? PREVIEW_PERSONAS[PREVIEW_PERSONAS.length - 1],
   );
+  readonly session = computed(() => this.persona().session);
 
   readonly canLeague = computed(() => this.can('league_admin'));
   readonly canScrims = computed(() => this.can('scrim_admin') || this.can('lobby_host'));
@@ -38,9 +43,7 @@ export class AdminSessionService {
 
   /** Preview only: switch to another sample account, or sign out. */
   selectPersona(id: string): void {
-    if (!this.auth.completeSignIn(id)) {
-      this.auth.signOut();
-    }
+    this.personaId.set(PREVIEW_PERSONAS.some((p) => p.id === id) ? id : 'signed-out');
   }
 
   can(permission: Permission): boolean {

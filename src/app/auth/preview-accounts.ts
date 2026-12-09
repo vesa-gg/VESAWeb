@@ -6,7 +6,8 @@ export type Permission = 'scrim_admin' | 'lobby_host' | 'league_admin' | 'modera
 
 /** Who is signed in: the shape of the Worker's planned `GET /me` response (#78, core step 5). */
 export interface Session {
-  discordId: string;
+  /** Null when it can't be read yet (from the Discord avatar URL) until `/me` exists. */
+  discordId: string | null;
   displayName: string;
   /** Discord CDN avatar URL; null shows initials. */
   avatarUrl: string | null;
@@ -32,9 +33,9 @@ export interface PreviewAccount {
 export const SAMPLE_PLAYER_ID = '7605b2bf-1875-4415-a04b-75fe47768565';
 
 /**
- * Sample accounts for the sign-in preview. Each is what `/me` would return
- * for that kind of user, so every permission combination can be tried
- * before a Discord application is connected. Discord IDs are placeholders.
+ * Sample accounts for the /admin preview's account switcher. Each is what
+ * `/me` would return for that kind of user, so every permission combination
+ * can be tried before `/me` exists. Discord IDs are placeholders.
  */
 export const PREVIEW_ACCOUNTS: PreviewAccount[] = [
   {
