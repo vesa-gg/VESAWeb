@@ -11,6 +11,7 @@ export const environment = {
   },
   features: {
     playerStats: true,
+    teamProfiles: false,
     ratingsLeaderboard: false,
     leagueTwitchEmbeds: true,
     vtsPage: true,

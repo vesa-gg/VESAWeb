@@ -1,0 +1,116 @@
+.block { padding-top: 56px; }
+
+.name-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.name-row h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(36px, 5vw, 56px);
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin: 14px 0;
+    color: var(--vesa-text);
+}
+
+.seasons {
+    color: var(--vesa-dim);
+    font-size: 13px;
+    margin: 0 0 18px;
+}
+
+.roster {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.roster a { text-decoration: none; }
+.roster app-chip { font-size: 12px; padding: 6px 12px; }
+.roster a:hover app-chip { color: var(--vesa-text); }
+
+.state-msg {
+    padding: 80px 0;
+    text-align: center;
+    color: var(--vesa-dim);
+}
+
+.block-sm { padding-top: 40px; }
+.clickable { cursor: pointer; }
+
+
+.player-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+
+.player-card {
+    width: 180px;
+    background: var(--vesa-raised);
+    border: 1px solid var(--vesa-line);
+    border-radius: 6px;
+    padding: 10px 12px;
+}
+.pc-name {
+    display: block;
+    font-size: 13px;
+    color: var(--vesa-text);
+    margin-bottom: 6px;
+}
+.pc-stats {
+    display: flex;
+    gap: 14px;
+    font-size: 11px;
+    color: var(--vesa-dim);
+}
+.pc-stats b {
+    color: var(--vesa-text);
+    font-weight: 600;
+}
+
+.no-data { font-size: 12px; color: var(--vesa-faint); }
+
+.table a {
+    color: var(--vesa-text);
+    text-decoration: none;
+}
+
+.table a:hover {
+    color: var(--vesa-blue);
+}
+
+.div-link {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--vesa-blue);
+    white-space: nowrap;
+}
+.chev { color: var(--vesa-faint); margin-right: 8px; }
+
+.expanded-row td { background: var(--vesa-void); padding: 16px 20px; }
+.expanded-row:hover td { background: var(--vesa-void); }
+
+.games { display: flex; flex-direction: column; gap: 18px; }
+
+.game-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.game-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--vesa-dim);
+}
+  
+.game-pts { font-size: 12px; color: var(--vesa-text); }

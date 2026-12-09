@@ -12,6 +12,7 @@ import { MatchComponent } from './pages/match/match.component';
 import { ScrimsComponent } from './pages/scrims/scrims.component';
 import { RatingsComponent } from './pages/ratings/ratings.component';
 import { PlayerProfileComponent } from './pages/player-profile/player.profile.component';
+import { TeamProfileComponent } from './pages/team-profile/team-profile.component';
 import { VtsComponent } from './pages/vts/vts.component';
 import { AdminComponent } from './pages/admin/admin.component';
 import { AuthPreviewComponent } from './pages/auth/auth-preview.component';
@@ -22,6 +23,13 @@ const playerStatsGuard: CanActivateFn = () => {
     return true;
   }
   return inject(Router).createUrlTree(['/']);
+};
+
+const teamProfilesGuard: CanActivateFn = () => {
+    if (environment.features.teamProfiles) {
+      return true;
+    }
+    return inject(Router).createUrlTree(['/']);
 };
 
 // /admin preview: dev only, until Discord login (#78).
@@ -57,6 +65,7 @@ export const routes: Routes = [
   { path: '', component: HomeComponent },
   { path: 'home', component: HomeComponent },
   { path: 'players/:id', component: PlayerProfileComponent, canActivate: [playerStatsGuard] },
+  { path: 'teams/:id', component: TeamProfileComponent, canActivate: [teamProfilesGuard] },
   { path: 'players', component: PlayerStatsComponent, canActivate: [playerStatsGuard] },
   { path: 'games', component: GamesComponent },
   { path: 'scrims', component: ScrimsComponent },
