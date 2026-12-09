@@ -65,26 +65,25 @@ export class AuthCallbackComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
-  private timer?: ReturnType<typeof setTimeout>;
+  private destroyed = false;
 
   readonly returnTo = safeReturnTo(this.params.get('returnTo'));
   readonly state = signal<CallbackState>('working');
 
-  ngOnInit(): void {
-    if (this.params.get('error')) {
-      this.state.set('cancelled');
+  async ngOnInit(): Promise<void> {
+    const result = await this.auth.completeSignIn();
+    if (this.destroyed) {
       return;
     }
-    if (!this.auth.completeSignIn(this.params.get('preview'))) {
-      this.state.set('failed');
-      return;
+    if (result === 'signed-in') {
+      this.router.navigateByUrl(this.returnTo, { replaceUrl: true });
+    } else {
+      this.state.set(result);
     }
-    // Brief pause so the step is visible in the preview; real sign-in waits on Nhost and /me here.
-    this.timer = setTimeout(() => this.router.navigateByUrl(this.returnTo, { replaceUrl: true }), 600);
   }
 
   ngOnDestroy(): void {
-    clearTimeout(this.timer);
+    this.destroyed = true;
   }
 
   retry(): void {

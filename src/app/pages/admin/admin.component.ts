@@ -1,6 +1,4 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { environment } from '../../../environments/environment';
-import { AuthService } from '../../auth/auth.service';
 
 import { RouterModule } from '@angular/router';
 import { ChipComponent } from '../../components/ui';
@@ -13,9 +11,10 @@ type AdminTab = 'league' | 'scrims';
 /**
  * /admin: league and scrim admin tools.
  *
- * PREVIEW: dev only (adminPreview flag), with mock data. The session comes from
- * AuthService (sample accounts until Discord is connected, #78); the account
- * switcher here is for trying permission combinations and goes away then.
+ * PREVIEW: dev only (adminPreview flag), with mock data. Real Discord sign-in
+ * works, but permissions need the Worker's `GET /me` (#78), so the session here
+ * comes from AdminSessionService's sample-account switcher. The switcher goes
+ * away once /admin reads permissions from `/me`.
  */
 @Component({
     selector: 'app-admin',
@@ -26,7 +25,7 @@ type AdminTab = 'league' | 'scrims';
         <div class="wrap banner-row">
           <app-chip variant="red">Preview</app-chip>
           <span>
-            Sample data only. Nothing is saved, and sign-in uses sample accounts until Discord is connected
+            Sample data only. Nothing is saved, and this page uses sample accounts until staff permissions are connected
             (<a href="https://github.com/vesa-gg/VESAWeb/issues/78" target="_blank" rel="noopener noreferrer">#78</a>).
           </span>
         </div>
@@ -59,10 +58,7 @@ type AdminTab = 'league' | 'scrims';
         @if (!session()) {
           <div class="gate">
             <h2>Sign in required</h2>
-            <p>Staff sign in with Discord and see the tools their roles allow.</p>
-            @if (discordLogin) {
-              <button type="button" class="btn primary small gate-action" (click)="auth.signIn('/admin')">Sign in with Discord</button>
-            }
+            <p>Staff sign in with Discord and see the tools their roles allow. In this preview, pick a sample account above.</p>
           </div>
         } @else if (!sessionService.canLeague() && !sessionService.canScrims()) {
           <div class="gate">
@@ -225,8 +221,6 @@ type AdminTab = 'league' | 'scrims';
 })
 export class AdminComponent {
   readonly sessionService = inject(AdminSessionService);
-  readonly auth = inject(AuthService);
-  readonly discordLogin = environment.features.discordLogin;
   readonly personas = PREVIEW_PERSONAS;
   readonly session = this.sessionService.session;
 

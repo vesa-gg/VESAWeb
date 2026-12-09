@@ -70,7 +70,7 @@ import { AuthService, initials } from '../../auth/auth.service';
                   @if (environment.features.playerStats && s.playerId) {
                     <a role="menuitem" [routerLink]="['/players', s.playerId]" (click)="closeAccountMenu()">My profile</a>
                   }
-                  @if (environment.features.adminPreview && auth.isAnyAdmin()) {
+                  @if (environment.features.adminPreview) {
                     <a role="menuitem" routerLink="/admin" (click)="closeAccountMenu()">Admin tools</a>
                   }
                   <button type="button" role="menuitem" (click)="signOut()">Sign out</button>
@@ -122,7 +122,7 @@ import { AuthService, initials } from '../../auth/auth.service';
             @if (environment.features.playerStats && s.playerId) {
               <a [routerLink]="['/players', s.playerId]" routerLinkActive="active" (click)="closeNav()">My profile</a>
             }
-            @if (environment.features.adminPreview && auth.isAnyAdmin()) {
+            @if (environment.features.adminPreview) {
               <a routerLink="/admin" routerLinkActive="active" (click)="closeNav()">Admin tools</a>
             }
             <button type="button" class="btn ghost small" (click)="signOut()">Sign out</button>

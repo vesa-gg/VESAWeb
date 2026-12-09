@@ -13,6 +13,17 @@ describe('admin preview', () => {
 
         afterEach(() => localStorage.removeItem('vesa.previewSession'));
 
+        it('opens on the all-staff sample account, separate from real sign-in', () => {
+            expect(service.persona().id).toBe('staff');
+            expect(service.canLeague()).toBe(true);
+            expect(service.canScrims()).toBe(true);
+        });
+
+        it('treats an unknown account as signed out', () => {
+            service.selectPersona('nobody');
+            expect(service.session()).toBeNull();
+        });
+
         it('gives a league admin only the league tab', () => {
             service.selectPersona('league-admin');
             expect(service.canLeague()).toBe(true);

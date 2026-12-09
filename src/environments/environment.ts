@@ -16,7 +16,7 @@ export const environment = {
     leagueTwitchEmbeds: true,
     vtsPage: true,
     leagueArchive: true,
-    // Discord sign-in UI. Uses sample accounts until a Discord app is connected (#78).
+    // Discord sign-in (Nhost Auth, "VESA Login" app). Permissions come later with /me (#78).
     discordLogin: true,
     // /admin preview: mock data until Discord login (#78).
     adminPreview: true

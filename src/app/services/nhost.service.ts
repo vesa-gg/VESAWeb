@@ -76,7 +76,10 @@ export class NhostService {
   constructor() {
     this.nhost = new NhostClient({
       subdomain: environment.nhost.subdomain,
-      region: environment.nhost.region
+      region: environment.nhost.region,
+      // AuthService reads the refresh token from /auth/callback itself, so it
+      // can remove it from history (the SDK's own clean-up leaves it one entry back).
+      autoSignIn: false
     });
   }
 
@@ -102,6 +105,19 @@ export class NhostService {
         return response.data.players[0] as Player;
       })
     );
+  }
+
+  /** The player row for a Discord user ID, or null if they've never played. */
+  async getPlayerIdByDiscordId(discordId: string): Promise<string | null> {
+    const query = `
+      query GetPlayerIdByDiscordId($discordId: String!) {
+        players(where: { discord_id: { _eq: $discordId } }, limit: 1) {
+          id
+        }
+      }
+    `;
+    const response: any = await this.nhost.graphql.request(query, { discordId });
+    return response.error ? null : (response.data?.players?.[0]?.id ?? null);
   }
 
   searchPlayersByName(query: string): Observable<Player[]> {

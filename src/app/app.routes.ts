@@ -15,7 +15,6 @@ import { PlayerProfileComponent } from './pages/player-profile/player.profile.co
 import { TeamProfileComponent } from './pages/team-profile/team-profile.component';
 import { VtsComponent } from './pages/vts/vts.component';
 import { AdminComponent } from './pages/admin/admin.component';
-import { AuthPreviewComponent } from './pages/auth/auth-preview.component';
 import { AuthCallbackComponent } from './pages/auth/auth-callback.component';
 
 const playerStatsGuard: CanActivateFn = () => {
@@ -76,7 +75,6 @@ export const routes: Routes = [
   { path: 'match/:id', component: MatchComponent },
   { path: 'vts', component: VtsComponent, canActivate: [vtsPageGuard] },
   { path: 'admin', component: AdminComponent, canActivate: [adminPreviewGuard] },
-  { path: 'auth/preview', component: AuthPreviewComponent, canActivate: [discordLoginGuard] },
   { path: 'auth/callback', component: AuthCallbackComponent, canActivate: [discordLoginGuard] },
   { path: 'ratings', component: RatingsComponent, canActivate: [ratingsLeaderboardGuard] },
   { path: '**', redirectTo: '' }
