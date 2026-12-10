@@ -10,15 +10,17 @@ import {
   type AdminScrimSignup,
 } from '../../admin/admin-mock';
 import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
+import { AdminLobbySeedingComponent } from './admin-lobby-seeding.component';
 
 /**
  * Scrims admin tab. `scrim_admin` sees and manages every lobby; `lobby_host`
  * sees only the lobbies they host; `moderator` also gets bans and prio.
- * All data is sample data.
+ * All data is sample data, except the lobby seeding board, which loads real
+ * signups for a signed-in scrim admin.
  */
 @Component({
     selector: 'app-admin-scrims',
-    imports: [CommonModule, ChipComponent],
+    imports: [CommonModule, ChipComponent, AdminLobbySeedingComponent],
     template: `
     @if (isScrimAdmin()) {
       <div class="panel-block">
@@ -130,6 +132,10 @@ import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
           </div>
         </div>
       </div>
+    }
+
+    @if (isScrimAdmin()) {
+      <app-admin-lobby-seeding />
     }
 
     @if (isModerator()) {

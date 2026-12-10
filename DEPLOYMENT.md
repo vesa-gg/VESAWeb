@@ -83,6 +83,12 @@ flag in `environment.prod.ts`.
      behind `DISCORD_BOT_TOKEN` must be in both servers named by
      `SCRIM_GUILD_ID` / `LEAGUE_GUILD_ID` (vars in `wrangler.jsonc`), or
      `/api/me` returns 502.
+     `/api/admin/scrims` (the scrim admin lobby seeding board) uses the same
+     secrets. It also lists scrim server members to find scrim pass holders,
+     which needs the bot's **Server Members** intent; without it the board
+     still loads but prio ignores the scrim pass (it says so on the page).
+     Lobby size comes from the `SCRIM_LOBBY_SIZE` var, defaulting to 20 like
+     the bot.
 
    Never commit any of these values.
 5. After the first deploys, confirm **dev.vesa.gg** (on `vesaweb-dev`) and
@@ -149,7 +155,7 @@ npx wrangler deploy              # manual deploy to PROD vesa.gg (avoid; promote
 ```
 
 The `/api/*` routes (`/api/me`, `/api/discord-users/:id`,
-`/api/league-signup`) only exist inside the Worker. For local dev with
+`/api/league-signup`, `/api/admin/scrims`) only exist inside the Worker. For local dev with
 sign-in, run both:
 
 ```sh

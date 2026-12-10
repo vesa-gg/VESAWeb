@@ -12,6 +12,8 @@ export interface Env {
   /** Vars: the Discord servers whose roles grant permissions (/api/me). */
   SCRIM_GUILD_ID?: string;
   LEAGUE_GUILD_ID?: string;
+  /** Var: teams per scrim lobby, as the bot's lobbySize (/api/admin/scrims); defaults to 20. */
+  SCRIM_LOBBY_SIZE?: string;
   /** Secret: the whole Google service-account key JSON. */
   GOOGLE_SERVICE_ACCOUNT_KEY?: string;
   /** Var: spreadsheet the website's league signups are appended to. */
