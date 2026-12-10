@@ -1,296 +1,312 @@
-/* Scrims Leaderboard Grid Styling */
-.scrims-leaderboard-grid {
-  margin: 1rem 0;
+/* Rated-player leaderboard: flat panel, hairline rows, mono numbers.
+   Collapses by container width, so it behaves the same on /players and
+   inside the scrims page section. */
+:host {
+  display: block;
+  container-type: inline-size;
 }
 
-.scrims-leaderboard-grid .grid-cell,
-.scrims-leaderboard-grid .header-cell {
-  box-sizing: border-box;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-/* Custom Cell Styling */
-.rank-number {
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--color-text-primary);
-}
-
-.player-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-height: 35px;
-  justify-content: center;
-}
-
-.player-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.player-name {
-  font-weight: 600;
-  font-size: 1rem;
-  color: var(--color-text-primary);
-}
-
-.player-details {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.elo-tier {
-  font-size: 0.75rem;
-  font-weight: 500;
-  padding: 0.125rem 0.375rem;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.league-badge {
-  font-size: 0.75rem;
-  font-weight: 500;
-  padding: 0.125rem 0.375rem;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.elo-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-}
-
-.elo-value {
-  font-weight: 700;
-  font-size: 1.125rem;
-  color: var(--color-accent-primary);
-}
-
-.elo-change {
-  font-size: 0.875rem;
-  font-weight: 600;
-  padding: 0.125rem 0.375rem;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.elo-change.positive {
-  color: #10b981;
-  background: rgba(16, 185, 129, 0.1);
-}
-
-.elo-change.negative {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.1);
-}
-
-.stats-cell {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  padding: 0.15rem 0.5rem;
-  width: 100%;
-  justify-content: space-between;
-}
-
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  text-align: center;
-}
-
-.stat-label {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-  font-weight: 500;
-}
-
-.stat-value {
-  font-size: 0.875rem;
-  color: var(--color-text-primary);
-  font-weight: 600;
-}
-
-.badges-cell {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem;
-  align-items: flex-start;
-  padding: 0.15rem 0;
-}
-
-/* Badge Styling (enhanced cyberpunk neon) */
-.badge {
-  padding: 0.3rem 0.6rem;
-  border-radius: 8px;
-  font-size: 0.65rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.95);
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  text-shadow: 0 0 8px currentColor;
-  background: rgba(20, 20, 30, 0.85);
-  border: 1px solid;
-  transition: all 0.3s ease;
-  backdrop-filter: blur(8px);
-  position: relative;
+.board {
+  background: var(--vesa-panel);
+  border: 1px solid var(--vesa-line);
+  border-radius: 6px;
   overflow: hidden;
 }
 
-.badge::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.1) 50%, transparent 70%);
-  transform: translateX(-100%);
-  transition: transform 0.6s ease;
+table {
+  width: 100%;
+  border-collapse: collapse;
+  /* Fixed layout so long names truncate instead of widening the table. */
+  table-layout: fixed;
 }
 
-.badge:hover::before {
-  transform: translateX(100%);
+th,
+td {
+  padding: 14px 16px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--vesa-line);
+  font-weight: 400;
 }
 
-.badge:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.2);
+tbody tr:last-child th,
+tbody tr:last-child td {
+  border-bottom: none;
 }
 
-/* Badge Type Styles with Neon Glow */
-.badge-champion {
-  color: #FFD700;
-  border-color: #FFD700;
-  box-shadow: 0 0 15px rgba(255, 215, 0, 0.4), inset 0 0 15px rgba(255, 215, 0, 0.1);
+thead th {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--vesa-dim);
+  white-space: nowrap;
+  background: var(--vesa-void);
 }
 
-.badge-high-killer {
-  color: #FF4444;
-  border-color: #FF4444;
-  box-shadow: 0 0 15px rgba(255, 68, 68, 0.4), inset 0 0 15px rgba(255, 68, 68, 0.1);
+thead th.sorted {
+  color: var(--vesa-blue);
 }
 
-.badge-league-elite {
-  color: #FF2C5C;
-  border-color: #FF2C5C;
-  box-shadow: 0 0 15px rgba(255, 44, 92, 0.4), inset 0 0 15px rgba(255, 44, 92, 0.1);
+thead abbr {
+  text-decoration: none;
+  cursor: help;
 }
 
-.badge-veteran {
-  color: #2C9CFF;
-  border-color: #2C9CFF;
-  box-shadow: 0 0 15px rgba(44, 156, 255, 0.4), inset 0 0 15px rgba(44, 156, 255, 0.1);
+tbody tr {
+  transition: background 0.15s;
 }
 
-.badge-rising-star {
-  color: #00D4FF;
-  border-color: #00D4FF;
-  box-shadow: 0 0 15px rgba(0, 212, 255, 0.4), inset 0 0 15px rgba(0, 212, 255, 0.1);
+tbody tr:hover {
+  background: rgba(61, 155, 255, 0.05);
 }
 
-.badge-consistent {
-  color: #32FF32;
-  border-color: #32FF32;
-  box-shadow: 0 0 15px rgba(50, 255, 50, 0.4), inset 0 0 15px rgba(50, 255, 50, 0.1);
+/* ---------- Rank ---------- */
+.c-rank {
+  width: 64px;
+  padding-left: 24px;
 }
 
-.badge-team-player {
-  color: #9932CC;
-  border-color: #9932CC;
-  box-shadow: 0 0 15px rgba(153, 50, 204, 0.4), inset 0 0 15px rgba(153, 50, 204, 0.1);
+td.c-rank {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--vesa-dim);
 }
 
-.badge-aggressive {
-  color: #FF6347;
-  border-color: #FF6347;
-  box-shadow: 0 0 15px rgba(255, 99, 71, 0.4), inset 0 0 15px rgba(255, 99, 71, 0.1);
+tr.podium td.c-rank {
+  color: var(--vesa-text);
 }
 
-.badge-tactical {
-  color: #4169E1;
-  border-color: #4169E1;
-  box-shadow: 0 0 15px rgba(65, 105, 225, 0.4), inset 0 0 15px rgba(65, 105, 225, 0.1);
+tr.first td.c-rank {
+  box-shadow: inset 2px 0 0 var(--vesa-red);
+  color: var(--vesa-red);
 }
 
-.badge-support {
-  color: #00FF7F;
-  border-color: #00FF7F;
-  box-shadow: 0 0 15px rgba(0, 255, 127, 0.4), inset 0 0 15px rgba(0, 255, 127, 0.1);
+/* ---------- Player ---------- */
+tbody th.c-player {
+  min-width: 0;
 }
 
-.badge-tank {
-  color: #CD853F;
-  border-color: #CD853F;
-  box-shadow: 0 0 15px rgba(205, 133, 63, 0.4), inset 0 0 15px rgba(205, 133, 63, 0.1);
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
-.badge-scout {
-  color: #00CED1;
-  border-color: #00CED1;
-  box-shadow: 0 0 15px rgba(0, 206, 209, 0.4), inset 0 0 15px rgba(0, 206, 209, 0.1);
+.who app-tier-mark {
+  flex-shrink: 0;
 }
 
-.badge-clutch-master {
-  color: #FF69B4;
-  border-color: #FF69B4;
-  box-shadow: 0 0 15px rgba(255, 105, 180, 0.4), inset 0 0 15px rgba(255, 105, 180, 0.1);
+.who-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
-.badge-elite {
-  color: #DAA520;
-  border-color: #DAA520;
-  box-shadow: 0 0 15px rgba(218, 165, 32, 0.4), inset 0 0 15px rgba(218, 165, 32, 0.1);
+.name {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--vesa-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.badge-sharpshooter {
-  color: #FF8C00;
-  border-color: #FF8C00;
-  box-shadow: 0 0 15px rgba(255, 140, 0, 0.4), inset 0 0 15px rgba(255, 140, 0, 0.1);
+.tier {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
-.badge-default {
-  color: #888;
-  border-color: #888;
-  box-shadow: 0 0 15px rgba(136, 136, 136, 0.4), inset 0 0 15px rgba(136, 136, 136, 0.1);
+.meta,
+.inline-badges {
+  display: none;
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-  .stats-cell {
-    grid-template-columns: 1fr;
-    gap: 0.25rem;
+/* ---------- Numbers ---------- */
+.c-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+td.c-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  color: var(--vesa-dim);
+}
+
+td.c-num.sorted {
+  color: var(--vesa-text);
+}
+
+.c-rating {
+  width: 136px;
+}
+
+td.c-rating {
+  color: var(--vesa-text);
+}
+
+.elo {
+  font-size: 17px;
+  color: var(--vesa-text);
+}
+
+.delta {
+  display: inline-block;
+  min-width: 46px;
+  margin-left: 10px;
+  font-size: 11px;
+  text-align: left;
+}
+
+.delta [aria-hidden] {
+  font-size: 8px;
+  margin-right: 3px;
+  vertical-align: 1px;
+}
+
+.delta.up {
+  color: var(--vesa-blue);
+}
+
+.delta.down {
+  color: var(--vesa-red);
+}
+
+.delta.flat {
+  color: var(--vesa-faint);
+}
+
+.c-games,
+.c-kills,
+.c-kpg,
+.c-win {
+  width: 76px;
+}
+
+/* ---------- Badges ---------- */
+.c-badges {
+  width: 144px;
+  padding-right: 24px;
+}
+
+.badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.none {
+  color: var(--vesa-faint);
+  font-family: var(--font-mono);
+}
+
+/* ---------- Compact (scrims page top 10) ---------- */
+.compact th,
+.compact td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.compact .name {
+  font-size: 14px;
+}
+
+.compact .elo {
+  font-size: 15px;
+}
+
+.compact .c-badges {
+  width: 132px;
+}
+
+/* ---------- Narrow containers ---------- */
+@container (max-width: 820px) {
+  .c-games,
+  .c-kills {
+    display: none;
+  }
+}
+
+@container (max-width: 640px) {
+  th,
+  td {
+    padding-left: 10px;
+    padding-right: 10px;
   }
 
-  .stat-item {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
+  .c-rank {
+    width: 44px;
+    padding-left: 16px;
   }
 
-  .badges-cell {
-    flex-direction: column;
-    align-items: flex-start;
+  .c-badges {
+    display: none;
   }
 
-  .badge {
-    font-size: 0.6rem;
-    padding: 0.25rem 0.5rem;
+  .inline-badges {
+    display: flex;
+    gap: 6px;
+    margin: 8px 0 0 30px;
+  }
+
+  .delta {
+    display: block;
+    min-width: 0;
+    margin: 2px 0 0;
+    text-align: right;
+  }
+
+  .c-rating {
+    width: 84px;
+    padding-right: 16px;
   }
 }
 
-@media (max-width: 480px) {
-  .player-details {
-    flex-direction: column;
-    gap: 0.25rem;
+@container (max-width: 480px) {
+  .c-kpg,
+  .c-win {
+    display: none;
   }
 
-  .elo-cell {
-    align-items: center;
+  .who {
+    gap: 10px;
+  }
+
+  .inline-badges {
+    margin-left: 28px;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin: 6px 0 0 28px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: var(--vesa-dim);
   }
 }

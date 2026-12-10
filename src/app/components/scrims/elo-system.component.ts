@@ -1,11 +1,11 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 
-import { ChipComponent, SectionHeaderComponent } from '../ui';
+import { ChipComponent, SectionHeaderComponent, TierMarkComponent } from '../ui';
 import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
 
 @Component({
     selector: 'app-elo-system',
-    imports: [ChipComponent, SectionHeaderComponent],
+    imports: [ChipComponent, SectionHeaderComponent, TierMarkComponent],
     template: `
     <section class="wrap block">
       <app-section-header index="02" title="VESA Rating">
@@ -40,7 +40,7 @@ import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
           <div class="tier-list">
             @for (tier of tiers; track tier) {
               <div class="tier-item">
-                <span class="tier-dot" [style.background]="tier.color"></span>
+                <app-tier-mark class="tier-mark" [tier]="tier" [size]="14" [decorative]="true" />
                 <span class="tier-name" [style.color]="tier.color">{{ tier.name }}</span>
                 <span class="tier-range">{{ rangeLabel(tier) }}</span>
               </div>
@@ -131,10 +131,7 @@ import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
     .tier-item:last-child {
       border-bottom: none;
     }
-    .tier-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
+    .tier-mark {
       flex-shrink: 0;
     }
     .tier-name {
