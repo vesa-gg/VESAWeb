@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 import { ChipComponent, SectionHeaderComponent, TierMarkComponent } from '../ui';
 import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
+import { DEFAULT_ELO_CONFIG } from '../../services/elo/elo-engine';
 
 @Component({
     selector: 'app-elo-system',
@@ -21,8 +22,9 @@ import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
             whole lobby — then moves your rating only when you do better or
             worse than your rating predicted. Beating a stacked lobby pays more
             than farming a weak one, and playing more games doesn't inflate
-            your number. Ratings reset each Apex season; your first ~10 games
-            place you, carrying momentum from previous seasons. The system is
+            your number. Ratings reset each Apex season, carrying momentum from
+            previous seasons; you need {{ minGames }} games to be
+            rated and appear on the leaderboard. The system is
             in beta — tier bands and scoring may still be tuned, and ratings
             can shift when they are.
           </p>
@@ -163,6 +165,8 @@ import { ELO_TIERS, tierRangeLabel } from '../../services/elo/elo-tiers';
   `]
 })
 export class EloSystemComponent {
+  /** Games before a player is rated; follows the engine config. */
+  readonly minGames = DEFAULT_ELO_CONFIG.provisionalGames;
   readonly tiers = ELO_TIERS;
   readonly rangeLabel = tierRangeLabel;
 }

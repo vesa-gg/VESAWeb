@@ -1,6 +1,7 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { StatStripComponent, type StatItem } from '../ui';
+import { DEFAULT_ELO_CONFIG } from '../../services/elo/elo-engine';
 
 /** /players hero: eyebrow, title, lede and a telemetry strip. */
 @Component({
@@ -14,7 +15,7 @@ import { StatStripComponent, type StatItem } from '../ui';
         <h1>Player leaderboard<span class="dot">.</span></h1>
         <p class="lede">
           The top {{ shown }} rated players in VESA scrims, {{ seasonLabel }}.
-          Players need 10 games this season to be rated.
+          Players need {{ minGames }} games this season to be rated.
         </p>
       </div>
       <div class="wrap">
@@ -63,6 +64,8 @@ import { StatStripComponent, type StatItem } from '../ui';
   `]
 })
 export class PlayerStatsHeaderComponent {
+  /** Games before a player is rated; follows the engine config. */
+  readonly minGames = DEFAULT_ELO_CONFIG.provisionalGames;
   @Input() seasonLabel = 'this Apex season';
   @Input() ratedCount: number | null = null;
   @Input() shown = 100;
