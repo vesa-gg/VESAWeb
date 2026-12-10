@@ -184,7 +184,7 @@ export class EloDataService {
       averageDamage: Math.round(p.totalDamage / games),
       winRate: Math.round((p.wins / games) * 1000) / 10,
       isLeaguePlayer: false, // league linkage not wired up yet
-      badges: this.badgesFor(p),
+      badges: this.badgesFor(p, rank),
     };
   }
 
@@ -192,13 +192,13 @@ export class EloDataService {
    * Badges derived from real season stats, in legend order. Rules and copy
    * live in elo/player-badges.ts; app-player-badge draws the emblems.
    */
-  private badgesFor(p: PlayerSeasonResult): string[] {
+  private badgesFor(p: PlayerSeasonResult, rank: number): string[] {
     const games = p.gamesPlayed || 1;
     const earned: Record<PlayerBadgeKey, boolean> = {
       'high-killer': p.totalKills / games >= BADGE_RULES.highKillerKillsPerGame,
       champion: p.wins / games >= BADGE_RULES.championWinRate,
       veteran: p.gamesPlayed >= BADGE_RULES.veteranGames,
-      'rising-star': p.seedElo <= BADGE_RULES.risingStarMaxSeed && p.elo >= BADGE_RULES.risingStarMinElo,
+      'rising-star': p.seedElo <= BADGE_RULES.risingStarMaxSeed && rank <= BADGE_RULES.risingStarMaxRank,
     };
     return PLAYER_BADGES.filter(b => earned[b.key]).map(b => b.name);
   }

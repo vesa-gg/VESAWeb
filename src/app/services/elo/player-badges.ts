@@ -21,7 +21,12 @@ export const BADGE_RULES = {
   highKillerKillsPerGame: 2,
   veteranGames: 50,
   risingStarMaxSeed: 1520,
-  risingStarMinElo: 1700,
+  /**
+   * Rank, not a rating: a fixed rating bar (was 1700+) is unreachable early
+   * in a season, so the top 100 had no Rising Stars for weeks. A top-100
+   * rank means the same thing on day 10 and day 80.
+   */
+  risingStarMaxRank: 100,
   championWinRate: 0.15,
 } as const;
 
@@ -49,7 +54,7 @@ export const PLAYER_BADGES: PlayerBadgeDef[] = [
     key: 'rising-star',
     name: 'Rising Star',
     meaning: 'Climbed from an average start.',
-    rule: `Started the season at ${BADGE_RULES.risingStarMaxSeed} or below, now rated ${BADGE_RULES.risingStarMinElo}+`,
+    rule: `Started the season at ${BADGE_RULES.risingStarMaxSeed} or below, now in the top ${BADGE_RULES.risingStarMaxRank}`,
   },
 ];
 

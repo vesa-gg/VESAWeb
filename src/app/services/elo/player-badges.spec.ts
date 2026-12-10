@@ -17,6 +17,6 @@ describe('player badges', () => {
     expect(badgeByName('Champion')?.rule).toContain('15%');
     expect(badgeByName('Veteran')?.rule).toContain(`${BADGE_RULES.veteranGames}+ games`);
     expect(badgeByName('Rising Star')?.rule).toContain(String(BADGE_RULES.risingStarMaxSeed));
-    expect(badgeByName('Rising Star')?.rule).toContain(String(BADGE_RULES.risingStarMinElo));
+    expect(badgeByName('Rising Star')?.rule).toContain(String(BADGE_RULES.risingStarMaxRank));
   });
 });
