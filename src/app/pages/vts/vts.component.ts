@@ -10,10 +10,16 @@ import {
 import {
   VTS_DISCORD_URL,
   VTS_EVENTS,
+  VTS_RESULTS,
+  formatUsd,
   formatVtsDate,
+  ordinal,
+  prizePoolUsd,
+  seriesTotals,
   vtsEventStatus,
   type VtsEvent,
   type VtsEventStatus,
+  type VtsResult,
 } from '../../config/vts';
 
 interface PriorityTier {
@@ -58,7 +64,95 @@ interface PriorityTier {
       </section>
 
       <section class="wrap block">
-        <app-section-header index="01" title="How it works" />
+        <app-section-header index="01" [title]="status === 'complete' ? event.name : 'Event day'" />
+        <div class="event-panel">
+          <app-icon [name]="status === 'complete' ? 'trophy' : 'calendar'" [size]="30" />
+          <div class="event-body">
+            @switch (status) {
+              @case ('upcoming') {
+                <h3>{{ event.name }} · {{ eventDate }}</h3>
+                <p>Follow the VESA Discord for event-day announcements and pings.</p>
+              }
+              @case ('today') {
+                <h3>{{ event.name }} is today</h3>
+                <p>Event-day updates and pings are posted in the VESA Discord.</p>
+              }
+              @case ('complete') {
+                <h3>{{ event.name }} · results coming soon</h3>
+                <p>Final standings will be posted here. Until then, check the VESA Discord.</p>
+              }
+            }
+          </div>
+          <a [href]="discordUrl" target="_blank" rel="noopener noreferrer" class="btn ghost small">
+            VESA Discord
+          </a>
+        </div>
+
+        @if (event.payouts.length) {
+          <div class="payouts" role="list" aria-label="Prize payouts">
+            @for (p of event.payouts; track p.place) {
+              <div class="payout" role="listitem" [class.first]="p.place === 1">
+                <span class="place">{{ ordinal(p.place) }}</span>
+                <span class="amount">{{ formatUsd(p.amountUsd) }}</span>
+              </div>
+            }
+          </div>
+        }
+
+        @if (event.format.length && status !== 'complete') {
+          <ol class="format">
+            @for (step of event.format; track $index) {
+              <li>{{ step }}</li>
+            }
+          </ol>
+        }
+      </section>
+
+      @if (results.length) {
+        <section class="wrap block">
+          <app-section-header index="02" title="Series so far" />
+          <p class="section-sub">Prize money and giveaways paid out across every VTS event.</p>
+          <app-stat-strip [stats]="seriesStats" />
+
+          @for (result of results; track result.name) {
+            <div class="result">
+              <div class="result-head">
+                <h3>{{ result.name }}</h3>
+                <span class="result-date">{{ formatVtsDate(result.date) }}</span>
+              </div>
+              <div class="podium" role="list">
+                @for (p of result.placements; track p.place) {
+                  <div class="podium-row" role="listitem" [class.first]="p.place === 1">
+                    <span class="place">{{ ordinal(p.place) }}</span>
+                    <div class="team">
+                      <span class="team-name">{{ p.team }}</span>
+                      <span class="players">
+                        @for (player of p.players; track player) {
+                          <span class="player">&#64;{{ player }}</span>
+                        }
+                      </span>
+                    </div>
+                    <span class="amount">{{ formatUsd(p.prizeUsd) }}</span>
+                  </div>
+                }
+              </div>
+              @if (result.giveaways.length) {
+                <ul class="giveaways">
+                  @for (g of result.giveaways; track g.label) {
+                    <li>
+                      <span>{{ g.label }}</span>
+                      <span class="amount">{{ giveawayValue(g) }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <section class="wrap block">
+        <app-section-header index="03" title="How it works" />
         <div class="modules">
           <div class="module">
             <app-icon name="trophy" [size]="30" />
@@ -88,7 +182,7 @@ interface PriorityTier {
       </section>
 
       <section class="wrap block">
-        <app-section-header index="02" title="Entry priority" />
+        <app-section-header index="04" title="Entry priority" />
         <p class="section-sub">More passes on your team means higher priority for the tournament.</p>
         <div class="ladder" role="list">
           @for (tier of tiers; track tier.passes) {
@@ -101,41 +195,6 @@ interface PriorityTier {
               <div class="bar" aria-hidden="true"><span [style.width.%]="tier.weight"></span></div>
             </div>
           }
-        </div>
-      </section>
-
-      <section class="wrap block">
-        <app-section-header index="03" [title]="status === 'complete' ? 'Results' : 'Event day'" />
-        <div class="event-panel">
-          <app-icon [name]="status === 'complete' ? 'trophy' : 'calendar'" [size]="30" />
-          <div class="event-body">
-            @switch (status) {
-              @case ('upcoming') {
-                <h3>{{ event.name }} · {{ eventDate }}</h3>
-                <p>
-                  Teams, lobbies and results will be posted here once the event is played.
-                  Follow the VESA Discord for event-day announcements.
-                </p>
-              }
-              @case ('today') {
-                <h3>{{ event.name }} is today</h3>
-                <p>
-                  Event-day updates are posted in the VESA Discord. Results will be posted here
-                  after the final game.
-                </p>
-              }
-              @case ('complete') {
-                <h3>{{ event.name }} · results coming soon</h3>
-                <p>
-                  Final standings and prize winners will be posted here. Until then, check the
-                  VESA Discord for results.
-                </p>
-              }
-            }
-          </div>
-          <a [href]="discordUrl" target="_blank" rel="noopener noreferrer" class="btn ghost small">
-            VESA Discord
-          </a>
         </div>
       </section>
 
@@ -289,7 +348,119 @@ interface PriorityTier {
     .event-body { flex: 1; }
     .event-panel .btn { flex-shrink: 0; white-space: nowrap; }
 
+    .payouts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 1px;
+      margin-top: 16px;
+      background: var(--vesa-line);
+      border: 1px solid var(--vesa-line);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .payout {
+      background: var(--vesa-panel);
+      padding: 18px 24px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .place {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--vesa-faint);
+    }
+    .amount {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--vesa-text);
+    }
+    .payout .amount { font-size: 26px; }
+    .first .place { color: var(--vesa-red); }
+
+    .format {
+      margin: 20px 0 0;
+      padding-left: 20px;
+      color: var(--vesa-dim);
+      font-size: 14px;
+      line-height: 1.7;
+      max-width: 720px;
+    }
+    .format li + li { margin-top: 6px; }
+
+    .result {
+      margin-top: 24px;
+      border: 1px solid var(--vesa-line);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--vesa-panel);
+    }
+    .result-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--vesa-line);
+    }
+    .result-head h3 {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin: 0;
+    }
+    .result-date {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--vesa-faint);
+    }
+    .podium-row {
+      display: grid;
+      grid-template-columns: 64px 1fr auto;
+      align-items: center;
+      gap: 20px;
+      padding: 16px 24px;
+    }
+    .podium-row + .podium-row { border-top: 1px solid var(--vesa-line); }
+    .team-name {
+      display: block;
+      color: var(--vesa-text);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .players {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      color: var(--vesa-dim);
+      font-size: 13px;
+    }
+    .podium-row .amount { font-size: 20px; }
+    .giveaways {
+      list-style: none;
+      margin: 0;
+      padding: 14px 24px;
+      border-top: 1px solid var(--vesa-line);
+      background: var(--vesa-void);
+      font-size: 13px;
+      color: var(--vesa-dim);
+    }
+    .giveaways li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .giveaways li + li { margin-top: 6px; }
+
     @media (max-width: 860px) {
+      .podium-row { grid-template-columns: 48px 1fr; }
+      .podium-row .amount { grid-column: 2; }
       .modules { grid-template-columns: 1fr; }
       .rung { grid-template-columns: 72px 1fr; }
       .bar { grid-column: 1 / -1; }
@@ -305,12 +476,47 @@ export class VtsComponent {
   readonly eventDate = formatVtsDate(this.event.date);
   readonly discordUrl = VTS_DISCORD_URL;
 
+  readonly results: VtsResult[] = VTS_RESULTS;
+  readonly totals = seriesTotals(VTS_RESULTS);
+
+  readonly formatUsd = formatUsd;
+  readonly formatVtsDate = formatVtsDate;
+  readonly ordinal = ordinal;
+
   readonly stats: StatItem[] = [
     { label: 'Event date', value: this.eventDate },
-    { label: 'Prize pool', value: this.event.prizePool ?? 'TBA' },
+    { label: 'Prize pool', value: this.event.payouts.length ? formatUsd(prizePoolUsd(this.event)) : 'TBA' },
     { label: 'Start time', value: this.event.startTime ?? 'TBA' },
-    { label: 'Entry', value: 'VTS pass' },
+    this.event.teamsRegistered !== null
+      ? {
+          label: 'Teams signed up',
+          value: this.event.teamCap
+            ? `${this.event.teamsRegistered} / ${this.event.teamCap}`
+            : this.event.teamsRegistered,
+        }
+      : { label: 'Entry', value: 'VTS pass' },
   ];
+
+  readonly seriesStats: StatItem[] = [
+    { label: 'Total paid out', value: formatUsd(this.totals.cashUsd) },
+    { label: 'Prize money', value: formatUsd(this.totals.placementUsd) },
+    { label: 'Giveaways', value: formatUsd(this.totals.giveawayUsd) },
+    ...(this.totals.apexCoins
+      ? [{ label: 'Apex Coins', value: this.totals.apexCoins.toLocaleString('en-US') }]
+      : []),
+    { label: 'Events', value: this.totals.events },
+  ];
+
+  giveawayValue(g: { cashUsd?: number; apexCoins?: number }): string {
+    const parts: string[] = [];
+    if (g.cashUsd) {
+      parts.push(formatUsd(g.cashUsd));
+    }
+    if (g.apexCoins) {
+      parts.push(`${g.apexCoins.toLocaleString('en-US')} Apex Coins`);
+    }
+    return parts.join(' + ');
+  }
 
   readonly tiers: PriorityTier[] = [
     { passes: 0, label: 'Not eligible', detail: 'At least one pass holder is required to enter.', weight: 0 },
