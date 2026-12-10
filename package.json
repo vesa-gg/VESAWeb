@@ -9,12 +9,13 @@
     "build:dev": "ng build --configuration dev",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "generate-summaries": "node --loader ts-node/esm scripts/generate-league-summaries.ts",
-    "generate-elo": "node --loader ts-node/esm scripts/generate-seasonal-elo.ts",
-    "generate-home-stats": "node --loader ts-node/esm scripts/generate-home-stats.ts",
+    "generate-summaries": "node scripts/run-ts.mjs scripts/generate-league-summaries.ts",
+    "generate-elo": "node scripts/run-ts.mjs scripts/generate-seasonal-elo.ts",
+    "generate-home-stats": "node scripts/run-ts.mjs scripts/generate-home-stats.ts",
     "worker:check": "tsc -p worker/tsconfig.json",
     "worker:dev": "wrangler dev",
-    "worker:bundle": "wrangler deploy --dry-run --env=\"\" --outdir dist-worker"
+    "worker:bundle": "wrangler deploy --dry-run --env=\"\" --outdir dist-worker",
+    "sync-elo": "node scripts/run-ts.mjs scripts/sync-elo.ts"
   },
   "private": true,
   "dependencies": {
@@ -38,6 +39,7 @@
     "@angular/compiler-cli": "^22.3.2",
     "@cloudflare/workers-types": "^5.20261201.1",
     "@types/node": "^25.9.4",
+    "esbuild": "0.28.2",
     "jsdom": "^31.0.1",
     "ts-node": "^10.9.2",
     "typescript": "~6.0.3",

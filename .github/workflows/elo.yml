@@ -1,0 +1,133 @@
+name: ELO refresh and sync
+
+# refresh: weekly (or on demand), regenerate ELO + home stats from HuggingFace
+#          and open a PR with the new files and a dry-run sync report.
+# sync:    copy ratings-current.json into Nhost players.elo.
+#          - dry run on PRs that change the ratings or the sync script
+#          - writes when ratings-current.json lands on main, or on demand
+#
+# Needs the repo secret NHOST_ADMIN_SECRET.
+
+on:
+  schedule:
+    - cron: '0 14 * * 1' # Mondays 14:00 UTC (9 AM ET in winter)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to run
+        type: choice
+        options:
+          - refresh
+          - sync-dry-run
+          - sync-write
+        default: sync-dry-run
+  push:
+    branches: [main]
+    paths:
+      - public/data/elo/ratings-current.json
+  pull_request:
+    branches: [main]
+    paths:
+      - public/data/elo/ratings-current.json
+      - scripts/sync-elo.ts
+
+permissions:
+  contents: read
+
+# Never run two refreshes or two syncs at once.
+concurrency:
+  group: elo-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'refresh')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+
+      - run: npm ci
+
+      - name: Regenerate ELO and home stats
+        run: |
+          npm run generate-elo
+          npm run generate-home-stats
+
+      - name: Dry-run sync report
+        id: report
+        env:
+          NHOST_ADMIN_SECRET: ${{ secrets.NHOST_ADMIN_SECRET }}
+          ELO_SYNC_REPORT: ${{ runner.temp }}/elo-sync.md
+        run: |
+          if npm run sync-elo; then echo "checks=passed" >> "$GITHUB_OUTPUT"; else echo "checks=failed" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKS: ${{ steps.report.outputs.checks }}
+        run: |
+          if git diff --quiet -- public/data; then
+            echo "No data changes."
+            exit 0
+          fi
+          branch="chore/elo-refresh-$(date -u +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add public/data
+          git commit -m "chore: refresh ELO ratings and home stats from HuggingFace"
+          git push -f origin "$branch"
+          title="chore: weekly ELO refresh $(date -u +%Y-%m-%d)"
+          if [ "$CHECKS" != "passed" ]; then title="[sync checks failed] $title"; fi
+          {
+            echo "Weekly regeneration of \`public/data/elo\` and \`public/data/home/stats.json\`."
+            echo
+            echo "Merging writes the new ratings to Nhost \`players.elo\` (the sync job runs on push to main)."
+            echo "PR checks don't start on PRs opened by this workflow; close and reopen the PR to run them."
+            echo
+            cat "$RUNNER_TEMP/elo-sync.md" 2>/dev/null || echo "_No sync report: is NHOST_ADMIN_SECRET set?_"
+          } > "$RUNNER_TEMP/body.md"
+          if gh pr view "$branch" --json state -q .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+  sync:
+    if: >-
+      github.event_name == 'push' ||
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode != 'refresh')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+
+      - run: npm ci
+
+      - name: Sync players.elo
+        env:
+          NHOST_ADMIN_SECRET: ${{ secrets.NHOST_ADMIN_SECRET }}
+          WRITE: ${{ github.event_name == 'push' || inputs.mode == 'sync-write' }}
+        run: |
+          if [ "$WRITE" = "true" ]; then npm run sync-elo -- --write; else npm run sync-elo; fi
+
+      - name: Keep the previous values
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: elo-backup-${{ github.run_id }}
+          path: scripts/.elo-backup/
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 90

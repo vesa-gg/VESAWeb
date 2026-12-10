@@ -57,3 +57,5 @@ scripts/.scrim-cache/
 /dist-worker
 .dev.vars
 .wrangler/
+/scripts/.elo-backup
+/scripts/.*.bundle.mjs
