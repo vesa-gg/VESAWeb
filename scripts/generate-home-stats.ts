@@ -23,6 +23,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
+import { fetchAllTreePages, type HFTreeEntry } from './hf-tree.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -40,19 +41,9 @@ const DOWNLOAD_CONCURRENCY = 8;
 const RECENT_ACTIVITY_LIMIT = 6;
 const RECENT_SCRIM_SESSIONS = 4;
 
-interface HFTreeEntry {
-  type: string;
-  path: string;
-  size?: number;
-}
-
 // ── Generic HF fetch + disk cache helpers ──────────────────────────────────
 
-async function fetchTree(url: string): Promise<HFTreeEntry[]> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HF tree API responded ${res.status} for ${url}`);
-  return res.json() as Promise<HFTreeEntry[]>;
-}
+const fetchTree = fetchAllTreePages;
 
 async function downloadWithCache(url: string, cacheDir: string, cacheKey: string): Promise<any> {
   const cachePath = path.join(cacheDir, cacheKey);
@@ -296,9 +287,7 @@ function fileSessionId(filename: string): string {
 }
 
 async function fetchScrimFileList(): Promise<string[]> {
-  const res = await fetch(HF_SCRIMS_TREE_URL);
-  if (!res.ok) throw new Error(`HF scrims tree API responded ${res.status}`);
-  const entries = (await res.json()) as HFTreeEntry[];
+  const entries = await fetchAllTreePages(HF_SCRIMS_TREE_URL);
   const bySessionId = new Map<string, string>();
   for (const e of entries) {
     if (e.type !== 'file' || !/^scrims?_/.test(e.path) || !e.path.endsWith('.json')) continue;

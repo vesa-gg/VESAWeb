@@ -21,6 +21,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
+import { fetchAllTreePages } from './hf-tree.js';
 import {
   DEFAULT_ELO_CONFIG,
   GameObservation,
@@ -39,11 +40,6 @@ const HF_RESOLVE_BASE = 'https://huggingface.co/datasets/VESA-apex/apex-scrims/r
 const CACHE_DIR = path.join(__dirname, '.scrim-cache');
 const OUTPUT_DIR = path.join(__dirname, '..', 'public', 'data', 'elo');
 const DOWNLOAD_CONCURRENCY = 8;
-
-interface HFTreeEntry {
-  type: string;
-  path: string;
-}
 
 /** A player's rating history across seasons. */
 interface CareerEntry {
@@ -70,12 +66,7 @@ interface CareerEntry {
  * the lexicographically last, i.e. the scrims_ copy / the later-dated upload.
  */
 async function fetchScrimFileList(): Promise<string[]> {
-  const res = await fetch(HF_TREE_URL);
-  if (!res.ok) throw new Error(`HF tree API responded ${res.status}`);
-  const entries = (await res.json()) as HFTreeEntry[];
-  if (entries.length >= 1000) {
-    console.warn('WARNING: HF tree hit the 1000-entry page limit; add cursor pagination.');
-  }
+  const entries = await fetchAllTreePages(HF_TREE_URL);
 
   const bySessionId = new Map<string, string>();
   for (const e of entries) {
@@ -90,6 +81,30 @@ async function fetchScrimFileList(): Promise<string[]> {
 function fileDate(filename: string): string {
   const m = filename.match(/(\d{4})_(\d{2})_(\d{2})/);
   return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The session's date: the filename's, unless the games' own start times put
+ * it more than 2 days away. Then the filename is wrong (e.g. two 2026-07-27
+ * sessions were uploaded as scrims_2027_07_27_*), so use the first game's
+ * Eastern date. Within 2 days, keep the filename date so boundary sessions
+ * don't shift seasons.
+ */
+function sessionDate(filename: string, games: any[]): string {
+  const named = fileDate(filename);
+  const starts = games
+    .map(g => g?.match_start)
+    .filter((t): t is number => typeof t === 'number' && t > 0);
+  if (starts.length === 0) return named;
+  const firstStart = new Date(Math.min(...starts) * 1000);
+  const actual = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(firstStart);
+  if (!named || Math.abs(Date.parse(actual) - Date.parse(named)) > 2 * DAY_MS) {
+    console.warn(`  ${filename}: filename date ${named || '(none)'} but games started ${actual}; using ${actual}.`);
+    return actual;
+  }
+  return named;
 }
 
 function fileSessionId(filename: string): string {
@@ -132,7 +147,13 @@ async function downloadAll(filenames: string[]): Promise<Map<string, any>> {
 
 // ── Transform HF scrim JSON → engine input ────────────────────────────────────
 
-function toSessionInput(filename: string, json: any): SessionInput | null {
+/** Both shapes exist: { stats: { games: [] } } and { games: [] }. */
+function gamesOf(json: any): any[] | null {
+  const games = json?.stats?.games ?? json?.games;
+  return Array.isArray(games) ? games : null;
+}
+
+function toSessionInput(filename: string, json: any, date: string): SessionInput | null {
   // Both shapes exist: { stats: { games: [] } } and { games: [] }
   const games: any[] = json?.stats?.games ?? json?.games;
   if (!Array.isArray(games)) {
@@ -141,7 +162,7 @@ function toSessionInput(filename: string, json: any): SessionInput | null {
   }
   return {
     sessionId: fileSessionId(filename),
-    date: fileDate(filename),
+    date,
     games: games.map(game => ({
       players: (game.teams ?? []).flatMap((team: any) =>
         (team.player_stats ?? []).map((p: any) => ({
@@ -234,6 +255,14 @@ async function main(): Promise<void> {
   const allFiles = await fetchScrimFileList();
   console.log(`${allFiles.length} unique scrim sessions in dataset.`);
 
+  // Download everything up front: a session's season comes from its date,
+  // and a few filenames carry the wrong date (see sessionDate).
+  const allJsons = await downloadAll(allFiles);
+  const dateOf = new Map<string, string>();
+  for (const f of allFiles) {
+    dateOf.set(f, sessionDate(f, gamesOf(allJsons.get(f)) ?? []));
+  }
+
   const config = DEFAULT_ELO_CONFIG;
   const career = new Map<string, CareerEntry>();
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });
@@ -245,7 +274,7 @@ async function main(): Promise<void> {
   for (let i = 0; i < ELO_SEASONS.length; i++) {
     const season = ELO_SEASONS[i];
     const inWindow = allFiles.filter(f => {
-      const d = fileDate(f);
+      const d = dateOf.get(f) ?? '';
       return d >= season.start && (season.end === null || d <= season.end);
     });
 
@@ -253,11 +282,11 @@ async function main(): Promise<void> {
     if (!inWindow.length) continue;
     lastSeasonWithData = i;
 
-    const jsons = await downloadAll(inWindow);
+    const jsons = allJsons;
     const sessions: SessionInput[] = [];
     for (const filename of inWindow) {
       if (!jsons.has(filename)) continue;
-      const session = toSessionInput(filename, jsons.get(filename));
+      const session = toSessionInput(filename, jsons.get(filename), dateOf.get(filename) ?? '');
       if (session) sessions.push(session);
     }
 

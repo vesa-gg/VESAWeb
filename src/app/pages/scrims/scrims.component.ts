@@ -36,7 +36,7 @@ const EMPTY_STATS: ScrimStats = {
     styleUrl: './scrims.component.css'
 })
 export class ScrimsComponent {
-  /** Top 10 rated Season 29 players from the generated ELO data. */
+  /** Top 10 rated players this Apex season, from the generated ELO data. */
   leaderboard$: Observable<ScrimPlayer[]>;
   scrimStats$: Observable<ScrimStats>;
   seasonLabel$: Observable<string>;
