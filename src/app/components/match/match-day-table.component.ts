@@ -1,6 +1,6 @@
 import { MatchDayResults, TeamGameResult, PlayerStats, OverallPlayerStats, OverallTeamStanding } from '../../models/match-day-results.model';
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { trigger, state, style, transition, animate } from '@angular/animations';
 import { GameTabsComponent } from './game-tabs.component';
 import { GameResultsTableComponent } from './game-results-table.component';
@@ -15,66 +15,67 @@ const PLACEMENT_POINTS: { [key: number]: number } = {
 };
 
 @Component({
-  selector: 'app-match-day-table',
-  standalone: true,
-  imports: [CommonModule, GameTabsComponent, GameResultsTableComponent, OverallStandingsTableComponent],
-  template: `
-    <section class="match-day-section" *ngIf="matchResults && getGameNumbers().length > 0">
-      <div class="match-day-content">
-        <h2>Match Day Results</h2>
-        
-        <app-game-tabs
-          [gameNumbers]="getGameNumbers()"
-          [selectedGame]="selectedGame"
-          [mapNames]="getMapNames()"
-          (gameSelected)="onGameSelected($event)">
-        </app-game-tabs>
-        
-        <app-game-results-table
-          *ngIf="selectedGame > 0"
-          [results]="getGameResults(selectedGame)"
-          (teamToggled)="onTeamToggled($event)">
-        </app-game-results-table>
-        
-        <app-overall-standings-table
-          *ngIf="selectedGame === 0"
-          [standings]="getOverallStandings()"
-          [gameNumbers]="getGameNumbers()"
-          [teamPlacements]="getTeamPlacementsForIndicators()"
-          [teamScores]="getTeamScoresForIndicators()"
-          [teamKills]="getTeamKillsForIndicators()"
-          (teamToggled)="onStandingToggled($event)">
-        </app-overall-standings-table>
-      </div>
-    </section>
-  `,
-  styleUrl: './match-day-table.component.css',
-  animations: [
-    trigger('slideDown', [
-      transition(':enter', [
-        style({ 
-          opacity: 0, 
-          height: '0px', 
-          overflow: 'hidden'
-        }),
-        animate('300ms cubic-bezier(0.25, 0.46, 0.45, 0.94)', style({ 
-          opacity: 1, 
-          height: '*'
-        }))
-      ]),
-      transition(':leave', [
-        style({ 
-          opacity: 1, 
-          height: '*', 
-          overflow: 'hidden'
-        }),
-        animate('300ms cubic-bezier(0.25, 0.46, 0.45, 0.94)', style({ 
-          opacity: 0, 
-          height: '0px'
-        }))
-      ])
-    ])
-  ]
+    selector: 'app-match-day-table',
+    imports: [GameTabsComponent, GameResultsTableComponent, OverallStandingsTableComponent],
+    template: `
+    @if (matchResults && getGameNumbers().length > 0) {
+      <section class="match-day-section">
+        <div class="match-day-content">
+          <h2>Match Day Results</h2>
+          <app-game-tabs
+            [gameNumbers]="getGameNumbers()"
+            [selectedGame]="selectedGame"
+            [mapNames]="getMapNames()"
+            (gameSelected)="onGameSelected($event)">
+          </app-game-tabs>
+          @if (selectedGame > 0) {
+            <app-game-results-table
+              [results]="getGameResults(selectedGame)"
+              (teamToggled)="onTeamToggled($event)">
+            </app-game-results-table>
+          }
+          @if (selectedGame === 0) {
+            <app-overall-standings-table
+              [standings]="getOverallStandings()"
+              [gameNumbers]="getGameNumbers()"
+              [teamPlacements]="getTeamPlacementsForIndicators()"
+              [teamScores]="getTeamScoresForIndicators()"
+              [teamKills]="getTeamKillsForIndicators()"
+              (teamToggled)="onStandingToggled($event)">
+            </app-overall-standings-table>
+          }
+        </div>
+      </section>
+    }
+    `,
+    styleUrl: './match-day-table.component.css',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    animations: [
+        trigger('slideDown', [
+            transition(':enter', [
+                style({
+                    opacity: 0,
+                    height: '0px',
+                    overflow: 'hidden'
+                }),
+                animate('300ms cubic-bezier(0.25, 0.46, 0.45, 0.94)', style({
+                    opacity: 1,
+                    height: '*'
+                }))
+            ]),
+            transition(':leave', [
+                style({
+                    opacity: 1,
+                    height: '*',
+                    overflow: 'hidden'
+                }),
+                animate('300ms cubic-bezier(0.25, 0.46, 0.45, 0.94)', style({
+                    opacity: 0,
+                    height: '0px'
+                }))
+            ])
+        ])
+    ]
 })
 export class MatchDayTableComponent {
   @Input() matchResults!: MatchDayResults;

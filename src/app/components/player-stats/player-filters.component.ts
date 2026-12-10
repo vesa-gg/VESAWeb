@@ -1,12 +1,11 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-player-filters',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  template: `
+    selector: 'app-player-filters',
+    imports: [FormsModule],
+    template: `
     <div class="filter-controls">
       <select (change)="onSortChange($event)" class="sort-select">
         <option value="elo">Sort by ELO</option>
@@ -27,7 +26,8 @@ import { FormsModule } from '@angular/forms';
       </div>
     </div>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .filter-controls {
       display: flex;
       gap: 1.5rem;

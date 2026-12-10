@@ -1,24 +1,25 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'app-game-indicators',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-game-indicators',
+    imports: [CommonModule],
+    template: `
     <div class="game-indicators">
-      <div 
-        *ngFor="let gameNum of gameNumbers" 
-        class="game-indicator"
-        [title]="getTooltipText(gameNum)">
-        <span class="trophy-icon" 
-              [ngClass]="getTrophyClass(gameNum)">
-          ●
-        </span>
-      </div>
+      @for (gameNum of gameNumbers; track gameNum) {
+        <div
+          class="game-indicator"
+          [title]="getTooltipText(gameNum)">
+          <span class="trophy-icon"
+            [ngClass]="getTrophyClass(gameNum)">
+            ●
+          </span>
+        </div>
+      }
     </div>
-  `,
-  styleUrls: ['./game-indicators.component.css']
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./game-indicators.component.css']
 })
 export class GameIndicatorsComponent {
   @Input() gameNumbers: number[] = [];

@@ -1,31 +1,33 @@
-<div class="loading-container" *ngIf="loading">
-  <p>Loading division data...</p>
-</div>
+@if (loading) {
+  <div class="loading-container">
+    <p>Loading division data...</p>
+  </div>
+}
 
-<div class="division-container" *ngIf="!loading && division" [style.--division-color]="division.color">
-  <!-- Division Header -->
-  <app-division-header
-    [division]="division"
-    [currentWeek]="currentWeek"
-    [totalWeeks]="totalWeeks"
-    [mpPlayed]="mpPlayed">
-  </app-division-header>
+@if (!loading && division) {
+  <div class="division-container" [style.--division-color]="division.color">
+    <!-- Division Header -->
+    <app-division-header
+      [division]="division"
+      [currentWeek]="currentWeek"
+      [totalWeeks]="totalWeeks"
+      [mpPlayed]="mpPlayed">
+    </app-division-header>
+    <!-- Current Match Section -->
+    <app-current-match [currentMatch]="currentMatch" [streamChannel]="streamChannel"></app-current-match>
+    <!-- Standings Table -->
+    <app-division-standings [teams]="teams"></app-division-standings>
+    <!-- Match History Section -->
+    <app-match-history [matches]="matches" [season]="'Season 14'"></app-match-history>
+    <!-- Division Info -->
+    <app-division-info [division]="division"></app-division-info>
+  </div>
+}
 
-  <!-- Current Match Section -->
-  <app-current-match [currentMatch]="currentMatch" [streamChannel]="streamChannel"></app-current-match>
-
-  <!-- Standings Table -->
-  <app-division-standings [teams]="teams"></app-division-standings>
-
-  <!-- Match History Section -->
-  <app-match-history [matches]="matches" [season]="'Season 14'"></app-match-history>
-
-  <!-- Division Info -->
-  <app-division-info [division]="division"></app-division-info>
-</div>
-
-<div class="error-container" *ngIf="!loading && (error || !division)">
-  <h2>Division Not Found</h2>
-  <p>The requested division could not be found.</p>
-  <a routerLink="/league/current-season" class="back-link">← Back to League</a>
-</div>
+@if (!loading && (error || !division)) {
+  <div class="error-container">
+    <h2>Division Not Found</h2>
+    <p>The requested division could not be found.</p>
+    <a routerLink="/league/current-season" class="back-link">← Back to League</a>
+  </div>
+}

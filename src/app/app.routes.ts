@@ -11,9 +11,43 @@ import { DivisionComponent } from './pages/league/division/division.component';
 import { MatchComponent } from './pages/match/match.component';
 import { ScrimsComponent } from './pages/scrims/scrims.component';
 import { RatingsComponent } from './pages/ratings/ratings.component';
+import { PlayerProfileComponent } from './pages/player-profile/player.profile.component';
+import { TeamProfileComponent } from './pages/team-profile/team-profile.component';
+import { VtsComponent } from './pages/vts/vts.component';
+import { AdminComponent } from './pages/admin/admin.component';
+import { AuthCallbackComponent } from './pages/auth/auth-callback.component';
 
 const playerStatsGuard: CanActivateFn = () => {
   if (environment.features.playerStats) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
+const teamProfilesGuard: CanActivateFn = () => {
+    if (environment.features.teamProfiles) {
+      return true;
+    }
+    return inject(Router).createUrlTree(['/']);
+};
+
+// /admin preview: dev only, until Discord login (#78).
+const adminPreviewGuard: CanActivateFn = () => {
+  if (environment.features.adminPreview) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
+const vtsPageGuard: CanActivateFn = () => {
+  if (environment.features.vtsPage) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
+const discordLoginGuard: CanActivateFn = () => {
+  if (environment.features.discordLogin) {
     return true;
   }
   return inject(Router).createUrlTree(['/']);
@@ -29,6 +63,8 @@ const ratingsLeaderboardGuard: CanActivateFn = () => {
 export const routes: Routes = [
   { path: '', component: HomeComponent },
   { path: 'home', component: HomeComponent },
+  { path: 'players/:id', component: PlayerProfileComponent, canActivate: [playerStatsGuard] },
+  { path: 'teams/:id', component: TeamProfileComponent, canActivate: [teamProfilesGuard] },
   { path: 'players', component: PlayerStatsComponent, canActivate: [playerStatsGuard] },
   { path: 'games', component: GamesComponent },
   { path: 'scrims', component: ScrimsComponent },
@@ -37,6 +73,9 @@ export const routes: Routes = [
   { path: 'league/signup', component: LeagueSignupComponent },
   { path: 'league/:id', component: DivisionComponent },
   { path: 'match/:id', component: MatchComponent },
+  { path: 'vts', component: VtsComponent, canActivate: [vtsPageGuard] },
+  { path: 'admin', component: AdminComponent, canActivate: [adminPreviewGuard] },
+  { path: 'auth/callback', component: AuthCallbackComponent, canActivate: [discordLoginGuard] },
   { path: 'ratings', component: RatingsComponent, canActivate: [ratingsLeaderboardGuard] },
   { path: '**', redirectTo: '' }
 ];

@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 import { LeagueHeaderComponent } from '../../components/league/league-header.component';
 import { DivisionsGridComponent } from '../../components/league/divisions-grid.component';
@@ -20,11 +20,11 @@ export interface Division {
 }
 
 @Component({
-  selector: 'app-league',
-  standalone: true,
-  imports: [CommonModule, RouterModule, LeagueHeaderComponent, DivisionsGridComponent],
-  templateUrl: './league.component.html',
-  styleUrl: './league.component.css'
+    selector: 'app-league',
+    imports: [RouterModule, LeagueHeaderComponent, DivisionsGridComponent],
+    templateUrl: './league.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './league.component.css'
 })
 export class LeagueComponent implements OnInit {
   currentSeason = 14;

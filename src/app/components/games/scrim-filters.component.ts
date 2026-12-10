@@ -1,12 +1,11 @@
-import { Component, EventEmitter, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, Output, ChangeDetectionStrategy } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-scrim-filters',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  template: `
+    selector: 'app-scrim-filters',
+    imports: [FormsModule],
+    template: `
     <div class="filter-controls">
       <div class="search-box">
         <div class="search-icon">
@@ -25,7 +24,8 @@ import { FormsModule } from '@angular/forms';
       </div>
     </div>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .filter-controls {
       display: flex;
       justify-content: center;

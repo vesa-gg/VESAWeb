@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 import { HomeHeroComponent } from '../../components/home/home-hero.component';
 import { DiscordCommunityComponent } from '../../components/home/discord-community.component';
@@ -16,18 +16,16 @@ const EMPTY_STATS: StatsData = {
 };
 
 @Component({
-  selector: 'app-home',
-  standalone: true,
-  imports: [
-    CommonModule, 
+    selector: 'app-home',
+    imports: [
     RouterModule,
     HomeHeroComponent,
     DiscordCommunityComponent,
     DetailedStatsComponent,
     FeaturesShowcaseComponent,
     RecentActivityComponent
-  ],
-  template: `
+],
+    template: `
     <div class="home-container">
       <app-home-hero
         [totalPlayers]="totalPlayers"
@@ -50,7 +48,8 @@ const EMPTY_STATS: StatsData = {
       </app-recent-activity>
     </div>
   `,
-  styleUrl: './home.component.css'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './home.component.css'
 })
 export class HomeComponent implements OnInit {
   leagueStats: StatsData = EMPTY_STATS;

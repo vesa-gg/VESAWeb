@@ -1,14 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-ratings',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './ratings.component.html',
-  styleUrl: './ratings.component.css'
+    selector: 'app-ratings',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './ratings.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './ratings.component.css'
 })
 export class RatingsComponent implements OnInit {
   stats: any = {};

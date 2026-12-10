@@ -10,9 +10,13 @@ static build and proxies external API calls (see `wrangler.jsonc` and
 - `ng build` outputs the SPA to `dist/angular-app/browser`.
 - The Worker serves those files via the assets binding, with
   single-page-application fallback so deep links to Angular routes work.
-- Requests to `/hf-api`, `/hf-resolve`, `/hf-league-api`, `/hf-league-resolve`,
-  and `/discord-api` are proxied by the Worker (in dev, `proxy.conf.json`
-  handles the same routes). HuggingFace responses are edge-cached for 5 minutes.
+- Requests to `/hf-api`, `/hf-resolve`, `/hf-league-api` and `/hf-league-resolve`
+  are proxied by the Worker (in dev, `proxy.conf.json` handles the same
+  routes). HuggingFace responses are edge-cached for 5 minutes.
+- `GET /api/discord-users/:id` returns `{ id, username, avatarUrl }` for a
+  Discord user. The Worker makes that one Discord call with the bot token and
+  caches the result for an hour; there is no general Discord proxy, because
+  one would let anyone use the bot token.
 - Nhost (auth/db) is called directly from the browser — no proxy involved.
 
 > **Transitional:** the HuggingFace proxy routes exist only until the Nhost
@@ -25,6 +29,12 @@ static build and proxies external API calls (see `wrangler.jsonc` and
 |---|---|---|---|
 | dev | `vesaweb-dev` | dev.vesa.gg | `main` (every merge) |
 | prod | `vesaweb` | vesa.gg, www.vesa.gg | `release` (manual promotion) |
+
+Each has its own Angular config. dev builds with `npm run build:dev` and uses
+`src/environments/environment.ts` (also used by `npm start`), so features under
+test (`playerStats`, `vtsPage`, `adminPreview`, `discordLogin`, ...) are on. prod builds with
+`npm run build` and uses `environment.prod.ts`. To launch a feature, flip its
+flag in `environment.prod.ts`.
 
 - **Feature branches are local-only** (`npm start`). Nothing deploys until the
   branch merges to `main`.
@@ -53,16 +63,17 @@ static build and proxies external API calls (see `wrangler.jsonc` and
 3. **Connect the repo twice** under Compute (Workers) → Create → Import a
    repository — once per environment:
    - Worker **`vesaweb-dev`** — production branch `main`,
-     build command `npm ci && npm run build`,
+     build command `npm ci && npm run build:dev`,
      deploy command `npx wrangler deploy --env dev`.
    - Worker **`vesaweb`** — production branch `release`,
      build command `npm ci && npm run build`,
      deploy command `npx wrangler deploy`.
-   - Disable non-production branch builds on both (feature branches are local-only).
+   - Uncheck **Enable Preview Builds** on both (Settings → Build → Branch control);
+     feature branches are local-only.
    - Everything else (assets dir, custom domains) comes from `wrangler.jsonc`.
 4. **Secrets**: on **each** Worker → Settings → Variables and Secrets, add:
-   - `DISCORD_BOT_TOKEN` (used by the `/discord-api` proxy for avatar lookups).
-     Without it the proxy still runs, just unauthenticated.
+   - `DISCORD_BOT_TOKEN` (used by `/api/discord-users/:id` for avatar lookups).
+     Without it that route returns 503 and the site shows no Discord avatars.
    - `GOOGLE_SERVICE_ACCOUNT_KEY` — see "League signup → Google Sheet" below.
      Without it, `/api/league-signup` returns a 503 and the signup form shows
      an error instead of silently losing data.
@@ -121,7 +132,8 @@ deploys, as a dry run).
 
 ## Local deploys / debugging
 
-Wrangler 4 requires **Node 22+** (CI uses Node 22; Angular 18 supports it). With Node 22 installed:
+Angular 22 and Wrangler 4 both need **Node 22** (`.node-version` pins the
+version Cloudflare Workers Builds and CI use). With Node 22 installed:
 
 ```sh
 npm run build
@@ -140,5 +152,6 @@ or a local `.dev.vars` file) instead of `ng serve`.
 
 - Nhost dashboard: add `https://vesa.gg` to the allowed redirect URLs before
   enabling Discord OAuth (#11).
-- The dev `/discord-api` proxy in `proxy.conf.json` does not attach the bot
-  token, so authenticated Discord endpoints only work in production.
+- `/api/discord-users/:id` only runs in the Worker, so under `ng serve` Discord
+  avatar lookups fail quietly (the signup form shows none). Use `wrangler dev`
+  with a `DISCORD_BOT_TOKEN` in `.dev.vars` to exercise it locally.

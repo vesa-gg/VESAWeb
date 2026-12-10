@@ -1,12 +1,11 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { Division } from '../../pages/league/league.component';
 
 @Component({
-  selector: 'app-division-info',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-division-info',
+    imports: [],
+    template: `
     <section class="info-section">
       <div class="info-content">
         <div class="info-grid">
@@ -26,7 +25,8 @@ import { Division } from '../../pages/league/league.component';
       </div>
     </section>
   `,
-  styleUrl: './division-info.component.css'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './division-info.component.css'
 })
 export class DivisionInfoComponent {
   @Input() division?: Division;

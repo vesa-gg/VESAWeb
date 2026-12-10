@@ -1,17 +1,19 @@
-import { Component, Input, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Component({
-  selector: 'app-twitch-embed',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
-    <div class="twitch-wrapper" *ngIf="channel">
-      <iframe [src]="embedUrl" [style.height]="height" allowfullscreen frameborder="0" scrolling="no"></iframe>
-    </div>
-  `,
-  styles: [`
+    selector: 'app-twitch-embed',
+    imports: [],
+    template: `
+    @if (channel) {
+      <div class="twitch-wrapper">
+        <iframe [src]="embedUrl" [style.height]="height" allowfullscreen frameborder="0" scrolling="no"></iframe>
+      </div>
+    }
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .twitch-wrapper {
       width: 100%;
       border-radius: 12px;

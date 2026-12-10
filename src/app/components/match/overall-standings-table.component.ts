@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PlayerDetailsComponent } from './player-details.component';
 import { GameIndicatorsComponent } from './game-indicators.component';
@@ -30,10 +30,9 @@ export interface OverallTeamStanding {
 }
 
 @Component({
-  selector: 'app-overall-standings-table',
-  standalone: true,
-  imports: [CommonModule, PlayerDetailsComponent, GameIndicatorsComponent],
-  template: `
+    selector: 'app-overall-standings-table',
+    imports: [CommonModule, PlayerDetailsComponent, GameIndicatorsComponent],
+    template: `
     <div class="overall-standings-container">
       <div class="standings-table">
         <div class="table-header">
@@ -45,15 +44,15 @@ export interface OverallTeamStanding {
           <div class="header-cell total-kills-col">Total Kills</div>
           <div class="header-cell expand-col"></div>
         </div>
-        
-        <ng-container *ngFor="let standing of standings; let i = index">
-          <div class="table-row team-row" 
-               [ngClass]="getRankClass(i + 1)"
-               (click)="toggleExpand(standing)">
+    
+        @for (standing of standings; track standing; let i = $index) {
+          <div class="table-row team-row"
+            [ngClass]="getRankClass(i + 1)"
+            (click)="toggleExpand(standing)">
             <div class="cell rank-number">{{ i + 1 }}</div>
             <div class="cell team-col">
               <span class="team-name">{{ standing.teamName }}</span>
-              <app-game-indicators 
+              <app-game-indicators
                 [gameNumbers]="gameNumbers"
                 [teamPlacements]="getTeamPlacements(standing.teamName)"
                 [teamScores]="getTeamScores(standing.teamName)"
@@ -70,17 +69,18 @@ export interface OverallTeamStanding {
               <span class="arrow-icon">▼</span>
             </div>
           </div>
-          
-          <app-player-details 
-            *ngIf="standing.isExpanded"
-            [players]="standing.players"
-            [isOverallStats]="true">
-          </app-player-details>
-        </ng-container>
+          @if (standing.isExpanded) {
+            <app-player-details
+              [players]="standing.players"
+              [isOverallStats]="true">
+            </app-player-details>
+          }
+        }
       </div>
     </div>
-  `,
-  styleUrls: ['./overall-standings-table.component.css']
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./overall-standings-table.component.css']
 })
 export class OverallStandingsTableComponent {
   @Input() standings: OverallTeamStanding[] = [];

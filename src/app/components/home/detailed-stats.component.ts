@@ -1,5 +1,5 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { SectionHeaderComponent, StatStripComponent, StatItem } from '../ui';
 
 export interface StatsData {
@@ -10,10 +10,9 @@ export interface StatsData {
 }
 
 @Component({
-  selector: 'app-detailed-stats',
-  standalone: true,
-  imports: [CommonModule, SectionHeaderComponent, StatStripComponent],
-  template: `
+    selector: 'app-detailed-stats',
+    imports: [SectionHeaderComponent, StatStripComponent],
+    template: `
     <section class="wrap block">
       <app-section-header index="02" title="By the numbers" />
       <div class="groups">
@@ -28,7 +27,8 @@ export interface StatsData {
       </div>
     </section>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     :host {
       display: block;
     }

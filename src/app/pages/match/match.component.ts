@@ -1,5 +1,5 @@
-﻿import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+﻿import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MatchHeaderComponent } from '../../components/match/match-header.component';
 import { MatchResultsComponent, MatchResults } from '../../components/match/match-results.component';
@@ -16,54 +16,57 @@ const DIVISION_NAMES: Record<number, string> = {
 };
 
 @Component({
-  selector: 'app-match',
-  standalone: true,
-  imports: [
-    CommonModule, 
-    RouterModule, 
-    MatchHeaderComponent, 
+    selector: 'app-match',
+    imports: [
+    RouterModule,
+    MatchHeaderComponent,
     MatchResultsComponent,
     MatchDayTableComponent,
-    MatchLiveSectionComponent, 
+    MatchLiveSectionComponent,
     MatchUpcomingSectionComponent
-  ],
-  template: `
-    <div class="match-container" *ngIf="match">
-      <!-- Match Header -->
-      <app-match-header [match]="match"></app-match-header>
-
-      <!-- Enhanced Match Day Results Table -->
-      <app-match-day-table 
-        *ngIf="match.status === 'completed' && matchDayResults" 
-        [matchResults]="matchDayResults">
-      </app-match-day-table>
-
-      <!-- Legacy Match Results (kept for compatibility) -->
-      <app-match-results 
-        *ngIf="match.status === 'completed' && gameResults && !matchDayResults" 
-        [gameResults]="gameResults">
-      </app-match-results>
-
-      <!-- Live Updates -->
-      <app-match-live-section 
-        *ngIf="match.status === 'live'" 
-        [match]="match">
-      </app-match-live-section>
-
-      <!-- Upcoming Match Info -->
-      <app-match-upcoming-section 
-        *ngIf="match.status === 'upcoming'" 
-        [match]="match">
-      </app-match-upcoming-section>
-    </div>
-
-    <div class="error-container" *ngIf="!match">
-      <h2>Match Not Found</h2>
-      <p>The requested match could not be found.</p>
-      <a routerLink="/league" class="back-link">â† Back to League</a>
-    </div>
-  `,
-  styleUrl: './match.component.css'
+],
+    template: `
+    @if (match) {
+      <div class="match-container">
+        <!-- Match Header -->
+        <app-match-header [match]="match"></app-match-header>
+        <!-- Enhanced Match Day Results Table -->
+        @if (match.status === 'completed' && matchDayResults) {
+          <app-match-day-table
+            [matchResults]="matchDayResults">
+          </app-match-day-table>
+        }
+        <!-- Legacy Match Results (kept for compatibility) -->
+        @if (match.status === 'completed' && gameResults && !matchDayResults) {
+          <app-match-results
+            [gameResults]="gameResults">
+          </app-match-results>
+        }
+        <!-- Live Updates -->
+        @if (match.status === 'live') {
+          <app-match-live-section
+            [match]="match">
+          </app-match-live-section>
+        }
+        <!-- Upcoming Match Info -->
+        @if (match.status === 'upcoming') {
+          <app-match-upcoming-section
+            [match]="match">
+          </app-match-upcoming-section>
+        }
+      </div>
+    }
+    
+    @if (!match) {
+      <div class="error-container">
+        <h2>Match Not Found</h2>
+        <p>The requested match could not be found.</p>
+        <a routerLink="/league" class="back-link">â† Back to League</a>
+      </div>
+    }
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './match.component.css'
 })
 export class MatchComponent implements OnInit {
   match: MatchDetail | null = null;

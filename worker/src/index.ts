@@ -4,11 +4,12 @@
  * the browser can't call directly.
  */
 import type { Env } from './env';
+import { handleDiscordUserRoute } from './discord-users';
 import { handleLeagueSignup, LEAGUE_SIGNUP_PATH } from './league-signup';
-import { proxyDiscord, proxyHuggingFace } from './proxies';
+import { proxyHuggingFace } from './proxies';
 
 export default {
-  async fetch(request, env): Promise<Response> {
+  async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
 
     const huggingFace = proxyHuggingFace(request, url);
@@ -20,9 +21,9 @@ export default {
       return handleLeagueSignup(request, env);
     }
 
-    const discord = proxyDiscord(request, url, env);
-    if (discord) {
-      return discord;
+    const discordUser = handleDiscordUserRoute(request, url, env, ctx);
+    if (discordUser) {
+      return discordUser;
     }
 
     // Everything else is a static asset or an Angular route (SPA fallback).

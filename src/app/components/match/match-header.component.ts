@@ -1,5 +1,5 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 
 export interface MatchDetail {
@@ -20,18 +20,17 @@ export interface MatchDetail {
 }
 
 @Component({
-  selector: 'app-match-header',
-  standalone: true,
-  imports: [CommonModule, RouterModule],
-  template: `
+    selector: 'app-match-header',
+    imports: [RouterModule],
+    template: `
     <section class="match-header">
       <div class="header-content">
         <div class="breadcrumb">
-          <a routerLink="/league">League</a> > 
-          <a [routerLink]="['/league', match.division.toLowerCase()]">{{ match.division }} ({{ getRomanNumeral(match.divisionTier) }})</a> > 
+          <a routerLink="/league">League</a> >
+          <a [routerLink]="['/league', match.division.toLowerCase()]">{{ match.division }} ({{ getRomanNumeral(match.divisionTier) }})</a> >
           <span>{{ match.matchDay }}</span>
         </div>
-        
+    
         <div class="match-title-section">
           <div class="match-info">
             <h1 class="match-title">{{ match.matchDay }}</h1>
@@ -45,28 +44,35 @@ export interface MatchDetail {
             </div>
             <p class="match-description">{{ match.description }}</p>
           </div>
-          
-          <div class="match-actions" *ngIf="match.status === 'live'">
-            <a [href]="match.streamUrl" target="_blank" class="watch-btn" *ngIf="match.streamUrl">
-              📺 Watch Live
-            </a>
-            <div class="live-indicator">🔴 LIVE</div>
-          </div>
+    
+          @if (match.status === 'live') {
+            <div class="match-actions">
+              @if (match.streamUrl) {
+                <a [href]="match.streamUrl" target="_blank" class="watch-btn">
+                  📺 Watch Live
+                </a>
+              }
+              <div class="live-indicator">🔴 LIVE</div>
+            </div>
+          }
         </div>
-        
-        <div class="match-progress" *ngIf="match.gamesPlayed && match.totalGames">
-          <div class="progress-info">
-            <span>Progress: Game {{ match.gamesPlayed }} of {{ match.totalGames }}</span>
-            <span>{{ ((match.gamesPlayed / match.totalGames) * 100).toFixed(0) }}% Complete</span>
+    
+        @if (match.gamesPlayed && match.totalGames) {
+          <div class="match-progress">
+            <div class="progress-info">
+              <span>Progress: Game {{ match.gamesPlayed }} of {{ match.totalGames }}</span>
+              <span>{{ ((match.gamesPlayed / match.totalGames) * 100).toFixed(0) }}% Complete</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="(match.gamesPlayed / match.totalGames) * 100"></div>
+            </div>
           </div>
-          <div class="progress-bar">
-            <div class="progress-fill" [style.width.%]="(match.gamesPlayed / match.totalGames) * 100"></div>
-          </div>
-        </div>
+        }
       </div>
     </section>
-  `,
-  styleUrl: './match-header.component.css'
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './match-header.component.css'
 })
 export class MatchHeaderComponent {
   @Input() match!: MatchDetail;

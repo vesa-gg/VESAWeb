@@ -1,3 +1,4 @@
+// Prod: vesa.gg (`npm run build`). Dev and local use environment.ts.
 export const environment = {
   production: true,
   nhost: {
@@ -9,8 +10,14 @@ export const environment = {
   },
   features: {
     playerStats: false,
+    teamProfiles: false,
     ratingsLeaderboard: false,
     leagueTwitchEmbeds: false,
-    leagueArchive: false
+    vtsPage: false,
+    leagueArchive: false,
+    // Discord sign-in (Nhost Auth, "VESA Login" app). Permissions come later with /me (#78).
+    discordLogin: false,
+    // /admin preview: mock data until Discord login (#78).
+    adminPreview: false
   }
 };

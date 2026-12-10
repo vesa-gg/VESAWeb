@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PlayerDetailsComponent } from './player-details.component';
 
@@ -28,10 +28,9 @@ export interface TeamGameResult {
 }
 
 @Component({
-  selector: 'app-game-results-table',
-  standalone: true,
-  imports: [CommonModule, PlayerDetailsComponent],
-  template: `
+    selector: 'app-game-results-table',
+    imports: [CommonModule, PlayerDetailsComponent],
+    template: `
     <div class="game-results-container">
       <div class="results-table">
         <div class="table-header">
@@ -42,11 +41,11 @@ export interface TeamGameResult {
           <div class="header-cell total-points-col">Total Points</div>
           <div class="header-cell expand-col"></div>
         </div>
-        
-        <ng-container *ngFor="let result of results">
-          <div class="table-row team-row" 
-               [ngClass]="getPlacementClass(result.placement)"
-               (click)="toggleExpand(result)">
+    
+        @for (result of results; track result) {
+          <div class="table-row team-row"
+            [ngClass]="getPlacementClass(result.placement)"
+            (click)="toggleExpand(result)">
             <div class="cell placement-number">{{ result.placement }}</div>
             <div class="cell team-col">
               <span class="team-name">{{ result.teamName }}</span>
@@ -58,17 +57,18 @@ export interface TeamGameResult {
               <span class="arrow-icon">▼</span>
             </div>
           </div>
-          
-          <app-player-details 
-            *ngIf="result.isExpanded"
-            [players]="result.players"
-            [isOverallStats]="false">
-          </app-player-details>
-        </ng-container>
+          @if (result.isExpanded) {
+            <app-player-details
+              [players]="result.players"
+              [isOverallStats]="false">
+            </app-player-details>
+          }
+        }
       </div>
     </div>
-  `,
-  styleUrls: ['./game-results-table.component.css']
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./game-results-table.component.css']
 })
 export class GameResultsTableComponent {
   @Input() results: TeamGameResult[] = [];

@@ -1,14 +1,14 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { MatchDayResults } from '../../models/match-day-results.model';
 import { MatchDayTableComponent } from '../match/match-day-table.component';
 
 @Component({
-  selector: 'app-scrim-collapsible',
-  standalone: true,
-  imports: [CommonModule, MatchDayTableComponent],
-  templateUrl: './scrim-collapsible.component.html',
-  styleUrl: './scrim-collapsible.component.css'
+    selector: 'app-scrim-collapsible',
+    imports: [MatchDayTableComponent],
+    templateUrl: './scrim-collapsible.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './scrim-collapsible.component.css'
 })
 export class ScrimCollapsibleComponent {
   @Input() file!: string;

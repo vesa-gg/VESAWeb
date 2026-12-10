@@ -1,11 +1,10 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+
 
 @Component({
-  selector: 'app-join-scrims',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-join-scrims',
+    imports: [],
+    template: `
     <section class="wrap block">
       <div class="join-panel">
         <p class="eyebrow"><span class="tick">▸</span> OPEN LOBBIES NIGHTLY</p>
@@ -33,7 +32,8 @@ import { CommonModule } from '@angular/common';
       </div>
     </section>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     :host {
       display: block;
     }

@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { NhostService, Player } from '../../services/nhost.service';
@@ -45,10 +45,9 @@ function emptyRosterPlayer(): RosterPlayer {
 }
 
 @Component({
-  selector: 'app-league-signup',
-  standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, LeagueScheduleComponent],
-  template: `
+    selector: 'app-league-signup',
+    imports: [RouterModule, FormsModule, LeagueScheduleComponent],
+    template: `
     <div class="signup-container">
       <div class="signup-header">
         <a routerLink="/league" class="back-link">← League Overview</a>
@@ -60,193 +59,228 @@ function emptyRosterPlayer(): RosterPlayer {
           If spots are full or a season is underway, your team is added to the waitlist automatically.
         </p>
       </div>
-
+    
       <div class="signup-body">
-
+    
         <!-- Discord join gate -->
-        <div *ngIf="!discordJoined && !submitted" class="discord-gate">
-          <div class="auth-icon">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/>
-            </svg>
-          </div>
-          <h2>Join the League Discord First</h2>
-          <p>
-            Admins coordinate placements, waitlist updates, and roster changes over Discord.
-            Join the server before registering — your team can't be reached otherwise.
-          </p>
-          <a class="btn-discord-signin" [href]="discordInviteUrl" target="_blank" rel="noopener noreferrer">
-            <svg class="discord-logo" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/>
-            </svg>
-            Join VESA League Discord
-          </a>
-          <button class="btn-continue" (click)="acknowledgeDiscordJoined()">I've joined — Continue to signup</button>
-        </div>
-
-        <!-- Form -->
-        <div *ngIf="discordJoined && !submitted" class="form-card">
-
-          <form (ngSubmit)="onSubmit()" #signupForm="ngForm">
-
-            <!-- Team Info -->
-            <div class="form-section">
-              <h3>Team</h3>
-              <div class="field-group">
-                <label for="teamName">Team Name <span class="required">*</span></label>
-                <input id="teamName" type="text" [(ngModel)]="form.teamName" name="teamName"
-                  required placeholder="e.g. Night Owls" class="input" />
-              </div>
-              <div class="field-group">
-                <label for="compExperience">Competitive Experience <span class="required">*</span></label>
-                <input id="compExperience" type="text" [(ngModel)]="form.compExperience" name="compExperience"
-                  required placeholder="e.g. ~2 days/wk for 2 yrs, EEC" class="input" />
-                <span class="field-hint">Scrim frequency, how long you've been playing competitively, main servers (EEC, NAE, NAW, etc.)</span>
-              </div>
-              <div class="field-group">
-                <label for="daysUnableToPlay">Scheduling Conflicts</label>
-                <input id="daysUnableToPlay" type="text" [(ngModel)]="form.daysUnableToPlay" name="daysUnableToPlay"
-                  placeholder="e.g. Tuesdays, or leave blank" class="input" />
-                <span class="field-hint">Days your team can't play due to scheduling conflicts for one or more players. Leave blank for an open schedule.</span>
-              </div>
+        @if (!discordJoined && !submitted) {
+          <div class="discord-gate">
+            <div class="auth-icon">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/>
+              </svg>
             </div>
-
-            <!-- Players -->
-            <div class="form-section" *ngFor="let idx of playerIndices">
-              <h3>
-                Player {{ idx + 1 }}
-                <span *ngIf="idx === 0" class="captain-tag">Captain</span>
-              </h3>
-
-              <div class="field-group">
-                <label [for]="'disc-' + idx">VESA Display Name <span class="required">*</span></label>
-                <div *ngIf="playerSelections[idx]" class="player-chip">
-                  <img *ngIf="playerAvatarUrls[idx]" [src]="playerAvatarUrls[idx]" class="chip-avatar" alt="" />
-                  <div *ngIf="!playerAvatarUrls[idx]" class="chip-avatar-placeholder">{{ (playerSelections[idx]!.display_name || '?')[0] }}</div>
-                  <span class="chip-name">{{ playerSelections[idx]!.display_name }}</span>
-                  <button type="button" class="chip-clear" (click)="clearPlayerSelection(idx)">Change</button>
-                </div>
-                <div *ngIf="!playerSelections[idx]" class="autocomplete-wrap">
-                  <input [id]="'disc-' + idx" type="text" [ngModel]="form.players[idx].discordUsername" [name]="'disc' + idx"
-                    required placeholder="Start typing a name…" class="input" autocomplete="off"
-                    (input)="onDiscordInput(idx, $any($event.target).value)"
-                    (blur)="onDiscordBlur(idx)"
-                    (focus)="playerSearchVisible[idx] = playerSearchResults[idx].length > 0" />
-                  <div *ngIf="playerSearchVisible[idx]" class="search-dropdown">
-                    <div *ngFor="let p of playerSearchResults[idx]" class="search-result"
-                      (mousedown)="selectPlayer(idx, p)">
-                      <span class="result-name">{{ p.display_name }}</span>
-                      <span *ngIf="p.overstat_id" class="result-overstat-dot" title="Has Overstat"></span>
-                    </div>
-                  </div>
-                  <span *ngIf="idx === 0" class="field-hint">Not in the database yet? Just type your name — admins will match it up.</span>
-                </div>
-              </div>
-
-              <div class="field-grid-2">
-                <div class="field-group">
-                  <label [for]="'rank-' + idx">Rank <span class="required">*</span></label>
-                  <select [id]="'rank-' + idx" [(ngModel)]="form.players[idx].rank" [name]="'rank' + idx" required class="input">
-                    <option value="">Select…</option>
-                    <option *ngFor="let r of ranks" [value]="r.value">{{ r.label }}</option>
-                  </select>
-                  <span class="field-hint">Highest rank achieved in the most recent ranked split with a decent number of games played.</span>
-                </div>
-                <div class="field-group">
-                  <label [for]="'div-' + idx">Previous VESA Division <span class="required">*</span></label>
-                  <select [id]="'div-' + idx" [(ngModel)]="form.players[idx].vesaDivision" [name]="'div' + idx" required class="input">
-                    <option value="">Select…</option>
-                    <option *ngFor="let d of vesaDivisions" [value]="d.value">{{ d.label }}</option>
-                  </select>
-                  <span class="field-hint">Select "None" if this player hasn't been on a VESA roster (subbing doesn't count).</span>
-                </div>
-              </div>
-              <div class="field-grid-2">
-                <div class="field-group">
-                  <label [for]="'overstat-' + idx">
-                    Overstat Link <span *ngIf="!playerMeta[idx].overstatLocked" class="required">*</span>
-                  </label>
-                  <ng-container *ngIf="!playerMeta[idx].overstatLocked">
-                    <div class="overstat-wrap">
-                      <input
-                        [id]="'overstat-' + idx"
-                        type="text"
-                        [(ngModel)]="form.players[idx].overstatLink"
-                        [name]="'overstat' + idx"
-                        required
-                        placeholder="https://overstat.gg/… or None"
-                        class="input"
-                        [class.input-loading]="playerMeta[idx].overstatLoading"
-                        [readonly]="playerMeta[idx].overstatLoading"
-                        (blur)="onOverstatBlur(idx)"
-                      />
-                      <span *ngIf="playerMeta[idx].overstatLoading" class="overstat-spinner" aria-label="Looking up…"></span>
-                    </div>
-                    <span *ngIf="overstatErrors[idx]" class="field-error">{{ overstatErrors[idx] }}</span>
-                  </ng-container>
-                  <div *ngIf="playerMeta[idx].overstatLocked" class="linked-pill">
-                    <span class="linked-badge">Linked</span>
-                  </div>
-                </div>
-                <div class="field-group">
-                  <label [for]="'platform-' + idx">Platform <span class="required">*</span></label>
-                  <select [id]="'platform-' + idx" [(ngModel)]="form.players[idx].platform" [name]="'platform' + idx" required class="input">
-                    <option value="">Select…</option>
-                    <option *ngFor="let p of platforms" [value]="p.value">{{ p.label }}</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <!-- Additional comments -->
-            <div class="form-section">
-              <h3>Anything Else? <span class="section-note">— optional</span></h3>
-              <div class="field-group">
-                <textarea [(ngModel)]="form.additionalComments" name="additionalComments" rows="3" class="input"
-                  placeholder="Anything that could help admins sort or prioritize your team"></textarea>
-              </div>
-            </div>
-
-            <div class="form-footer">
-              <p class="form-note">
-                Inaccurate rank or experience info affects division placement for every team in
-                your lobby. Admins will reach out via Discord once your signup is reviewed.
-                Teams are waitlisted automatically if spots are full or the season is underway.
-              </p>
-              <p *ngIf="submitError" class="error-banner">{{ submitError }}</p>
-              <button type="submit" class="btn-submit" [disabled]="signupForm.invalid || submitting">
-                {{ submitting ? 'Submitting…' : 'Submit Registration' }}
-              </button>
-            </div>
-
-          </form>
-        </div>
-
-        <!-- Success -->
-        <div *ngIf="submitted" class="success-card">
-          <div class="success-icon">✓</div>
-          <h2>Registration Received</h2>
-          <p>
-            We've received the signup for <strong>{{ form.teamName }}</strong>
-            from <strong>{{ form.players[0].discordUsername }}</strong>.
-            League admins will reach out via Discord once your team has been reviewed and placed.
-          </p>
-          <p>Make sure your full roster is in the League Discord for announcements.</p>
-          <div class="success-actions">
-            <a [href]="discordInviteUrl" target="_blank" rel="noopener noreferrer" class="btn-discord">
-              Join League Discord
+            <h2>Join the League Discord First</h2>
+            <p>
+              Admins coordinate placements, waitlist updates, and roster changes over Discord.
+              Join the server before registering — your team can't be reached otherwise.
+            </p>
+            <a class="btn-discord-signin" [href]="discordInviteUrl" target="_blank" rel="noopener noreferrer">
+              <svg class="discord-logo" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/>
+              </svg>
+              Join VESA League Discord
             </a>
-            <a routerLink="/league" class="btn-outline">Back to League Overview</a>
+            <button class="btn-continue" (click)="acknowledgeDiscordJoined()">I've joined — Continue to signup</button>
           </div>
-        </div>
-
-      </div>
-
-      <app-league-schedule [dates]="scheduleEntries"></app-league-schedule>
-
-    </div>
-  `,
-  styles: [`
+        }
+    
+        <!-- Form -->
+        @if (discordJoined && !submitted) {
+          <div class="form-card">
+            <form (ngSubmit)="onSubmit()" #signupForm="ngForm">
+              <!-- Team Info -->
+              <div class="form-section">
+                <h3>Team</h3>
+                <div class="field-group">
+                  <label for="teamName">Team Name <span class="required">*</span></label>
+                  <input id="teamName" type="text" [(ngModel)]="form.teamName" name="teamName"
+                    required placeholder="e.g. Night Owls" class="input" />
+                  </div>
+                  <div class="field-group">
+                    <label for="compExperience">Competitive Experience <span class="required">*</span></label>
+                    <input id="compExperience" type="text" [(ngModel)]="form.compExperience" name="compExperience"
+                      required placeholder="e.g. ~2 days/wk for 2 yrs, EEC" class="input" />
+                      <span class="field-hint">Scrim frequency, how long you've been playing competitively, main servers (EEC, NAE, NAW, etc.)</span>
+                    </div>
+                    <div class="field-group">
+                      <label for="daysUnableToPlay">Scheduling Conflicts</label>
+                      <input id="daysUnableToPlay" type="text" [(ngModel)]="form.daysUnableToPlay" name="daysUnableToPlay"
+                        placeholder="e.g. Tuesdays, or leave blank" class="input" />
+                        <span class="field-hint">Days your team can't play due to scheduling conflicts for one or more players. Leave blank for an open schedule.</span>
+                      </div>
+                    </div>
+                    <!-- Players -->
+                    @for (idx of playerIndices; track idx) {
+                      <div class="form-section">
+                        <h3>
+                          Player {{ idx + 1 }}
+                          @if (idx === 0) {
+                            <span class="captain-tag">Captain</span>
+                          }
+                        </h3>
+                        <div class="field-group">
+                          <label [for]="'disc-' + idx">VESA Display Name <span class="required">*</span></label>
+                          @if (playerSelections[idx]) {
+                            <div class="player-chip">
+                              @if (playerAvatarUrls[idx]) {
+                                <img [src]="playerAvatarUrls[idx]" class="chip-avatar" alt="" />
+                              }
+                              @if (!playerAvatarUrls[idx]) {
+                                <div class="chip-avatar-placeholder">{{ (playerSelections[idx]!.display_name || '?')[0] }}</div>
+                              }
+                              <span class="chip-name">{{ playerSelections[idx]!.display_name }}</span>
+                              <button type="button" class="chip-clear" (click)="clearPlayerSelection(idx)">Change</button>
+                            </div>
+                          }
+                          @if (!playerSelections[idx]) {
+                            <div class="autocomplete-wrap">
+                              <input [id]="'disc-' + idx" type="text" [ngModel]="form.players[idx].discordUsername" [name]="'disc' + idx"
+                                required placeholder="Start typing a name…" class="input" autocomplete="off"
+                                (input)="onDiscordInput(idx, $any($event.target).value)"
+                                (blur)="onDiscordBlur(idx)"
+                                (focus)="playerSearchVisible[idx] = playerSearchResults[idx].length > 0" />
+                                @if (playerSearchVisible[idx]) {
+                                  <div class="search-dropdown">
+                                    @for (p of playerSearchResults[idx]; track p) {
+                                      <div class="search-result"
+                                        (mousedown)="selectPlayer(idx, p)">
+                                        <span class="result-name">{{ p.display_name }}</span>
+                                        @if (p.overstat_id) {
+                                          <span class="result-overstat-dot" title="Has Overstat"></span>
+                                        }
+                                      </div>
+                                    }
+                                  </div>
+                                }
+                                @if (idx === 0) {
+                                  <span class="field-hint">Not in the database yet? Just type your name — admins will match it up.</span>
+                                }
+                              </div>
+                            }
+                          </div>
+                          <div class="field-grid-2">
+                            <div class="field-group">
+                              <label [for]="'rank-' + idx">Rank <span class="required">*</span></label>
+                              <select [id]="'rank-' + idx" [(ngModel)]="form.players[idx].rank" [name]="'rank' + idx" required class="input">
+                                <option value="">Select…</option>
+                                @for (r of ranks; track r) {
+                                  <option [value]="r.value">{{ r.label }}</option>
+                                }
+                              </select>
+                              <span class="field-hint">Highest rank achieved in the most recent ranked split with a decent number of games played.</span>
+                            </div>
+                            <div class="field-group">
+                              <label [for]="'div-' + idx">Previous VESA Division <span class="required">*</span></label>
+                              <select [id]="'div-' + idx" [(ngModel)]="form.players[idx].vesaDivision" [name]="'div' + idx" required class="input">
+                                <option value="">Select…</option>
+                                @for (d of vesaDivisions; track d) {
+                                  <option [value]="d.value">{{ d.label }}</option>
+                                }
+                              </select>
+                              <span class="field-hint">Select "None" if this player hasn't been on a VESA roster (subbing doesn't count).</span>
+                            </div>
+                          </div>
+                          <div class="field-grid-2">
+                            <div class="field-group">
+                              <label [for]="'overstat-' + idx">
+                                Overstat Link @if (!playerMeta[idx].overstatLocked) {
+                                <span class="required">*</span>
+                              }
+                            </label>
+                            @if (!playerMeta[idx].overstatLocked) {
+                              <div class="overstat-wrap">
+                                <input
+                                  [id]="'overstat-' + idx"
+                                  type="text"
+                                  [(ngModel)]="form.players[idx].overstatLink"
+                                  [name]="'overstat' + idx"
+                                  required
+                                  placeholder="https://overstat.gg/… or None"
+                                  class="input"
+                                  [class.input-loading]="playerMeta[idx].overstatLoading"
+                                  [readonly]="playerMeta[idx].overstatLoading"
+                                  (blur)="onOverstatBlur(idx)"
+                                  />
+                                  @if (playerMeta[idx].overstatLoading) {
+                                    <span class="overstat-spinner" aria-label="Looking up…"></span>
+                                  }
+                                </div>
+                                @if (overstatErrors[idx]) {
+                                  <span class="field-error">{{ overstatErrors[idx] }}</span>
+                                }
+                              }
+                              @if (playerMeta[idx].overstatLocked) {
+                                <div class="linked-pill">
+                                  <span class="linked-badge">Linked</span>
+                                </div>
+                              }
+                            </div>
+                            <div class="field-group">
+                              <label [for]="'platform-' + idx">Platform <span class="required">*</span></label>
+                              <select [id]="'platform-' + idx" [(ngModel)]="form.players[idx].platform" [name]="'platform' + idx" required class="input">
+                                <option value="">Select…</option>
+                                @for (p of platforms; track p) {
+                                  <option [value]="p.value">{{ p.label }}</option>
+                                }
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      }
+                      <!-- Additional comments -->
+                      <div class="form-section">
+                        <h3>Anything Else? <span class="section-note">— optional</span></h3>
+                        <div class="field-group">
+                          <textarea [(ngModel)]="form.additionalComments" name="additionalComments" rows="3" class="input"
+                          placeholder="Anything that could help admins sort or prioritize your team"></textarea>
+                        </div>
+                      </div>
+                      <div class="form-footer">
+                        <p class="form-note">
+                          Inaccurate rank or experience info affects division placement for every team in
+                          your lobby. Admins will reach out via Discord once your signup is reviewed.
+                          Teams are waitlisted automatically if spots are full or the season is underway.
+                        </p>
+                        @if (submitError) {
+                          <p class="error-banner">{{ submitError }}</p>
+                        }
+                        <button type="submit" class="btn-submit" [disabled]="signupForm.invalid || submitting">
+                          {{ submitting ? 'Submitting…' : 'Submit Registration' }}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                }
+    
+                <!-- Success -->
+                @if (submitted) {
+                  <div class="success-card">
+                    <div class="success-icon">✓</div>
+                    <h2>Registration Received</h2>
+                    <p>
+                      We've received the signup for <strong>{{ form.teamName }}</strong>
+                      from <strong>{{ form.players[0].discordUsername }}</strong>.
+                      League admins will reach out via Discord once your team has been reviewed and placed.
+                    </p>
+                    <p>Make sure your full roster is in the League Discord for announcements.</p>
+                    <div class="success-actions">
+                      <a [href]="discordInviteUrl" target="_blank" rel="noopener noreferrer" class="btn-discord">
+                        Join League Discord
+                      </a>
+                      <a routerLink="/league" class="btn-outline">Back to League Overview</a>
+                    </div>
+                  </div>
+                }
+    
+              </div>
+    
+              <app-league-schedule [dates]="scheduleEntries"></app-league-schedule>
+    
+            </div>
+    `,
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .signup-container {
       min-height: 100vh;
       width: 100%;

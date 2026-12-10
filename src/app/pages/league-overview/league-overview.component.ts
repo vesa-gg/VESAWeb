@@ -1,13 +1,12 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 import { IconComponent, SectionHeaderComponent } from '../../components/ui';
 
 @Component({
-  selector: 'app-league-overview',
-  standalone: true,
-  imports: [CommonModule, RouterModule, IconComponent, SectionHeaderComponent],
-  template: `
+    selector: 'app-league-overview',
+    imports: [RouterModule, IconComponent, SectionHeaderComponent],
+    template: `
     <div class="overview">
 
       <section class="hero">
@@ -108,7 +107,8 @@ import { IconComponent, SectionHeaderComponent } from '../../components/ui';
 
     </div>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     .overview {
       min-height: 100vh;
       width: 100%;

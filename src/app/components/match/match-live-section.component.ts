@@ -1,5 +1,5 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 
 export interface MatchDetail {
   id: string;
@@ -19,10 +19,9 @@ export interface MatchDetail {
 }
 
 @Component({
-  selector: 'app-match-live-section',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
+    selector: 'app-match-live-section',
+    imports: [],
+    template: `
     <section class="live-section">
       <div class="live-content">
         <div class="live-header">
@@ -59,7 +58,8 @@ export interface MatchDetail {
       </div>
     </section>
   `,
-  styleUrl: './match-live-section.component.css'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './match-live-section.component.css'
 })
 export class MatchLiveSectionComponent {
   @Input() match!: MatchDetail;

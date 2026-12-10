@@ -2,7 +2,7 @@
 export interface Env {
   /** The Angular build (assets binding, SPA fallback). */
   ASSETS: Fetcher;
-  /** Secret: lets /discord-api make authenticated Discord calls. */
+  /** Secret: NEWT's bot token, for /api/discord-users lookups. */
   DISCORD_BOT_TOKEN?: string;
   /** Secret: the whole Google service-account key JSON. */
   GOOGLE_SERVICE_ACCOUNT_KEY?: string;

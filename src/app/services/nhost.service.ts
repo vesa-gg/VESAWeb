@@ -11,6 +11,8 @@ export interface Player {
   display_name?: string;
   elo?: number;
   overstat_id?: string;
+  avatar_url?: string;
+  platform?: "PC" | "PSN" | "XBOX";
 }
 
 export interface Scrim {
@@ -74,7 +76,10 @@ export class NhostService {
   constructor() {
     this.nhost = new NhostClient({
       subdomain: environment.nhost.subdomain,
-      region: environment.nhost.region
+      region: environment.nhost.region,
+      // AuthService reads the refresh token from /auth/callback itself, so it
+      // can remove it from history (the SDK's own clean-up leaves it one entry back).
+      autoSignIn: false
     });
   }
 
@@ -100,6 +105,19 @@ export class NhostService {
         return response.data.players[0] as Player;
       })
     );
+  }
+
+  /** The player row for a Discord user ID, or null if they've never played. */
+  async getPlayerIdByDiscordId(discordId: string): Promise<string | null> {
+    const query = `
+      query GetPlayerIdByDiscordId($discordId: String!) {
+        players(where: { discord_id: { _eq: $discordId } }, limit: 1) {
+          id
+        }
+      }
+    `;
+    const response: any = await this.nhost.graphql.request(query, { discordId });
+    return response.error ? null : (response.data?.players?.[0]?.id ?? null);
   }
 
   searchPlayersByName(query: string): Observable<Player[]> {
@@ -395,6 +413,63 @@ export class NhostService {
       catchError((error) => {
         console.error('Error fetching player stats:', error);
         throw error;
+      })
+    );
+  }
+
+  // Get a player by their ID 
+   getPlayerById(id: string): Observable<Player | null> {
+      const query = `
+        query GetPlayerById($id: uuid!) {
+          players(where: { id: { _eq: $id } }, limit: 1) {
+            id
+            discord_id
+            display_name
+            elo
+            overstat_id
+          }
+        }
+      `;
+      return from(
+        this.nhost.graphql.request(query, { id }).then((response: any) => {
+          if (response.error || !response.data?.players?.length) return null;
+          return response.data.players[0] as Player;
+        })
+      );
+    }
+
+  // Get a players scrims history by their ID
+  getPlayerScrimHistory(playerId: string): Observable<ScrimPlayerStats[]> {
+    const query = `
+      query GetPlayerScrimHistory($playerId: uuid!) {
+        scrim_player_stats(
+          where: { player_id: { _eq: $playerId } }
+          order_by: { scrim: { date_time_field: desc } }
+        ) {
+          id
+          scrim_id
+          kills
+          damage_dealt
+          knockdowns
+          assists
+          revives_given
+          respawns_given
+          score
+          games_played
+          characters
+          scrim {
+            id
+            date_time_field
+            overstat_link
+            skill
+          }
+        }
+      }
+    `;
+    return from(
+      this.nhost.graphql.request(query, { playerId }).then((response: any) => {
+        if (response.error) throw new Error(response.error.message);
+        return response.data.scrim_player_stats as ScrimPlayerStats[];
       })
     );
   }

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { ChipComponent, IconComponent, SectionHeaderComponent } from '../ui';
@@ -7,10 +7,9 @@ import { ChipComponent, IconComponent, SectionHeaderComponent } from '../ui';
  * "Programs" section — the three things VESA runs: League, Scrims, Ratings.
  */
 @Component({
-  selector: 'app-features-showcase',
-  standalone: true,
-  imports: [RouterModule, ChipComponent, IconComponent, SectionHeaderComponent],
-  template: `
+    selector: 'app-features-showcase',
+    imports: [RouterModule, ChipComponent, IconComponent, SectionHeaderComponent],
+    template: `
     <section class="wrap block">
       <app-section-header index="01" title="Programs" />
       <div class="modules">
@@ -53,7 +52,8 @@ import { ChipComponent, IconComponent, SectionHeaderComponent } from '../ui';
       </div>
     </section>
   `,
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: [`
     :host {
       display: block;
     }
