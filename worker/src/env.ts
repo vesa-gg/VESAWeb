@@ -4,10 +4,10 @@ export interface Env {
   ASSETS: Fetcher;
   /** Secret: NEWT's bot token, for /api/discord-users and /api/me role lookups. */
   DISCORD_BOT_TOKEN?: string;
-  /** Var: the Nhost project (/api/me). */
+  /** Var: the Nhost project (/api/me, /api/vts/signups). */
   NHOST_SUBDOMAIN?: string;
   NHOST_REGION?: string;
-  /** Secret: Hasura admin secret, for /api/me's server-side reads (auth.user_providers, role_permissions). */
+  /** Secret: Hasura admin secret, for server-side reads: /api/me (auth.user_providers, role_permissions) and /api/vts/signups (scrims, scrim_signups). */
   NHOST_ADMIN_SECRET?: string;
   /** Vars: the Discord servers whose roles grant permissions (/api/me). */
   SCRIM_GUILD_ID?: string;
