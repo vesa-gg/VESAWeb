@@ -4,11 +4,17 @@
  *
  * Variant suffixes (`_mu<n>` map update, `_hu` health update, `_holiday`,
  * `_breach`) all resolve to the base map — only the `_night` variants are
- * surfaced under their own display name.
+ * surfaced under their own display name. E-District is a night map already,
+ * so its `_night` variant stays "E-District".
+ *
+ * A variant missing from this table falls back to its base map (see
+ * getApexMapDisplayName), so a new map update shows a readable name instead
+ * of the internal one.
  */
 export const APEX_MAP_NAMES: Record<string, string> = {
   // Kings Canyon
   'mp_rr_canyonlands_staging':        'Firing Range',
+  'mp_rr_canyonlands':                'Kings Canyon', // base, for unlisted variants
   'mp_rr_canyonlands_64k_x_64k':      'Kings Canyon',
   'mp_rr_canyonlands_mu1':            'Kings Canyon',
   'mp_rr_canyonlands_mu1_night':      'Kings Canyon After Dark',
@@ -18,6 +24,7 @@ export const APEX_MAP_NAMES: Record<string, string> = {
   'mp_rr_freedm_skulltown':           'Kings Canyon',
 
   // World's Edge
+  'mp_rr_desertlands':                "World's Edge", // base, for unlisted variants
   'mp_rr_desertlands_64k_x_64k':      "World's Edge",
   'mp_rr_desertlands_holiday':        "World's Edge",
   'mp_rr_desertlands_hu':             "World's Edge",
@@ -51,6 +58,7 @@ export const APEX_MAP_NAMES: Record<string, string> = {
   'mp_rr_district':                   'E-District',
   'mp_rr_district_mu1':               'E-District',
   'mp_rr_district_mu1_breach':        'E-District',
+  'mp_rr_district_mu1_night':         'E-District',
 
   // Mixtape / Arenas
   'mp_rr_party_crasher':              'Party Crasher',
@@ -61,6 +69,16 @@ export const APEX_MAP_NAMES: Record<string, string> = {
   'mp_rr_arena_composite':            'Drop-Off',
 };
 
+/** Trailing variant segments that don't change which map it is. */
+const VARIANT_SUFFIX = /_(mu\d+|hu|holiday|breach|night|landscape)$/;
+
 export function getApexMapDisplayName(internalName: string): string {
-  return APEX_MAP_NAMES[internalName] ?? internalName;
+  let name = internalName;
+  while (true) {
+    const known = APEX_MAP_NAMES[name];
+    if (known) return known;
+    const base = name.replace(VARIANT_SUFFIX, '');
+    if (base === name) return internalName;
+    name = base;
+  }
 }
