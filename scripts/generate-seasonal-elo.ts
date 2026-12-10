@@ -40,6 +40,8 @@ const HF_RESOLVE_BASE = 'https://huggingface.co/datasets/VESA-apex/apex-scrims/r
 const CACHE_DIR = path.join(__dirname, '.scrim-cache');
 const OUTPUT_DIR = path.join(__dirname, '..', 'public', 'data', 'elo');
 const DOWNLOAD_CONCURRENCY = 8;
+/** Players in leaderboard.json: the /players page's top 100 (scrims shows 10). */
+const LEADERBOARD_SIZE = 100;
 
 /** A player's rating history across seasons. */
 interface CareerEntry {
@@ -351,7 +353,7 @@ async function main(): Promise<void> {
     fs.writeFileSync(outputPath, JSON.stringify(output, null, 2), 'utf-8');
     console.log(`Written: ${outputPath}`);
 
-    // Small standalone top-10 file for the public site's leaderboard/hero
+    // Small standalone top-100 file for the public site's leaderboards
     // sections, so they don't need to download the full per-season file
     // (which carries every rated + provisional player, growing all season).
     if (verbose) {
@@ -362,7 +364,7 @@ async function main(): Promise<void> {
         ratedPlayerCount: rated.length,
         averageElo: Math.round(mean(elos)),
         highestElo: Math.round(elos[0] ?? 0),
-        players: rated.slice(0, 10),
+        players: rated.slice(0, LEADERBOARD_SIZE),
       };
       const leaderboardPath = path.join(OUTPUT_DIR, 'leaderboard.json');
       fs.writeFileSync(leaderboardPath, JSON.stringify(leaderboard, null, 2), 'utf-8');
