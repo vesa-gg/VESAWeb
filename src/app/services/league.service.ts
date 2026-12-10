@@ -229,8 +229,10 @@ export class LeagueService {
           mapName: game.map_name ? getApexMapDisplayName(game.map_name) : (() => {
             // If the game is missing an explicit map_name, try to infer from the filename
             // by checking for any known internal map keys contained in the filename.
+            // Longest key first, so "..._mu1_night" wins over its base map.
             const lowerFile = filename.toLowerCase();
-            for (const key of Object.keys(APEX_MAP_NAMES)) {
+            const keys = Object.keys(APEX_MAP_NAMES).sort((a, b) => b.length - a.length);
+            for (const key of keys) {
               if (lowerFile.includes(key.toLowerCase())) return APEX_MAP_NAMES[key];
             }
             return undefined;
