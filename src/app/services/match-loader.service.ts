@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, of, EMPTY } from 'rxjs';
 import { expand, reduce, map } from 'rxjs/operators';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { ScrimBatchFile, ScrimGame, ScrimTeam, PlayerStats } from '../models/scrim-batch-file.model';
 import { getApexMapDisplayName } from '../models/apex-map-names';
 
@@ -10,6 +10,17 @@ interface HFTreeEntry {
   path: string;
   size: number;
   oid: string;
+}
+
+/** The cursor from the tree API's Link: <...&cursor=X>; rel="next" header. */
+export function nextCursor(res: HttpResponse<unknown>): string | null {
+  const next = res.headers.get('link')?.match(/<([^>]+)>\s*;\s*rel="next"/)?.[1];
+  if (!next) return null;
+  try {
+    return new URL(next).searchParams.get('cursor');
+  } catch {
+    return null;
+  }
 }
 
 @Injectable({ providedIn: 'root' })
@@ -35,17 +46,23 @@ export class MatchLoaderService {
    * scrim id for same-day sessions).
    *
    * The HF tree API returns entries in alphabetical (oldest-first) order and
-   * pages at 1000 entries per request, so we fetch the whole tree in one call
-   * and sort globally — paging the API and sorting per-page shows 2024 scrims
-   * before current ones.
+   * pages at 1000 entries per request, so we follow every page (the cursor in
+   * the Link header) and sort globally — sorting per-page would show 2024
+   * scrims before current ones, and stopping at one page drops the newest.
    */
   loadScrimFileList(): Observable<string[]> {
-    return this.http.get<HFTreeEntry[]>(`${this.HF_API_URL}?limit=1000`).pipe(
+    const page = (cursor: string | null) =>
+      this.http.get<HFTreeEntry[]>(
+        `${this.HF_API_URL}?limit=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+        { observe: 'response' },
+      );
+    return page(null).pipe(
+      expand(res => {
+        const cursor = nextCursor(res);
+        return cursor ? page(cursor) : EMPTY;
+      }),
+      reduce((all, res) => all.concat(res.body ?? []), [] as HFTreeEntry[]),
       map(entries => {
-        if (entries.length >= 1000) {
-          // ~640 files as of mid-2026; revisit with cursor-following before the tree hits 1000 entries
-          console.warn('Scrim file tree hit the 1000-entry API page limit; older scrims may be missing.');
-        }
         const sortKey = (s: string): [string, number] => {
           const date = s.match(/(\d{4}_\d{2}_\d{2})/)?.[1] ?? '';
           const id = parseInt(s.match(/_id_(\d+)/)?.[1] ?? '0', 10);
