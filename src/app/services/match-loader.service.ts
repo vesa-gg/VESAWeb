@@ -186,6 +186,10 @@ export class MatchLoaderService {
     }
     const matchResults: any = {};
     statsObj.games.forEach((game: ScrimGame, i: number) => {
+      const legendBan: string | null = game.analytics?.legendBan ?? null;
+      const legendBanPicks = legendBan
+        ? game.analytics?.legendCount?.find(c => c.l === legendBan)?.c
+        : undefined;
       matchResults[i + 1] = Array.isArray(game.teams) ? game.teams.map((team: ScrimTeam) => {
         const players = Array.isArray(team.player_stats)
           ? team.player_stats.map((p: PlayerStats) => ({
@@ -199,7 +203,8 @@ export class MatchLoaderService {
               shots: p.shots ?? 0,
               hits: p.hits ?? 0,
               revives: p.revivesGiven ?? 0,
-              respawns: p.respawnsGiven ?? 0
+              respawns: p.respawnsGiven ?? 0,
+              legend: p.characterName || undefined
             }))
           : [];
         return {
@@ -211,6 +216,8 @@ export class MatchLoaderService {
           placementPoints: this.getPlacementPoints(team.overall_stats?.teamPlacement ?? 0),
           totalPoints: team.overall_stats?.score ?? 0,
           mapName: getApexMapDisplayName(game.map_name),
+          legendBan,
+          legendBanPicks,
           players,
           isExpanded: false
         };

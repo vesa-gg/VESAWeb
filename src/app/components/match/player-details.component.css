@@ -62,3 +62,14 @@
   white-space: nowrap;
   padding-right: 8px;
 }
+
+/* Legend played, under the player name (single-game rows) */
+.player-name-col .legend {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vesa-dim);
+  margin-top: 2px;
+}

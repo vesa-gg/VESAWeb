@@ -5,6 +5,8 @@ import { trigger, state, style, transition, animate } from '@angular/animations'
 import { GameTabsComponent } from './game-tabs.component';
 import { GameResultsTableComponent } from './game-results-table.component';
 import { OverallStandingsTableComponent } from './overall-standings-table.component';
+import { LegendBansComponent } from './legend-bans.component';
+import { computeLegendBans, GameBanState } from '../../models/legend-bans';
 
 // interfaces moved to models/match-day-results.model.ts
 
@@ -16,7 +18,7 @@ const PLACEMENT_POINTS: { [key: number]: number } = {
 
 @Component({
     selector: 'app-match-day-table',
-    imports: [GameTabsComponent, GameResultsTableComponent, OverallStandingsTableComponent],
+    imports: [GameTabsComponent, GameResultsTableComponent, OverallStandingsTableComponent, LegendBansComponent],
     template: `
     @if (matchResults && getGameNumbers().length > 0) {
       <section class="match-day-section">
@@ -28,6 +30,7 @@ const PLACEMENT_POINTS: { [key: number]: number } = {
             [mapNames]="getMapNames()"
             (gameSelected)="onGameSelected($event)">
           </app-game-tabs>
+          <app-legend-bans [states]="getLegendBans()" [selectedGame]="selectedGame"></app-legend-bans>
           @if (selectedGame > 0) {
             <app-game-results-table
               [results]="getGameResults(selectedGame)"
@@ -83,6 +86,8 @@ export class MatchDayTableComponent {
   selectedGame = 0; // Default to overall standings view
   private cachedOverallStandings: OverallTeamStanding[] = [];
   private lastMatchResultsHash: string = '';
+  private legendBansFor?: MatchDayResults;
+  private legendBans: GameBanState[] = [];
 
   getGameNumbers(): number[] {
     return Object.keys(this.matchResults).map(num => parseInt(num)).sort((a, b) => a - b);
@@ -90,6 +95,25 @@ export class MatchDayTableComponent {
 
   getGameResults(gameNumber: number): TeamGameResult[] {
     return this.matchResults[gameNumber] || [];
+  }
+
+  /** Legend bans per game, recomputed only when the results object changes. */
+  getLegendBans(): GameBanState[] {
+    if (this.legendBansFor !== this.matchResults) {
+      this.legendBansFor = this.matchResults;
+      this.legendBans = computeLegendBans(
+        this.getGameNumbers().map(gameNumber => {
+          const results = this.getGameResults(gameNumber);
+          return {
+            gameNumber,
+            legendBan: results[0]?.legendBan ?? null,
+            legendBanPicks: results[0]?.legendBanPicks,
+            picked: results.flatMap(r => r.players.map(p => p.legend).filter((l): l is string => !!l)),
+          };
+        }),
+      );
+    }
+    return this.legendBans;
   }
 
   toggleTeamExpanded(result: TeamGameResult): void {

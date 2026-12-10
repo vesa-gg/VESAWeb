@@ -21,6 +21,12 @@ export interface ScrimGame {
   livedata: any;
   livedata_checked: boolean;
   teams: ScrimTeam[];
+  /** Overstat's per-game analytics; legendBan is the legend banned after this game. */
+  analytics?: {
+    legendBan?: string | null;
+    /** Picks per legend this game: l = Overstat legend id, c = count. */
+    legendCount?: { l: string; c: number }[];
+  };
 }
 
 export interface ScrimTeam {
