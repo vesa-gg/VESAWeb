@@ -14,7 +14,8 @@
     "generate-home-stats": "node --loader ts-node/esm scripts/generate-home-stats.ts",
     "worker:check": "tsc -p worker/tsconfig.json",
     "worker:dev": "wrangler dev",
-    "worker:bundle": "wrangler deploy --dry-run --env=\"\" --outdir dist-worker"
+    "worker:bundle": "wrangler deploy --dry-run --env=\"\" --outdir dist-worker",
+    "eval-elo": "node --loader ts-node/esm scripts/eval-elo.ts"
   },
   "private": true,
   "dependencies": {
