@@ -148,16 +148,24 @@ npx wrangler deploy --env dev    # manual deploy to dev.vesa.gg (normally not ne
 npx wrangler deploy              # manual deploy to PROD vesa.gg (avoid; promote via release branch)
 ```
 
-`/api/league-signup` only exists inside the Worker — unlike the HF/Discord
-routes, `proxy.conf.json` has no external upstream to forward it to for plain
-`ng serve` local dev. To test the signup form locally, run `wrangler dev`
-(needs Node 22 and `GOOGLE_SERVICE_ACCOUNT_KEY` set via `wrangler secret put`
-or a local `.dev.vars` file) instead of `ng serve`.
+The `/api/*` routes (`/api/me`, `/api/discord-users/:id`,
+`/api/league-signup`) only exist inside the Worker. For local dev with
+sign-in, run both:
+
+```sh
+npm run build                    # once: wrangler dev needs dist/ to exist
+npm run worker:dev               # Worker on http://localhost:8787
+npm start                        # Angular on http://localhost:4200
+```
+
+and use **http://localhost:4200**: it's the local origin Nhost allows as a
+sign-in redirect, and `proxy.conf.json` forwards `/api` to the Worker on 8787.
+Put the Worker's secrets (`NHOST_ADMIN_SECRET`, `DISCORD_BOT_TOKEN`,
+`GOOGLE_SERVICE_ACCOUNT_KEY`) in a local `.dev.vars` file (gitignored). Without
+`npm run worker:dev`, `/api` calls fail and the site runs with no permissions
+and no Discord avatars.
 
 ## Related follow-ups
 
 - Nhost dashboard: add `https://vesa.gg` to the allowed redirect URLs before
   enabling Discord OAuth (#11).
-- `/api/discord-users/:id` only runs in the Worker, so under `ng serve` Discord
-  avatar lookups fail quietly (the signup form shows none). Use `wrangler dev`
-  with a `DISCORD_BOT_TOKEN` in `.dev.vars` to exercise it locally.
