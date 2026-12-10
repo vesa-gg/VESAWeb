@@ -6,6 +6,7 @@
 import type { Env } from './env';
 import { handleDiscordUserRoute } from './discord-users';
 import { handleLeagueSignup, LEAGUE_SIGNUP_PATH } from './league-signup';
+import { handleMeRoute } from './me';
 import { proxyHuggingFace } from './proxies';
 
 export default {
@@ -24,6 +25,11 @@ export default {
     const discordUser = handleDiscordUserRoute(request, url, env, ctx);
     if (discordUser) {
       return discordUser;
+    }
+
+    const me = handleMeRoute(request, url, env, ctx);
+    if (me) {
+      return me;
     }
 
     // Everything else is a static asset or an Angular route (SPA fallback).
