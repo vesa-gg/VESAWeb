@@ -32,7 +32,7 @@ import { AuthService, initials } from '../../auth/auth.service';
           @if (environment.features.vtsPage) {
             <a routerLink="/vts" routerLinkActive="active">VTS</a>
           }
-          @if (environment.features.playerStats) {
+          @if (environment.features.playersLeaderboard) {
             <a routerLink="/players" routerLinkActive="active">Players</a>
           }
           <a routerLink="/games" routerLinkActive="active">Games</a>
@@ -101,7 +101,7 @@ import { AuthService, initials } from '../../auth/auth.service';
         @if (environment.features.vtsPage) {
           <a routerLink="/vts" routerLinkActive="active" (click)="closeNav()">VTS</a>
         }
-        @if (environment.features.playerStats) {
+        @if (environment.features.playersLeaderboard) {
           <a routerLink="/players" routerLinkActive="active" (click)="closeNav()">Players</a>
         }
         <a routerLink="/games" routerLinkActive="active" (click)="closeNav()">Games</a>

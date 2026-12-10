@@ -1,4 +1,4 @@
-import { Component, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-player-stats-header',
@@ -6,7 +6,11 @@ import { Component, Output, EventEmitter, ChangeDetectionStrategy } from '@angul
   template: `
     <div class="header-section">
       <h1>Player Leaderboard</h1>
-      <p>Complete rankings for all VESA players with ELO ratings</p>
+      <p>
+        Top {{ shown }} rated players in VESA scrims, {{ seasonLabel }}.
+        @if (ratedCount) { {{ ratedCount }} players are rated this season. }
+        Players need 10 games to be rated.
+      </p>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -40,4 +44,8 @@ import { Component, Output, EventEmitter, ChangeDetectionStrategy } from '@angul
     }
   `]
 })
-export class PlayerStatsHeaderComponent {}
+export class PlayerStatsHeaderComponent {
+  @Input() seasonLabel = 'this Apex season';
+  @Input() ratedCount: number | null = null;
+  @Input() shown = 100;
+}

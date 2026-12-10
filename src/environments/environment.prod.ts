@@ -9,6 +9,9 @@ export const environment = {
     inviteUrl: 'https://chat.vesa.gg/league'
   },
   features: {
+    // /players: top 100 rated players this Apex season (public/data/elo/leaderboard.json).
+    playersLeaderboard: true,
+    // Player profile pages (/players/:id) and links to them.
     playerStats: false,
     teamProfiles: false,
     ratingsLeaderboard: false,

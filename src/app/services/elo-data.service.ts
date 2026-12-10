@@ -20,7 +20,7 @@ export interface SeasonEloFile {
 
 /**
  * Shape of public/data/elo/leaderboard.json — a small standalone file with
- * just the current season's top 10 rated players plus season summary stats,
+ * just the current season's top 100 rated players plus season summary stats,
  * written alongside the full <season>.json by generate-seasonal-elo.ts.
  * Fetching this instead of the full season file keeps the public scrims
  * page's leaderboard load small and constant-size regardless of how many
@@ -85,7 +85,7 @@ export class EloDataService {
 
   private leaderboardFile$?: Observable<LeaderboardFile | null>;
 
-  /** Current season's pre-computed top-10 file (see LeaderboardFile). */
+  /** Current season's pre-computed top-100 file (see LeaderboardFile). */
   getLeaderboardFile(): Observable<LeaderboardFile | null> {
     if (!this.leaderboardFile$) {
       this.leaderboardFile$ = this.http.get<LeaderboardFile>('/data/elo/leaderboard.json').pipe(
@@ -104,7 +104,7 @@ export class EloDataService {
    * For the current season (the common case — no seasonKey given) this
    * reads the small pre-sliced leaderboard.json rather than the full
    * per-season file. A specific past seasonKey still loads its full file,
-   * since only the ongoing season gets a standalone top-10 file.
+   * since only the ongoing season gets a standalone top-100 file.
    */
   getLeaderboard(count = 10, seasonKey?: string): Observable<ScrimPlayer[]> {
     if (seasonKey && seasonKey !== this.currentSeasonKey) {
