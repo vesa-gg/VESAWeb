@@ -24,7 +24,10 @@ export interface VtsEvent {
   payouts: VtsPayout[];
   /** Start time as display text (e.g. "5:00 PM ET"), or null until announced. */
   startTime: string | null;
-  /** Teams signed up so far, or null to hide the count. */
+  /**
+   * Fallback team count, shown only when the live count from NEWT's signups
+   * (/api/vts/signups) isn't available. Null hides the count.
+   */
   teamsRegistered: number | null;
   /** Planned number of teams, or null if there is no cap. */
   teamCap: number | null;
@@ -164,6 +167,11 @@ export function ordinal(n: number): string {
     case 3: return `${n}rd`;
     default: return `${n}th`;
   }
+}
+
+/** e.g. "2026-12-13": the event's day in Eastern time. */
+export function easternIsoDate(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(date);
 }
 
 /** e.g. "SUN · DEC 13" in Eastern time. */

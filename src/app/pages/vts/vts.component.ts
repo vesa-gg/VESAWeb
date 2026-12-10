@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, computed, signal } from '@angular/core';
 
 import {
   ChipComponent,
@@ -11,6 +11,7 @@ import {
   VTS_DISCORD_URL,
   VTS_EVENTS,
   VTS_RESULTS,
+  easternIsoDate,
   formatUsd,
   formatVtsDate,
   ordinal,
@@ -60,7 +61,7 @@ interface PriorityTier {
       </section>
 
       <section class="wrap strip-block">
-        <app-stat-strip [stats]="stats" />
+        <app-stat-strip [stats]="stats()" />
       </section>
 
       <section class="wrap block">
@@ -470,7 +471,7 @@ interface PriorityTier {
     }
   `]
 })
-export class VtsComponent {
+export class VtsComponent implements OnInit {
   readonly event: VtsEvent = VTS_EVENTS[0];
   readonly status: VtsEventStatus = vtsEventStatus(this.event);
   readonly eventDate = formatVtsDate(this.event.date);
@@ -483,19 +484,41 @@ export class VtsComponent {
   readonly formatVtsDate = formatVtsDate;
   readonly ordinal = ordinal;
 
-  readonly stats: StatItem[] = [
-    { label: 'Event date', value: this.eventDate },
-    { label: 'Prize pool', value: this.event.payouts.length ? formatUsd(prizePoolUsd(this.event)) : 'TBA' },
-    { label: 'Start time', value: this.event.startTime ?? 'TBA' },
-    this.event.teamsRegistered !== null
-      ? {
-          label: 'Teams signed up',
-          value: this.event.teamCap
-            ? `${this.event.teamsRegistered} / ${this.event.teamCap}`
-            : this.event.teamsRegistered,
-        }
-      : { label: 'Entry', value: 'VTS pass' },
-  ];
+  /** Live count from NEWT's signups; null until loaded or if unavailable. */
+  private readonly liveTeams = signal<number | null>(null);
+
+  readonly stats = computed<StatItem[]>(() => {
+    const teams = this.liveTeams() ?? this.event.teamsRegistered;
+    return [
+      { label: 'Event date', value: this.eventDate },
+      { label: 'Prize pool', value: this.event.payouts.length ? formatUsd(prizePoolUsd(this.event)) : 'TBA' },
+      { label: 'Start time', value: this.event.startTime ?? 'TBA' },
+      teams !== null
+        ? { label: 'Teams signed up', value: this.event.teamCap ? `${teams} / ${this.event.teamCap}` : teams }
+        : { label: 'Entry', value: 'VTS pass' },
+    ];
+  });
+
+  ngOnInit(): void {
+    if (this.status !== 'complete') {
+      void this.loadLiveTeams();
+    }
+  }
+
+  private async loadLiveTeams(): Promise<void> {
+    try {
+      const response = await fetch(`/api/vts/signups?date=${easternIsoDate(this.event.date)}`);
+      if (!response.ok) {
+        return;
+      }
+      const body = (await response.json()) as { teams: number | null };
+      if (typeof body.teams === 'number') {
+        this.liveTeams.set(body.teams);
+      }
+    } catch {
+      // Keep the fallback count from the config.
+    }
+  }
 
   readonly seriesStats: StatItem[] = [
     { label: 'Total paid out', value: formatUsd(this.totals.cashUsd) },

@@ -8,6 +8,7 @@ import { handleDiscordUserRoute } from './discord-users';
 import { handleLeagueSignup, LEAGUE_SIGNUP_PATH } from './league-signup';
 import { handleMeRoute } from './me';
 import { proxyHuggingFace } from './proxies';
+import { handleVtsSignupsRoute } from './vts';
 
 export default {
   async fetch(request, env, ctx): Promise<Response> {
@@ -30,6 +31,11 @@ export default {
     const me = handleMeRoute(request, url, env, ctx);
     if (me) {
       return me;
+    }
+
+    const vtsSignups = handleVtsSignupsRoute(request, url, env, ctx);
+    if (vtsSignups) {
+      return vtsSignups;
     }
 
     // Everything else is a static asset or an Angular route (SPA fallback).

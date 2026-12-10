@@ -1,6 +1,7 @@
 import {
   VTS_EVENTS,
   VTS_RESULTS,
+  easternIsoDate,
   formatUsd,
   formatVtsDate,
   ordinal,
@@ -28,6 +29,11 @@ describe('VTS config', () => {
 
   it('formats the date in Eastern time', () => {
     expect(formatVtsDate(event.date)).toBe('SUN · DEC 13');
+  });
+
+  it('gives the event day as an Eastern ISO date', () => {
+    expect(easternIsoDate(event.date)).toBe('2026-12-13');
+    expect(easternIsoDate(new Date('2026-12-14T03:00:00Z'))).toBe('2026-12-13');
   });
 
   it('sums the prize pool from payouts', () => {
