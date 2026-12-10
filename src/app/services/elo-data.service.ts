@@ -6,6 +6,7 @@ import { ScrimPlayer } from '../components/scrims-leaderboard/scrims-leaderboard
 import { ScrimStats } from '../components/scrims/scrims-hero.component';
 import { PlayerSeasonResult } from './elo/elo-engine';
 import { ELO_SEASONS } from './elo/seasons';
+import { BADGE_RULES, PLAYER_BADGES, type PlayerBadgeKey } from './elo/player-badges';
 
 /** Shape of public/data/elo/<season>.json written by npm run generate-elo. */
 export interface SeasonEloFile {
@@ -187,14 +188,18 @@ export class EloDataService {
     };
   }
 
-  /** Badges derived from real season stats (styling exists in the grid). */
+  /**
+   * Badges derived from real season stats, in legend order. Rules and copy
+   * live in elo/player-badges.ts; app-player-badge draws the emblems.
+   */
   private badgesFor(p: PlayerSeasonResult): string[] {
-    const badges: string[] = [];
     const games = p.gamesPlayed || 1;
-    if (p.totalKills / games >= 2) badges.push('High Killer');
-    if (p.gamesPlayed >= 50) badges.push('Veteran');
-    if (p.seedElo <= 1520 && p.elo >= 1700) badges.push('Rising Star');
-    if (p.wins / games >= 0.15) badges.push('Champion');
-    return badges;
+    const earned: Record<PlayerBadgeKey, boolean> = {
+      'high-killer': p.totalKills / games >= BADGE_RULES.highKillerKillsPerGame,
+      champion: p.wins / games >= BADGE_RULES.championWinRate,
+      veteran: p.gamesPlayed >= BADGE_RULES.veteranGames,
+      'rising-star': p.seedElo <= BADGE_RULES.risingStarMaxSeed && p.elo >= BADGE_RULES.risingStarMinElo,
+    };
+    return PLAYER_BADGES.filter(b => earned[b.key]).map(b => b.name);
   }
 }
