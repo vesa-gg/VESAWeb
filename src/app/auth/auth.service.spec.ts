@@ -5,6 +5,7 @@ import { NhostService } from '../services/nhost.service';
 import {
     AuthService,
     discordAvatarUrl,
+    fetchMe,
     discordIdFromAvatarUrl,
     initials,
     readCallbackParams,
@@ -34,6 +35,9 @@ class FakeNhostAuth {
     });
     isAuthenticatedAsync = vi.fn(async () => this.user !== null);
     getUser = () => this.user;
+    /** No token by default: /api/me is skipped and the avatar-URL fallback runs. */
+    accessToken: string | null = null;
+    getAccessToken = () => this.accessToken;
     onAuthStateChanged(fn: () => void) {
         this.listeners.push(fn);
         return () => undefined;
@@ -135,6 +139,59 @@ describe('AuthService', () => {
         expect(lookup).toHaveBeenCalledWith('123456789012345678');
     });
 
+    describe('with the Worker\'s /api/me', () => {
+        const ME = {
+            discordId: '999999999999999999',
+            playerId: 'player-from-me',
+            displayName: 'Supreme (players)',
+            permissions: ['scrim_admin'],
+        };
+        afterEach(() => vi.unstubAllGlobals());
+
+        it('takes Discord ID, player and permissions from /api/me', async () => {
+            const fetchSpy = vi.fn(async () => Response.json(ME));
+            vi.stubGlobal('fetch', fetchSpy);
+            fake.user = { displayName: 'Supreme', avatarUrl: AVATAR };
+            fake.accessToken = 'access-token';
+            const auth = create();
+            await auth.ready;
+            await vi.waitFor(() => expect(auth.can('scrim_admin')).toBe(true));
+            expect(auth.session()).toMatchObject({
+                discordId: ME.discordId,
+                playerId: ME.playerId,
+                displayName: ME.displayName,
+            });
+            expect(auth.isAnyAdmin()).toBe(true);
+            expect(fetchSpy).toHaveBeenCalledWith('/api/me', { headers: { Authorization: 'Bearer access-token' } });
+            expect(lookup).not.toHaveBeenCalled();
+        });
+
+        it('falls back to the avatar-URL lookup with no permissions when /api/me fails', async () => {
+            vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'Could not load your account' }, { status: 502 })));
+            vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+            fake.user = { displayName: 'Supreme', avatarUrl: AVATAR };
+            fake.accessToken = 'access-token';
+            const auth = create();
+            await auth.ready;
+            await vi.waitFor(() => expect(auth.session()?.playerId).toBe('player-uuid'));
+            expect(auth.session()?.permissions).toEqual([]);
+        });
+
+        it('ignores an /api/me answer that arrives after sign-out', async () => {
+            let answer!: (r: Response) => void;
+            vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
+            fake.user = { displayName: 'Supreme', avatarUrl: AVATAR };
+            fake.accessToken = 'access-token';
+            const auth = create();
+            await auth.ready;
+            await vi.waitFor(() => expect(answer).toBeDefined());
+            await auth.signOut();
+            answer(Response.json(ME));
+            await new Promise((r) => setTimeout(r, 0));
+            expect(auth.session()).toBeNull();
+        });
+    });
+
     it('leaves playerId empty without a Discord avatar to read the ID from', async () => {
         fake.user = { displayName: 'NoAvatar', avatarUrl: 'https://s.gravatar.com/avatar/x?d=blank' };
         const auth = create();
@@ -165,6 +222,16 @@ describe('auth helpers', () => {
         expect(sessionFromUser({ displayName: '', avatarUrl: null }).displayName).toBe('Discord user');
         expect(sessionFromUser({ displayName: 'r3mainz#0', avatarUrl: null }).displayName).toBe('r3mainz');
         expect(sessionFromUser({ displayName: 'Old#1234', avatarUrl: null }).displayName).toBe('Old#1234');
+    });
+
+    it('fetchMe returns null when the Worker is not running (SPA HTML) or errors', async () => {
+        const html = vi.fn(async () => new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } }));
+        expect(await fetchMe('t', html as unknown as typeof fetch)).toBeNull();
+        const down = vi.fn(async () => {
+            throw new TypeError('network');
+        });
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        expect(await fetchMe('t', down as unknown as typeof fetch)).toBeNull();
     });
 
     it('only keeps Discord CDN avatars', () => {

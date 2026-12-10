@@ -77,8 +77,14 @@ flag in `environment.prod.ts`.
    - `GOOGLE_SERVICE_ACCOUNT_KEY` — see "League signup → Google Sheet" below.
      Without it, `/api/league-signup` returns a 503 and the signup form shows
      an error instead of silently losing data.
+   - `NHOST_ADMIN_SECRET` (Hasura admin secret, used by `/api/me` to read
+     `auth.user_providers`, `players` and `role_permissions`). Without it
+     `/api/me` returns 503 and signed-in users get no permissions. The bot
+     behind `DISCORD_BOT_TOKEN` must be in both servers named by
+     `SCRIM_GUILD_ID` / `LEAGUE_GUILD_ID` (vars in `wrangler.jsonc`), or
+     `/api/me` returns 502.
 
-   Never commit either value.
+   Never commit any of these values.
 5. After the first deploys, confirm **dev.vesa.gg** (on `vesaweb-dev`) and
    **vesa.gg** + **www.vesa.gg** (on `vesaweb`) appear under each Worker's
    Domains & Routes with active certificates.
