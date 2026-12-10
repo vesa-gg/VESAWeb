@@ -23,6 +23,10 @@ import { AdminLobbySeedingComponent } from './admin-lobby-seeding.component';
     imports: [CommonModule, ChipComponent, AdminLobbySeedingComponent],
     template: `
     @if (isScrimAdmin()) {
+      <app-admin-lobby-seeding />
+    }
+
+    @if (isScrimAdmin()) {
       <div class="panel-block">
         <div class="panel-head">
           <h3>Create scrim</h3>
@@ -132,10 +136,6 @@ import { AdminLobbySeedingComponent } from './admin-lobby-seeding.component';
           </div>
         </div>
       </div>
-    }
-
-    @if (isScrimAdmin()) {
-      <app-admin-lobby-seeding />
     }
 
     @if (isModerator()) {
