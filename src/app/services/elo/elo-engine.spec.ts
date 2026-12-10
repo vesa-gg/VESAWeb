@@ -144,7 +144,7 @@ describe('runSeason', () => {
         expect(result.sessionsProcessed).toBe(2);
         expect(result.gamesProcessed).toBe(3);
         expect(result.players.length).toBe(9);
-        expect(result.players.every(p => p.provisional)).toBe(true); // 3 games < 10
+        expect(result.players.every(p => p.provisional)).toBe(true); // 3 games < 12
         expect(result.players.every(p => p.gamesPlayed === 3)).toBe(true);
         // sorted by elo descending
         const elos = result.players.map(p => p.elo);
@@ -152,16 +152,18 @@ describe('runSeason', () => {
     });
 
     it('seeds returning players from carryover and re-places them fast', () => {
-        // A 1900 player one season away seeds at 1500 + 0.6*400 = 1740 with
+        // A 1900 player one season away seeds at 1500 + 0.8*400 = 1820 with
         // reduced effective games (higher K than a settled veteran).
         const oneAway = decayedSeed(1900, 100, 1, cfg);
         expect(oneAway.elo).toBeCloseTo(1500 + 400 * cfg.ratingCarryover, 6);
         expect(oneAway.effectiveGames).toBeCloseTo(50, 6);
         expect(kFactor(oneAway.effectiveGames, cfg)).toBeGreaterThan(kFactor(100, cfg));
 
-        // Eight seasons away (a 2024 veteran in 2026): rating ~fresh, K ~provisional.
+        // Eight seasons away (a 2024 veteran in 2026): most of the gap is gone
+        // (0.8^8 ≈ 17% kept) and K is back to ~provisional.
         const longAway = decayedSeed(1900, 100, 8, cfg);
-        expect(Math.abs(longAway.elo - 1500)).toBeLessThan(10);
+        expect(longAway.elo - 1500).toBeLessThan(0.2 * 400);
+        expect(longAway.elo).toBeGreaterThan(1500);
         expect(kFactor(longAway.effectiveGames, cfg)).toBeGreaterThan(0.9 * cfg.kProvisional);
 
         // Seeds flow into runSeason: the seeded player starts from their prior.

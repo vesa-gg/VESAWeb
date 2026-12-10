@@ -47,8 +47,8 @@ export interface EloConfig {
    * Logistic divisor: the rating gap at which one player is expected to beat
    * another 76% of the time. Purely a display-scale choice — doubling it
    * (with K doubled to match) doubles every rating gap without changing
-   * rankings, convergence speed, or calibration. 800 puts a two-month
-   * season's rated spread at roughly 1100–1900.
+   * rankings, convergence speed, or calibration. 600 (was 800 until
+   * 2026-12) keeps a season's top rating under ~1900 (sd ~128).
    */
   expectationScale: number;
   /** K for a player's first game of the season. */
@@ -59,14 +59,17 @@ export interface EloConfig {
   kDecayGames: number;
   /** Games with fewer players than this are skipped as degenerate lobbies. */
   minPlayersPerGame: number;
-  /** Players with fewer season games than this are flagged provisional. */
+  /**
+   * Players with fewer season games than this are flagged provisional and
+   * left off leaderboards.
+   */
   provisionalGames: number;
   /**
    * Fraction of a player's deviation from initialElo carried into the next
    * season, per season of absence: seed = initial + carryover^gap * (elo -
-   * initial). One season later a 1900 player seeds at 1740; after a year
-   * (4 seasons) at ~1552; a 2024 veteran returning in 2026 seeds near 1500 —
-   * old scrim form says little, so they mostly re-place.
+   * initial). One season later a 1900 player seeds at 1820; after a year
+   * (4 seasons) at ~1664; away two years (8 seasons) at ~1567, with K back
+   * near provisional so they re-place quickly.
    */
   ratingCarryover: number;
   /**
@@ -80,13 +83,13 @@ export interface EloConfig {
 
 export const DEFAULT_ELO_CONFIG: EloConfig = {
   initialElo: 1500,
-  expectationScale: 800,
+  expectationScale: 600, // was 800; compresses the board, no accuracy cost (eval 2026-12)
   kProvisional: 128,
   kStable: 48,
   kDecayGames: 15,
   minPlayersPerGame: 24,
-  provisionalGames: 10,
-  ratingCarryover: 0.6,
+  provisionalGames: 12, // two full 6-game sets
+  ratingCarryover: 0.8, // was 0.6; Brier skill 9.52% -> 9.92% on S22-S31
   gamesCarryover: 0.5,
 };
 
