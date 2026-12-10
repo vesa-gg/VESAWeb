@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, of, forkJoin } from 'rxjs';
 import { map, catchError, switchMap } from 'rxjs/operators';
+import { AuthService } from '../../auth/auth.service';
+import { FormsModule } from '@angular/forms';
 import {
   NhostService,
   Player,
@@ -64,6 +66,12 @@ interface PlayerSeasonRecord {
   totalPoints: number | null;
 }
 
+// Temporary until there's a Twitch column in Nhost.
+const MOCK_TWITCH: Record<string, string> = {
+  '1fba1255-3ba1-4ad3-89a3-a662fc968fce': 'unknownkrc',
+};
+const MOCK_ALS: Record<string, string> = {};
+
 @Component({
     selector: 'app-player-profile',
     imports: [
@@ -72,6 +80,7 @@ interface PlayerSeasonRecord {
         SectionHeaderComponent,
         ChipComponent,
         StatStripComponent,
+        FormsModule,
     ],
     template: `
     @if (loading) {
@@ -111,6 +120,7 @@ interface PlayerSeasonRecord {
                 >ELO {{ player.elo ?? 'Unranked' }}</app-chip
                 >
               </div>
+              <div class="links">
               @if (player.overstat_id) {
                 <a
                   [href]="'https://overstat.gg/player/' + player.overstat_id"
@@ -118,9 +128,58 @@ interface PlayerSeasonRecord {
                   rel="noopener"
                   class="overstat-link"
                   >
-                  Overstat ↗
+                  <span class="link-label">Overstat</span> overstat.gg/player/{{player.overstat_id }}
                 </a>
               }
+              @if (twitchUsername) {
+                <a
+                  [href]="'https://twitch.tv/' + twitchUsername"
+                  target="_blank"
+                  rel="noopener"
+                  class="overstat-link"
+                  >
+                  <span class="link-label">Twitch</span> twitch.tv/{{ twitchUsername }}
+                </a>
+              }
+               @if (alsUrl) {
+                  <a [href]="alsUrl" target="_blank" rel="noopener" class="overstat-link">
+                    <span class="link-label">Apex Legends Status</span> {{ alsLabel }}
+                  </a>
+                }
+              </div>
+                @if (isOwnProfile && !editingLinks) {
+                    <button class="btn ghost small edit-links-btn" (click)="startEditingLinks()">Edit
+                  links</button>
+                  }
+
+                  @if (isOwnProfile && editingLinks) {
+                    <div class="links-form">
+                       <label>
+                          Overstat ID
+                          @if (player.overstat_id) {
+                            <input [value]="player.overstat_id" disabled />
+                            <span class="field-hint">Already set, can't be changed</span>
+                          } @else {
+                            <input [(ngModel)]="overstatInput" placeholder="Enter Overstat ID or link" />
+                          }
+                        </label>
+                      <label>
+                        Twitch Username
+                        <input [(ngModel)]="twitchInput" placeholder="Enter Twitch Username" />
+                      </label>
+                       <label>
+                          Apex Legends Status link
+                          <input [(ngModel)]="alsInput"
+                        placeholder="https://apexlegendsstatus.com/profile/..." />
+                        </label>
+                      <div class="links-form-actions">
+                        <button class="btn primary small" (click)="saveLinks()">Save</button>
+                        <button class="btn ghost small" (click)="editingLinks =
+                            false">Cancel</button>
+                      </div>
+                    </div>
+                  }
+                
               <div>
                 <p class="summary-heading">League Summary</p>
                 <div class="league-summary">
@@ -390,6 +449,10 @@ interface PlayerSeasonRecord {
   
 export class PlayerProfileComponent implements OnInit {
   player: Player | null = null;
+  editingLinks = false;
+  overstatInput = '';
+  twitchInput = '';
+  alsInput = '';
   agg: AggregateStats | null = null;
   recentScrims: ScrimPlayerStats[] = [];
   characterUsage: { name: string; count: number }[] = [];
@@ -407,6 +470,7 @@ export class PlayerProfileComponent implements OnInit {
     private route: ActivatedRoute,
     private nhost: NhostService,
     private leagueService: LeagueService,
+    private auth: AuthService,
   ) {}
 
   ngOnInit() {
@@ -480,6 +544,64 @@ export class PlayerProfileComponent implements OnInit {
         this.leagueLoading = false;
       },
     });
+  }
+
+  get twitchUsername(): string | null {
+    if (!this.player) return null;
+    return MOCK_TWITCH[this.player.id] ?? null;
+  }
+
+  get alsLabel(): string {
+      if (!this.alsUrl) return '';
+      const parts = this.alsUrl.split('/').filter((p) => p);
+      return parts.slice(-2).join(' / ');
+    }
+
+  get alsUrl(): string | null {
+      if (!this.player) return null;
+      return MOCK_ALS[this.player.id] ?? null;
+  }
+
+  get isOwnProfile(): boolean {
+      const myPlayerId = this.auth.session()?.playerId;
+      return !!this.player && myPlayerId === this.player.id;
+  }
+
+  startEditingLinks() {
+    this.overstatInput = '';
+    this.twitchInput = this.twitchUsername ?? "";
+    this.alsInput = this.alsUrl ?? "";
+    this.editingLinks = true;
+    
+  }
+
+  saveLinks() {
+    if (!this.player) return;
+    
+    const overstatText = this.overstatInput.trim();
+    const fromLink = overstatText.match(/overstat\.gg\/player\/(\d+)/);
+    const overstatId = fromLink ? fromLink[1] : /^\d+$/.test(overstatText) ?
+          overstatText : null;
+
+      if (!this.player.overstat_id && overstatId) {
+        this.player.overstat_id = overstatId;
+      }
+
+    const twitch = this.twitchInput.trim() || null;
+    if (twitch) {
+      MOCK_TWITCH[this.player.id] = twitch;
+    } else {
+      delete MOCK_TWITCH[this.player.id];
+    }
+
+    const als = this.alsInput.trim();
+      if (als.startsWith('https://apexlegendsstatus.com/')) {
+        MOCK_ALS[this.player.id] = als;
+      } else if (!als) {
+        delete MOCK_ALS[this.player.id];
+      }
+
+    this.editingLinks = false;
   }
 
   seasonLabel(season: string): string {
