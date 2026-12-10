@@ -37,6 +37,8 @@ export interface PlayerStats {
   hits?: number;
   revives: number;
   respawns: number;
+  /** Legend played (Overstat id, e.g. "madmaggie"), if recorded. */
+  legend?: string;
 }
 
 export interface TeamGameResult {
@@ -47,6 +49,10 @@ export interface TeamGameResult {
   placementPoints: number;
   totalPoints: number;
   mapName: string;
+  /** Legend banned after this game (same on every team's row), if recorded. */
+  legendBan?: string | null;
+  /** Players who picked the banned legend this game. */
+  legendBanPicks?: number;
   players: PlayerStats[];
   isExpanded?: boolean;
 }

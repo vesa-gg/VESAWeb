@@ -11,7 +11,11 @@
     "test": "ng test",
     "generate-summaries": "node --loader ts-node/esm scripts/generate-league-summaries.ts",
     "generate-elo": "node --loader ts-node/esm scripts/generate-seasonal-elo.ts",
-    "generate-home-stats": "node --loader ts-node/esm scripts/generate-home-stats.ts"
+    "generate-home-stats": "node --loader ts-node/esm scripts/generate-home-stats.ts",
+    "worker:check": "tsc -p worker/tsconfig.json",
+    "worker:dev": "wrangler dev",
+    "worker:bundle": "wrangler deploy --dry-run --env=\"\" --outdir dist-worker",
+    "eval-elo": "node --loader ts-node/esm scripts/eval-elo.ts"
   },
   "private": true,
   "dependencies": {
@@ -24,6 +28,7 @@
     "@angular/platform-browser-dynamic": "^22.3.2",
     "@angular/router": "^22.3.2",
     "@nhost/nhost-js": "^3.3.0",
+    "@vesa-gg/core": "github:vesa-gg/core#v0.5.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.1"
@@ -32,6 +37,7 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.2",
+    "@cloudflare/workers-types": "^5.20261201.1",
     "@types/node": "^25.9.4",
     "jsdom": "^31.0.1",
     "ts-node": "^10.9.2",

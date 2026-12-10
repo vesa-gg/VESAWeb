@@ -6,6 +6,7 @@ import { ScrimPlayer } from '../components/scrims-leaderboard/scrims-leaderboard
 import { ScrimStats } from '../components/scrims/scrims-hero.component';
 import { PlayerSeasonResult } from './elo/elo-engine';
 import { ELO_SEASONS } from './elo/seasons';
+import { BADGE_RULES, PLAYER_BADGES, type PlayerBadgeKey } from './elo/player-badges';
 
 /** Shape of public/data/elo/<season>.json written by npm run generate-elo. */
 export interface SeasonEloFile {
@@ -20,7 +21,7 @@ export interface SeasonEloFile {
 
 /**
  * Shape of public/data/elo/leaderboard.json — a small standalone file with
- * just the current season's top 10 rated players plus season summary stats,
+ * just the current season's top 100 rated players plus season summary stats,
  * written alongside the full <season>.json by generate-seasonal-elo.ts.
  * Fetching this instead of the full season file keeps the public scrims
  * page's leaderboard load small and constant-size regardless of how many
@@ -85,7 +86,7 @@ export class EloDataService {
 
   private leaderboardFile$?: Observable<LeaderboardFile | null>;
 
-  /** Current season's pre-computed top-10 file (see LeaderboardFile). */
+  /** Current season's pre-computed top-100 file (see LeaderboardFile). */
   getLeaderboardFile(): Observable<LeaderboardFile | null> {
     if (!this.leaderboardFile$) {
       this.leaderboardFile$ = this.http.get<LeaderboardFile>('/data/elo/leaderboard.json').pipe(
@@ -104,7 +105,7 @@ export class EloDataService {
    * For the current season (the common case — no seasonKey given) this
    * reads the small pre-sliced leaderboard.json rather than the full
    * per-season file. A specific past seasonKey still loads its full file,
-   * since only the ongoing season gets a standalone top-10 file.
+   * since only the ongoing season gets a standalone top-100 file.
    */
   getLeaderboard(count = 10, seasonKey?: string): Observable<ScrimPlayer[]> {
     if (seasonKey && seasonKey !== this.currentSeasonKey) {
@@ -187,14 +188,18 @@ export class EloDataService {
     };
   }
 
-  /** Badges derived from real season stats (styling exists in the grid). */
+  /**
+   * Badges derived from real season stats, in legend order. Rules and copy
+   * live in elo/player-badges.ts; app-player-badge draws the emblems.
+   */
   private badgesFor(p: PlayerSeasonResult): string[] {
-    const badges: string[] = [];
     const games = p.gamesPlayed || 1;
-    if (p.totalKills / games >= 2) badges.push('High Killer');
-    if (p.gamesPlayed >= 50) badges.push('Veteran');
-    if (p.seedElo <= 1520 && p.elo >= 1700) badges.push('Rising Star');
-    if (p.wins / games >= 0.15) badges.push('Champion');
-    return badges;
+    const earned: Record<PlayerBadgeKey, boolean> = {
+      'high-killer': p.totalKills / games >= BADGE_RULES.highKillerKillsPerGame,
+      champion: p.wins / games >= BADGE_RULES.championWinRate,
+      veteran: p.gamesPlayed >= BADGE_RULES.veteranGames,
+      'rising-star': p.seedElo <= BADGE_RULES.risingStarMaxSeed && p.elo >= BADGE_RULES.risingStarMinElo,
+    };
+    return PLAYER_BADGES.filter(b => earned[b.key]).map(b => b.name);
   }
 }

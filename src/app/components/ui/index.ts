@@ -9,3 +9,5 @@ export { IconComponent, type IconName } from './icon.component';
 export { ChipComponent } from './chip.component';
 export { SectionHeaderComponent } from './section-header.component';
 export { StatStripComponent, type StatItem } from './stat-strip.component';
+export { PlayerBadgeComponent } from './player-badge.component';
+export { TierMarkComponent } from './tier-mark.component';

@@ -13,6 +13,7 @@ export interface PlayerStats {
   hits?: number;
   revives: number;
   respawns: number;
+  legend?: string;
 }
 
 export interface TeamGameResult {

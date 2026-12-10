@@ -22,18 +22,22 @@ export interface NhostUserLike {
  * the token out of the address bar and history, then exchanges it for a
  * session. Nhost keeps the session in localStorage and refreshes it.
  *
- * `playerId` (for "My profile") is looked up in `players` by the Discord ID
- * in the user's Discord avatar URL, so users without a Discord avatar don't
- * get one yet; the server-side auth.users -> players link fixes that (#78 step 4).
+ * Once signed in, the Worker's `GET /api/me` (worker/src/me.ts) fills in
+ * the Discord ID, player and permissions, checked server-side from the
+ * user's Discord roles. Permissions here only decide what UI to show; every
+ * write is checked again by the Worker.
  *
- * Not yet (#78 steps 2-3): permissions come from the Worker's `GET /me`.
- * Until then every signed-in user has no permissions.
+ * If `/api/me` can't be reached (e.g. under `ng serve`, which doesn't run the
+ * Worker), the session keeps no permissions and falls back to the Discord ID
+ * in the avatar URL for "My profile".
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly router = inject(Router);
   private readonly nhost = inject(NhostService);
   private readonly sessionState = signal<Session | null>(null);
+  /** Bumped on every sync so a slow /api/me answer can't overwrite a newer one. */
+  private syncGeneration = 0;
 
   readonly session = this.sessionState.asReadonly();
   readonly signedIn = computed(() => this.sessionState() !== null);
@@ -85,6 +89,7 @@ export class AuthService {
   }
 
   async signOut(): Promise<void> {
+    this.syncGeneration++;
     this.sessionState.set(null);
     try {
       await this.nhost.auth.signOut();
@@ -98,11 +103,32 @@ export class AuthService {
   }
 
   private syncFromNhost(): void {
+    const generation = ++this.syncGeneration;
     const user = this.nhost.auth.getUser();
     const session = user ? sessionFromUser(user) : null;
     this.sessionState.set(session);
-    if (session?.discordId) {
-      void this.linkPlayer(session.discordId);
+    if (session) {
+      void this.loadMe(generation, session);
+    }
+  }
+
+  /** Ask the Worker who we are and what we may do; fall back to the avatar-URL guess. */
+  private async loadMe(generation: number, base: Session): Promise<void> {
+    const token = this.nhost.auth.getAccessToken();
+    const me = token ? await fetchMe(token) : null;
+    if (generation !== this.syncGeneration) {
+      return; // signed out or refreshed meanwhile
+    }
+    if (me) {
+      this.sessionState.set({
+        ...base,
+        discordId: me.discordId,
+        playerId: me.playerId,
+        displayName: me.displayName || base.displayName,
+        permissions: me.permissions,
+      });
+    } else if (base.discordId) {
+      void this.linkPlayer(base.discordId);
     }
   }
 
@@ -121,7 +147,35 @@ export class AuthService {
   }
 }
 
-/** The site's session for a signed-in Nhost user (no permissions or player link yet). */
+/** What the Worker's `GET /api/me` returns (worker/src/me.ts). */
+export interface MeResponse {
+  discordId: string | null;
+  playerId: string | null;
+  displayName: string;
+  permissions: Permission[];
+}
+
+/** Calls `GET /api/me`; null on any failure (logged), so callers fall back. */
+export async function fetchMe(accessToken: string, fetchFn: typeof fetch = fetch): Promise<MeResponse | null> {
+  try {
+    const response = await fetchFn('/api/me', { headers: { Authorization: `Bearer ${accessToken}` } });
+    // Without the Worker (ng serve) this is the SPA's index.html: not JSON.
+    const isJson = response.headers.get('Content-Type')?.includes('application/json') ?? false;
+    if (!response.ok || !isJson) {
+      if (isJson) {
+        console.warn('/api/me failed', response.status, await response.text());
+      }
+      return null;
+    }
+    const me = (await response.json()) as MeResponse;
+    return Array.isArray(me?.permissions) ? me : null;
+  } catch (err) {
+    console.warn('/api/me failed', err);
+    return null;
+  }
+}
+
+/** The site's session for a signed-in Nhost user, before `/api/me` answers. */
 export function sessionFromUser(user: NhostUserLike): Session {
   const avatarUrl = discordAvatarUrl(user.avatarUrl);
   return {

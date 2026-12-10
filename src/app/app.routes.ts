@@ -24,6 +24,13 @@ const playerStatsGuard: CanActivateFn = () => {
   return inject(Router).createUrlTree(['/']);
 };
 
+const playersLeaderboardGuard: CanActivateFn = () => {
+  if (environment.features.playersLeaderboard) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
 const teamProfilesGuard: CanActivateFn = () => {
     if (environment.features.teamProfiles) {
       return true;
@@ -65,7 +72,7 @@ export const routes: Routes = [
   { path: 'home', component: HomeComponent },
   { path: 'players/:id', component: PlayerProfileComponent, canActivate: [playerStatsGuard] },
   { path: 'teams/:id', component: TeamProfileComponent, canActivate: [teamProfilesGuard] },
-  { path: 'players', component: PlayerStatsComponent, canActivate: [playerStatsGuard] },
+  { path: 'players', component: PlayerStatsComponent, canActivate: [playersLeaderboardGuard] },
   { path: 'games', component: GamesComponent },
   { path: 'scrims', component: ScrimsComponent },
   { path: 'league', component: LeagueOverviewComponent },

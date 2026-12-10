@@ -91,6 +91,8 @@ export class LeagueMatchDataService {
                 placementPoints,
                 totalPoints,
                 mapName: game.mapName || '',
+                legendBan: game.legendBan ?? null,
+                legendBanPicks: game.legendBanPicks,
                 players: team.player_stats.map(p => ({
                   playerName: p.playerName || p.name || p.player_name || '',
                   kills: p.kills || 0,
@@ -99,7 +101,8 @@ export class LeagueMatchDataService {
                   headshots: p.headshots || 0,
                   assists: p.assists || 0,
                   revives: p.revivesGiven || p.revives_given || p.revives || 0,
-                  respawns: 0
+                  respawns: 0,
+                  legend: p.legend
                 }))
               } as TeamGameResult;
             });

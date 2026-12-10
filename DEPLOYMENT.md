@@ -2,7 +2,7 @@
 
 VESAWeb is deployed as a **Cloudflare Worker** that serves the Angular
 static build and proxies external API calls (see `wrangler.jsonc` and
-`worker/index.js`), in two environments: **https://dev.vesa.gg** (dev) and
+`worker/src/`), in two environments: **https://dev.vesa.gg** (dev) and
 **https://vesa.gg** (prod).
 
 ## Architecture
@@ -21,7 +21,7 @@ static build and proxies external API calls (see `wrangler.jsonc` and
 
 > **Transitional:** the HuggingFace proxy routes exist only until the Nhost
 > migration (#39) makes Nhost the primary data source. When that lands, delete
-> the HF entries from `worker/index.js` and `proxy.conf.json`.
+> the HF entries from `worker/src/proxies.ts` and `proxy.conf.json`.
 
 ## Environments and branch flow
 
@@ -77,15 +77,21 @@ flag in `environment.prod.ts`.
    - `GOOGLE_SERVICE_ACCOUNT_KEY` — see "League signup → Google Sheet" below.
      Without it, `/api/league-signup` returns a 503 and the signup form shows
      an error instead of silently losing data.
+   - `NHOST_ADMIN_SECRET` (Hasura admin secret, used by `/api/me` to read
+     `auth.user_providers`, `players` and `role_permissions`). Without it
+     `/api/me` returns 503 and signed-in users get no permissions. The bot
+     behind `DISCORD_BOT_TOKEN` must be in both servers named by
+     `SCRIM_GUILD_ID` / `LEAGUE_GUILD_ID` (vars in `wrangler.jsonc`), or
+     `/api/me` returns 502.
 
-   Never commit either value.
+   Never commit any of these values.
 5. After the first deploys, confirm **dev.vesa.gg** (on `vesaweb-dev`) and
    **vesa.gg** + **www.vesa.gg** (on `vesaweb`) appear under each Worker's
    Domains & Routes with active certificates.
 
 ## League signup → Google Sheet
 
-`/api/league-signup` (`worker/index.js`) appends a row to the "Discord
+`/api/league-signup` (`worker/src/league-signup.ts`) appends a row to the "Discord
 Submittals" tab of the league signup sheet, in the exact column order the
 Discord bot's `/league-signup` command uses — see
 `src/app/services/league-signup.service.ts` for the row-building code. This
@@ -121,6 +127,15 @@ Cloudflare **Rate Limiting Rule** (Security → WAF) on `POST /api/league-signup
 — e.g. 5 requests/minute per IP — to blunt spam without any code changes,
 since the endpoint has no other abuse protection.
 
+## Worker code
+
+The Worker is TypeScript in `worker/src/` (Wrangler bundles it; no build
+step of its own). It uses `@vesa-gg/core/web`, the part of the shared core
+library that runs on Cloudflare: for example, `/api/league-signup` writes
+with core's `GoogleSheetsClient`. PR checks run `npm run worker:check`
+(type-check) and `npm run worker:bundle` (the same bundle Workers Builds
+deploys, as a dry run).
+
 ## Local deploys / debugging
 
 Angular 22 and Wrangler 4 both need **Node 22** (`.node-version` pins the
@@ -133,16 +148,24 @@ npx wrangler deploy --env dev    # manual deploy to dev.vesa.gg (normally not ne
 npx wrangler deploy              # manual deploy to PROD vesa.gg (avoid; promote via release branch)
 ```
 
-`/api/league-signup` only exists inside the Worker — unlike the HF/Discord
-routes, `proxy.conf.json` has no external upstream to forward it to for plain
-`ng serve` local dev. To test the signup form locally, run `wrangler dev`
-(needs Node 22 and `GOOGLE_SERVICE_ACCOUNT_KEY` set via `wrangler secret put`
-or a local `.dev.vars` file) instead of `ng serve`.
+The `/api/*` routes (`/api/me`, `/api/discord-users/:id`,
+`/api/league-signup`) only exist inside the Worker. For local dev with
+sign-in, run both:
+
+```sh
+npm run build                    # once: wrangler dev needs dist/ to exist
+npm run worker:dev               # Worker on http://localhost:8787
+npm start                        # Angular on http://localhost:4200
+```
+
+and use **http://localhost:4200**: it's the local origin Nhost allows as a
+sign-in redirect, and `proxy.conf.json` forwards `/api` to the Worker on 8787.
+Put the Worker's secrets (`NHOST_ADMIN_SECRET`, `DISCORD_BOT_TOKEN`,
+`GOOGLE_SERVICE_ACCOUNT_KEY`) in a local `.dev.vars` file (gitignored). Without
+`npm run worker:dev`, `/api` calls fail and the site runs with no permissions
+and no Discord avatars.
 
 ## Related follow-ups
 
 - Nhost dashboard: add `https://vesa.gg` to the allowed redirect URLs before
   enabling Discord OAuth (#11).
-- `/api/discord-users/:id` only runs in the Worker, so under `ng serve` Discord
-  avatar lookups fail quietly (the signup form shows none). Use `wrangler dev`
-  with a `DISCORD_BOT_TOKEN` in `.dev.vars` to exercise it locally.

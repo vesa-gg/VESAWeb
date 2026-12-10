@@ -21,29 +21,22 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
+import { loadScrimSessions, sessionsInSeason } from './scrim-data.js';
 import {
   DEFAULT_ELO_CONFIG,
   GameObservation,
   SeasonSeed,
-  SessionInput,
   decayedSeed,
   runSeason,
 } from '../src/app/services/elo/elo-engine.js';
-import { ELO_SEASONS, EloSeason } from '../src/app/services/elo/seasons.js';
+import { ELO_SEASONS } from '../src/app/services/elo/seasons.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-const HF_TREE_URL = 'https://huggingface.co/api/datasets/VESA-apex/apex-scrims/tree/main?limit=1000';
-const HF_RESOLVE_BASE = 'https://huggingface.co/datasets/VESA-apex/apex-scrims/resolve/main';
-const CACHE_DIR = path.join(__dirname, '.scrim-cache');
 const OUTPUT_DIR = path.join(__dirname, '..', 'public', 'data', 'elo');
-const DOWNLOAD_CONCURRENCY = 8;
-
-interface HFTreeEntry {
-  type: string;
-  path: string;
-}
+/** Players in leaderboard.json: the /players page's top 100 (scrims shows 10). */
+const LEADERBOARD_SIZE = 100;
 
 /** A player's rating history across seasons. */
 interface CareerEntry {
@@ -55,107 +48,6 @@ interface CareerEntry {
   lastPlayed: string;
   careerGames: number;
   seasonsPlayed: string[];
-}
-
-// ── HuggingFace file index ────────────────────────────────────────────────────
-
-/**
- * Full scrim file list, deduplicated by session id.
- *
- * The dataset has two kinds of duplicates (same session id under two names):
- *  - the Dec 2025 scrim_ → scrims_ uploader rename, and
- *  - older same-scheme timezone double-uploads on adjacent dates.
- * A session counted twice would distort ratings, so unlike the website (which
- * only drops the rename duplicates) we keep exactly one file per session id —
- * the lexicographically last, i.e. the scrims_ copy / the later-dated upload.
- */
-async function fetchScrimFileList(): Promise<string[]> {
-  const res = await fetch(HF_TREE_URL);
-  if (!res.ok) throw new Error(`HF tree API responded ${res.status}`);
-  const entries = (await res.json()) as HFTreeEntry[];
-  if (entries.length >= 1000) {
-    console.warn('WARNING: HF tree hit the 1000-entry page limit; add cursor pagination.');
-  }
-
-  const bySessionId = new Map<string, string>();
-  for (const e of entries) {
-    if (e.type !== 'file' || !/^scrims?_/.test(e.path) || !e.path.endsWith('.json')) continue;
-    const id = e.path.match(/_id_(\d+)/)?.[1] ?? e.path;
-    const existing = bySessionId.get(id);
-    if (!existing || e.path > existing) bySessionId.set(id, e.path);
-  }
-  return Array.from(bySessionId.values()).sort();
-}
-
-function fileDate(filename: string): string {
-  const m = filename.match(/(\d{4})_(\d{2})_(\d{2})/);
-  return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
-}
-
-function fileSessionId(filename: string): string {
-  return filename.match(/_id_(\d+)/)?.[1] ?? filename;
-}
-
-async function downloadWithCache(filename: string): Promise<any> {
-  const cachePath = path.join(CACHE_DIR, filename);
-  if (fs.existsSync(cachePath)) {
-    return JSON.parse(fs.readFileSync(cachePath, 'utf-8'));
-  }
-  const res = await fetch(`${HF_RESOLVE_BASE}/${encodeURIComponent(filename)}`);
-  if (!res.ok) throw new Error(`Failed to download ${filename}: ${res.status}`);
-  const text = await res.text();
-  JSON.parse(text); // validate before caching
-  fs.mkdirSync(CACHE_DIR, { recursive: true });
-  fs.writeFileSync(cachePath, text, 'utf-8');
-  return JSON.parse(text);
-}
-
-async function downloadAll(filenames: string[]): Promise<Map<string, any>> {
-  const results = new Map<string, any>();
-  let index = 0;
-  let done = 0;
-  async function worker(): Promise<void> {
-    while (index < filenames.length) {
-      const f = filenames[index++];
-      try {
-        results.set(f, await downloadWithCache(f));
-      } catch (e) {
-        console.warn(`  Skipping ${f}: ${e}`);
-      }
-      done++;
-      if (done % 100 === 0) console.log(`  fetched ${done}/${filenames.length}...`);
-    }
-  }
-  await Promise.all(Array.from({ length: DOWNLOAD_CONCURRENCY }, worker));
-  return results;
-}
-
-// ── Transform HF scrim JSON → engine input ────────────────────────────────────
-
-function toSessionInput(filename: string, json: any): SessionInput | null {
-  // Both shapes exist: { stats: { games: [] } } and { games: [] }
-  const games: any[] = json?.stats?.games ?? json?.games;
-  if (!Array.isArray(games)) {
-    console.warn(`  Skipping ${filename}: unexpected shape (keys: ${Object.keys(json ?? {}).join(', ')})`);
-    return null;
-  }
-  return {
-    sessionId: fileSessionId(filename),
-    date: fileDate(filename),
-    games: games.map(game => ({
-      players: (game.teams ?? []).flatMap((team: any) =>
-        (team.player_stats ?? []).map((p: any) => ({
-          playerId: String(p.playerId),
-          name: p.name ?? '',
-          placement: p.teamPlacement ?? team.overall_stats?.teamPlacement ?? 0,
-          kills: p.kills ?? 0,
-          assists: p.assists ?? 0,
-          damage: p.damageDealt ?? 0,
-          revives: p.revivesGiven ?? 0,
-        }))
-      ),
-    })),
-  };
 }
 
 // ── Diagnostics ───────────────────────────────────────────────────────────────
@@ -230,9 +122,7 @@ function printCalibration(observations: GameObservation[], matureGames: number):
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 async function main(): Promise<void> {
-  console.log('Fetching scrim file index from HuggingFace...');
-  const allFiles = await fetchScrimFileList();
-  console.log(`${allFiles.length} unique scrim sessions in dataset.`);
+  const allSessions = await loadScrimSessions();
 
   const config = DEFAULT_ELO_CONFIG;
   const career = new Map<string, CareerEntry>();
@@ -244,22 +134,11 @@ async function main(): Promise<void> {
 
   for (let i = 0; i < ELO_SEASONS.length; i++) {
     const season = ELO_SEASONS[i];
-    const inWindow = allFiles.filter(f => {
-      const d = fileDate(f);
-      return d >= season.start && (season.end === null || d <= season.end);
-    });
+    const sessions = sessionsInSeason(allSessions, season);
 
-    console.log(`\n=== ${season.label} (${season.start} → ${season.end ?? 'ongoing'}) — ${inWindow.length} sessions ===`);
-    if (!inWindow.length) continue;
+    console.log(`\n=== ${season.label} (${season.start} → ${season.end ?? 'ongoing'}) — ${sessions.length} sessions ===`);
+    if (!sessions.length) continue;
     lastSeasonWithData = i;
-
-    const jsons = await downloadAll(inWindow);
-    const sessions: SessionInput[] = [];
-    for (const filename of inWindow) {
-      if (!jsons.has(filename)) continue;
-      const session = toSessionInput(filename, jsons.get(filename));
-      if (session) sessions.push(session);
-    }
 
     // Seed this season from each player's career, decayed by seasons away
     const seeds = new Map<string, SeasonSeed>();
@@ -322,7 +201,7 @@ async function main(): Promise<void> {
     fs.writeFileSync(outputPath, JSON.stringify(output, null, 2), 'utf-8');
     console.log(`Written: ${outputPath}`);
 
-    // Small standalone top-10 file for the public site's leaderboard/hero
+    // Small standalone top-100 file for the public site's leaderboards
     // sections, so they don't need to download the full per-season file
     // (which carries every rated + provisional player, growing all season).
     if (verbose) {
@@ -333,7 +212,7 @@ async function main(): Promise<void> {
         ratedPlayerCount: rated.length,
         averageElo: Math.round(mean(elos)),
         highestElo: Math.round(elos[0] ?? 0),
-        players: rated.slice(0, 10),
+        players: rated.slice(0, LEADERBOARD_SIZE),
       };
       const leaderboardPath = path.join(OUTPUT_DIR, 'leaderboard.json');
       fs.writeFileSync(leaderboardPath, JSON.stringify(leaderboard, null, 2), 'utf-8');

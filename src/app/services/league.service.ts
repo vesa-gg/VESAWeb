@@ -70,6 +70,9 @@ export interface LeagueMatchDay {
     games: Array<{
       game: number;
       mapName?: string;
+      /** Legend banned after this game, if recorded. */
+      legendBan?: string | null;
+      legendBanPicks?: number;
       teams: Array<{
         name?: string;
         player_stats: Array<{
@@ -87,6 +90,7 @@ export interface LeagueMatchDay {
           revivesGiven?: number;
           revives_given?: number;
           revives?: number;
+          legend?: string;
         }>;
         overall_stats?: {
           teamPlacement: number;
@@ -229,12 +233,18 @@ export class LeagueService {
           mapName: game.map_name ? getApexMapDisplayName(game.map_name) : (() => {
             // If the game is missing an explicit map_name, try to infer from the filename
             // by checking for any known internal map keys contained in the filename.
+            // Longest key first, so "..._mu1_night" wins over its base map.
             const lowerFile = filename.toLowerCase();
-            for (const key of Object.keys(APEX_MAP_NAMES)) {
+            const keys = Object.keys(APEX_MAP_NAMES).sort((a, b) => b.length - a.length);
+            for (const key of keys) {
               if (lowerFile.includes(key.toLowerCase())) return APEX_MAP_NAMES[key];
             }
             return undefined;
           })(),
+          legendBan: game.analytics?.legendBan ?? null,
+          legendBanPicks: game.analytics?.legendBan
+            ? game.analytics?.legendCount?.find((c: { l: string; c: number }) => c.l === game.analytics.legendBan)?.c
+            : undefined,
           teams: (game.teams || []).map((team: any) => {
             const teamName = this.matchLoaderService.normalizeTeamName(
               team.name || team.overall_stats?.name || ''
@@ -252,7 +262,8 @@ export class LeagueService {
                 knockdowns: player.knockdowns || 0,
                 headshots: player.headshots || 0,
                 revivesGiven: player.revivesGiven || player.revives_given || 0,
-                revives: player.revives
+                revives: player.revives,
+                legend: player.characterName || undefined
               })),
               overall_stats: team.overall_stats ? {
                 teamPlacement: team.overall_stats.teamPlacement,

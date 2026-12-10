@@ -1,4 +1,4 @@
-// Cloudflare Worker config: serves the Angular build + API proxy (see worker/index.js).
+// Cloudflare Worker config: serves the Angular build + API proxy (see worker/src/index.ts).
 //
 // Two environments, both deployed by Cloudflare Workers Builds (see DEPLOYMENT.md):
 //   - top-level (prod):  worker "vesaweb",     vesa.gg + www.vesa.gg,  deploys from `release`
@@ -11,7 +11,7 @@
   // makes release deploys land on the dev worker and drag the vesa.gg
   // custom domains with them.
   "name": "vesaweb",
-  "main": "worker/index.js",
+  "main": "worker/src/index.ts",
   "compatibility_date": "2026-07-01",
   "assets": {
     "directory": "./dist/angular-app/browser",
@@ -31,11 +31,17 @@
   "observability": {
     "enabled": true
   },
-  // Non-secret config for the /api/league-signup route (worker/index.js).
+  // Non-secret config for the /api/league-signup route (worker/src/league-signup.ts).
   // GOOGLE_SERVICE_ACCOUNT_KEY is a per-environment Worker secret, not set here.
   "vars": {
     "LEAGUE_SIGNUP_SHEET_ID": "1fZfivipoR0X4Zp6q1v6UBVYozehChyx976ucAeBQRcc",
-    "LEAGUE_SIGNUP_SHEET_TAB": "Discord Submittals"
+    "LEAGUE_SIGNUP_SHEET_TAB": "Discord Submittals",
+    // /api/me (worker/src/me.ts). NHOST_ADMIN_SECRET and DISCORD_BOT_TOKEN are
+    // per-environment Worker secrets, not set here.
+    "NHOST_SUBDOMAIN": "bsgzgiiagytbnyqsvebl",
+    "NHOST_REGION": "us-east-1",
+    "SCRIM_GUILD_ID": "1043350338574495764",
+    "LEAGUE_GUILD_ID": "1292412338749837383"
   },
   // Wrangler requires preview values for every var. They're left empty on
   // purpose: with no sheet ID, /api/league-signup answers 503 "not configured"
@@ -44,7 +50,13 @@
   "previews": {
     "vars": {
       "LEAGUE_SIGNUP_SHEET_ID": "",
-      "LEAGUE_SIGNUP_SHEET_TAB": ""
+      "LEAGUE_SIGNUP_SHEET_TAB": "",
+        // /api/me (worker/src/me.ts). NHOST_ADMIN_SECRET and DISCORD_BOT_TOKEN are
+      // per-environment Worker secrets, not set here.
+      "NHOST_SUBDOMAIN": "bsgzgiiagytbnyqsvebl",
+      "NHOST_REGION": "us-east-1",
+      "SCRIM_GUILD_ID": "1043350338574495764",
+      "LEAGUE_GUILD_ID": "1292412338749837383"
     }
   },
   // Deployed as worker "vesaweb-dev". Inherits main/assets/compatibility_date;
@@ -53,7 +65,15 @@
     "dev": {
       "routes": [
         { "pattern": "dev.vesa.gg", "custom_domain": true }
-      ],"name": "vesaweb-dev"
+      ],"name": "vesaweb-dev",
+      // vars aren't inherited by environments. dev.vesa.gg uses production
+      // Nhost and the production Discord servers, like the dev Angular build.
+      "vars": {
+        "NHOST_SUBDOMAIN": "bsgzgiiagytbnyqsvebl",
+        "NHOST_REGION": "us-east-1",
+        "SCRIM_GUILD_ID": "1043350338574495764",
+        "LEAGUE_GUILD_ID": "1292412338749837383"
+      }
     }
   }
 }
