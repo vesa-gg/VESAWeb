@@ -1,5 +1,6 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { legendDisplayName } from '../../models/legend-bans';
 import { trigger, state, style, transition, animate } from '@angular/animations';
 
 export interface PlayerStats {
@@ -13,6 +14,7 @@ export interface PlayerStats {
   hits?: number;
   revives: number;
   respawns: number;
+  legend?: string;
 }
 
 export interface OverallPlayerStats {
@@ -51,7 +53,10 @@ export interface OverallPlayerStats {
     
       @for (player of players; track player) {
         <div class="player-row">
-          <div class="player-cell player-name-col">{{ player.playerName }}</div>
+          <div class="player-cell player-name-col">
+            {{ player.playerName }}
+            @if (legendOf(player); as legend) { <span class="legend">{{ legend }}</span> }
+          </div>
           <div class="player-cell">{{ getKills(player) }}</div>
           <div class="player-cell">{{ getDamage(player) | number:'1.0-0' }}</div>
           <div class="player-cell">{{ getDowns(player) }}</div>
@@ -82,6 +87,11 @@ export interface OverallPlayerStats {
 export class PlayerDetailsComponent {
   @Input() players: (PlayerStats | OverallPlayerStats)[] = [];
   @Input() isOverallStats: boolean = false;
+
+  /** The legend this player played (single-game rows only). */
+  legendOf(player: PlayerStats | OverallPlayerStats): string | null {
+    return 'legend' in player && player.legend ? legendDisplayName(player.legend) : null;
+  }
 
   getKills(player: PlayerStats | OverallPlayerStats): number {
     return this.isOverallStats ? (player as OverallPlayerStats).totalKills : (player as PlayerStats).kills;
