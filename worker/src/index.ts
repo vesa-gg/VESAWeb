@@ -1,0 +1,32 @@
+/**
+ * VESAWeb Worker: serves the Angular build (ASSETS binding with
+ * single-page-application fallback, see wrangler.jsonc) and the API routes
+ * the browser can't call directly.
+ */
+import type { Env } from './env';
+import { handleDiscordUserRoute } from './discord-users';
+import { handleLeagueSignup, LEAGUE_SIGNUP_PATH } from './league-signup';
+import { proxyHuggingFace } from './proxies';
+
+export default {
+  async fetch(request, env, ctx): Promise<Response> {
+    const url = new URL(request.url);
+
+    const huggingFace = proxyHuggingFace(request, url);
+    if (huggingFace) {
+      return huggingFace;
+    }
+
+    if (url.pathname === LEAGUE_SIGNUP_PATH) {
+      return handleLeagueSignup(request, env);
+    }
+
+    const discordUser = handleDiscordUserRoute(request, url, env, ctx);
+    if (discordUser) {
+      return discordUser;
+    }
+
+    // Everything else is a static asset or an Angular route (SPA fallback).
+    return env.ASSETS.fetch(request);
+  },
+} satisfies ExportedHandler<Env>;

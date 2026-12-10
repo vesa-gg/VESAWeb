@@ -34,6 +34,14 @@ jobs:
       - name: Build (production)
         run: npx ng build --configuration production
 
+      # The Worker (worker/src) must type-check and bundle for Cloudflare without
+      # Node compatibility; this is the same bundle Workers Builds deploys.
+      - name: Worker type-check
+        run: npm run worker:check
+
+      - name: Worker bundle (dry run)
+        run: npm run worker:bundle
+
       # Vitest with jsdom (angular.json "test" target); no browser needed.
       - name: Test
         run: npx ng test --watch=false
