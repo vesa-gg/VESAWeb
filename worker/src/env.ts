@@ -18,4 +18,16 @@ export interface Env {
   LEAGUE_SIGNUP_SHEET_ID?: string;
   /** Var: tab in that spreadsheet; defaults to "Discord Submittals". */
   LEAGUE_SIGNUP_SHEET_TAB?: string;
+  /**
+   * Var: the "COPY THESE FOR NEW SEASON" Drive folder (/api/admin/league/seasons).
+   * Unset means season setup is off on this environment. It must be in a
+   * Shared Drive the service account is a Content manager of.
+   */
+  LEAGUE_SEASON_TEMPLATE_FOLDER_ID?: string;
+  /** Var: where new season copies go; defaults to the template folder's parent. */
+  LEAGUE_SEASON_DESTINATION_FOLDER_ID?: string;
+  /** Var: comma-separated Discord role IDs whose holders can create a season (Head of League Operations). */
+  LEAGUE_SEASON_CREATOR_ROLE_IDS?: string;
+  /** Var: comma-separated Discord user IDs who can create a season regardless of roles. */
+  LEAGUE_SEASON_CREATOR_DISCORD_IDS?: string;
 }

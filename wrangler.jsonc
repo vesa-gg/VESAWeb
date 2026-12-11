@@ -41,7 +41,11 @@
     "NHOST_SUBDOMAIN": "bsgzgiiagytbnyqsvebl",
     "NHOST_REGION": "us-east-1",
     "SCRIM_GUILD_ID": "1043350338574495764",
-    "LEAGUE_GUILD_ID": "1292412338749837383"
+    "LEAGUE_GUILD_ID": "1292412338749837383",
+    // Who can create a league season (worker/src/league-seasons.ts):
+    // Head of League Operations, plus Jake, Heuman and toasty.
+    "LEAGUE_SEASON_CREATOR_ROLE_IDS": "1053705718257168495",
+    "LEAGUE_SEASON_CREATOR_DISCORD_IDS": "244307424838811648,315310843317321732,171280984753307649"
   },
   // Wrangler requires preview values for every var. They're left empty on
   // purpose: with no sheet ID, /api/league-signup answers 503 "not configured"
@@ -56,7 +60,11 @@
       "NHOST_SUBDOMAIN": "bsgzgiiagytbnyqsvebl",
       "NHOST_REGION": "us-east-1",
       "SCRIM_GUILD_ID": "1043350338574495764",
-      "LEAGUE_GUILD_ID": "1292412338749837383"
+      "LEAGUE_GUILD_ID": "1292412338749837383",
+      // Who can create a league season (worker/src/league-seasons.ts):
+      // Head of League Operations, plus Jake, Heuman and toasty.
+      "LEAGUE_SEASON_CREATOR_ROLE_IDS": "1053705718257168495",
+      "LEAGUE_SEASON_CREATOR_DISCORD_IDS": "244307424838811648,315310843317321732,171280984753307649"
     }
   },
   // Deployed as worker "vesaweb-dev". Inherits main/assets/compatibility_date;
@@ -72,7 +80,11 @@
         "NHOST_SUBDOMAIN": "bsgzgiiagytbnyqsvebl",
         "NHOST_REGION": "us-east-1",
         "SCRIM_GUILD_ID": "1043350338574495764",
-        "LEAGUE_GUILD_ID": "1292412338749837383"
+        "LEAGUE_GUILD_ID": "1292412338749837383",
+        // Who can create a league season (worker/src/league-seasons.ts):
+        // Head of League Operations, plus Jake, Heuman and toasty.
+        "LEAGUE_SEASON_CREATOR_ROLE_IDS": "1053705718257168495",
+        "LEAGUE_SEASON_CREATOR_DISCORD_IDS": "244307424838811648,315310843317321732,171280984753307649"
       }
     }
   }

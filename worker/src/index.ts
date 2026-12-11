@@ -5,6 +5,7 @@
  */
 import type { Env } from './env';
 import { handleDiscordUserRoute } from './discord-users';
+import { handleLeagueSeasonsRoute } from './league-seasons';
 import { handleLeagueSignup, LEAGUE_SIGNUP_PATH } from './league-signup';
 import { handleMeRoute } from './me';
 import { proxyHuggingFace } from './proxies';
@@ -31,6 +32,11 @@ export default {
     const me = handleMeRoute(request, url, env, ctx);
     if (me) {
       return me;
+    }
+
+    const leagueSeasons = handleLeagueSeasonsRoute(request, url, env, ctx);
+    if (leagueSeasons) {
+      return leagueSeasons;
     }
 
     const vtsSignups = handleVtsSignupsRoute(request, url, env, ctx);

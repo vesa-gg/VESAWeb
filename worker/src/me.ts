@@ -33,7 +33,7 @@ export interface MeResponse {
 }
 
 /** Thrown for failures that should become a specific HTTP status. */
-class HttpError extends Error {
+export class HttpError extends Error {
   constructor(
     readonly status: number,
     message: string,
@@ -42,7 +42,7 @@ class HttpError extends Error {
   }
 }
 
-interface NhostUser {
+export interface NhostUser {
   id: string;
   displayName?: string | null;
 }
@@ -62,22 +62,46 @@ export function handleMeRoute(
   return handleMe(request, url, env, ctx);
 }
 
-async function handleMe(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
+/** The verified caller: steps 1-3 below. */
+export interface Caller {
+  user: NhostUser;
+  /** Null when the account has no linked Discord login. */
+  discordId: string | null;
+  /** Role IDs from both servers; empty without a Discord login. */
+  roleIds: string[];
+}
+
+/**
+ * Verifies the request's Nhost access token and resolves the caller's
+ * Discord ID and roles. Throws HttpError: 401 without a valid token, 503
+ * when the Worker is missing config, 502/503 when Nhost or Discord fail.
+ * Pass `roleIds` to core as the Actor; core makes the permission check.
+ */
+export async function resolveCaller(
+  request: Request,
+  url: URL,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Caller> {
   const token = bearerToken(request);
   if (!token) {
-    return jsonResponse({ error: 'Sign in first' }, 401);
+    throw new HttpError(401, 'Sign in first');
   }
   const missing = missingConfig(env);
   if (missing.length > 0) {
-    console.error('/api/me is missing config:', missing.join(', '));
-    return jsonResponse({ error: '/api/me is not configured' }, 503);
+    console.error(`${url.pathname} is missing config:`, missing.join(', '));
+    throw new HttpError(503, `${url.pathname} is not configured`);
   }
+  const user = await nhostUser(token, env);
+  const discordId = await discordIdFor(user.id, env);
+  const roleIds = discordId ? await rolesFor(discordId, url, env, ctx) : [];
+  return { user, discordId, roleIds };
+}
 
+async function handleMe(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
   try {
-    const user = await nhostUser(token, env);
-    const discordId = await discordIdFor(user.id, env);
+    const { user, discordId, roleIds } = await resolveCaller(request, url, env, ctx);
     const player = discordId ? await playerFor(discordId, env) : null;
-    const roleIds = discordId ? await rolesFor(discordId, url, env, ctx) : [];
     const permissions =
       roleIds.length > 0 ? [...(await authService(env).permissionsFor({ roleIds }))].sort() : [];
 
@@ -107,7 +131,7 @@ function bearerToken(request: Request): string | null {
   return match?.[1] ?? null;
 }
 
-function missingConfig(env: Env): string[] {
+export function missingConfig(env: Env): string[] {
   const required = [
     'NHOST_SUBDOMAIN',
     'NHOST_REGION',
@@ -149,7 +173,7 @@ async function nhostUser(token: string, env: Env): Promise<NhostUser> {
 }
 
 /** Admin-secret GraphQL with variables, never string-built queries. */
-async function hasura<T>(query: string, variables: Record<string, unknown>, env: Env): Promise<T> {
+export async function hasura<T>(query: string, variables: Record<string, unknown>, env: Env): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${nhostUrl('graphql', env)}`, {
@@ -257,7 +281,7 @@ async function memberRoles(guildId: string, discordId: string, env: Env): Promis
   );
 }
 
-function authService(env: Env): AuthService {
+export function authService(env: Env): AuthService {
   return new AuthService(new NhostDb(env.NHOST_ADMIN_SECRET!, env.NHOST_REGION!, env.NHOST_SUBDOMAIN!));
 }
 
