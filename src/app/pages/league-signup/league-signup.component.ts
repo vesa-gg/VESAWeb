@@ -1,10 +1,10 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { NhostService, Player } from '../../services/nhost.service';
-import { DiscordService } from '../../services/discord.service';
 import { LeagueScheduleComponent } from '../../components/league/league-schedule.component';
+import { ApplicationQuestionsComponent } from '../../components/league/application-questions.component';
 import { CURRENT_SEASON, SEASON_SCHEDULE } from '../../config/season';
 import {
   RANKS,
@@ -15,12 +15,21 @@ import {
   LeagueSignupService,
   validateOverstatLink,
 } from '../../services/league-signup.service';
+import {
+  ApplicationQuestion,
+  LeagueApplicationAnswers,
+  LeagueApplicationService,
+  answersToSubmit,
+  isSectionComplete,
+} from '../../services/league-application.service';
+import { LeagueMember, LeagueMembersService } from '../../services/league-members.service';
+import { AuthService } from '../../auth/auth.service';
 import { environment } from '../../../environments/environment';
 
 interface RosterPlayer {
-  discordUsername: string;
   rank: string;
   vesaDivision: string;
+  previousTeamName: string;
   overstatLink: string;
   platform: string;
 }
@@ -41,27 +50,34 @@ interface SignupForm {
 const DISCORD_JOINED_KEY = 'vesa-league-discord-joined';
 
 function emptyRosterPlayer(): RosterPlayer {
-  return { discordUsername: '', rank: '', vesaDivision: '', overstatLink: '', platform: '' };
+  return { rank: '', vesaDivision: '', previousTeamName: '', overstatLink: '', platform: '' };
 }
 
+/**
+ * League signup with the league application. Three steps on one page: team
+ * and roster, About Your Team, and League Rules. The application questions
+ * come from the season's form in Nhost (core's LeagueApplicationService, via
+ * the Worker). Players are picked from League Discord members, and the
+ * signed-in user must be one of them; the Worker checks both again.
+ */
 @Component({
     selector: 'app-league-signup',
-    imports: [RouterModule, FormsModule, LeagueScheduleComponent],
+    imports: [RouterModule, FormsModule, LeagueScheduleComponent, ApplicationQuestionsComponent],
     template: `
     <div class="signup-container">
       <div class="signup-header">
         <a routerLink="/league" class="back-link">← League Overview</a>
         <span class="badge">Season {{ season }}</span>
-        <h1>League Signup & Waitlist</h1>
+        <h1>League Signup & Application</h1>
         <p class="sub">
-          Register your team for VESA League play. Provide accurate rank and experience info —
-          it directly affects division placement for all 60 players in a lobby.
+          Register your team for VESA League play and tell us why you're a good fit. Provide accurate
+          rank and experience info — it directly affects division placement for all 60 players in a lobby.
           If spots are full or a season is underway, your team is added to the waitlist automatically.
         </p>
       </div>
-    
+
       <div class="signup-body">
-    
+
         <!-- Discord join gate -->
         @if (!discordJoined && !submitted) {
           <div class="discord-gate">
@@ -84,200 +100,270 @@ function emptyRosterPlayer(): RosterPlayer {
             <button class="btn-continue" (click)="acknowledgeDiscordJoined()">I've joined — Continue to signup</button>
           </div>
         }
-    
+
+        <!-- Sign-in gate: only signed-in users can apply -->
+        @if (discordJoined && !submitted && authReady && !auth.signedIn()) {
+          <div class="discord-gate">
+            <h2>Sign In to Apply</h2>
+            <p>
+              Sign in with Discord so admins know who submitted your team's application.
+              You'll come straight back to this page.
+            </p>
+            <button type="button" class="btn-submit centered" (click)="auth.signIn('/league/signup')">Sign in with Discord</button>
+          </div>
+        }
+
         <!-- Form -->
-        @if (discordJoined && !submitted) {
+        @if (discordJoined && !submitted && auth.signedIn()) {
           <div class="form-card">
+            <ol class="stepper" aria-label="Signup steps">
+              @for (label of stepLabels; track label; let i = $index) {
+                <li [class.active]="step === i + 1" [class.done]="step > i + 1"
+                  [attr.aria-current]="step === i + 1 ? 'step' : null">
+                  <span class="step-num">{{ i + 1 }}</span>{{ label }}
+                </li>
+              }
+            </ol>
+
             <form (ngSubmit)="onSubmit()" #signupForm="ngForm">
-              <!-- Team Info -->
-              <div class="form-section">
-                <h3>Team</h3>
-                <div class="field-group">
-                  <label for="teamName">Team Name <span class="required">*</span></label>
-                  <input id="teamName" type="text" [(ngModel)]="form.teamName" name="teamName"
-                    required placeholder="e.g. Night Owls" class="input" />
+              <!-- Step 1: team and roster. Hidden, not removed, so the form keeps validating it. -->
+              <div [hidden]="step !== 1">
+                <div class="form-section">
+                  <h3>Team</h3>
+                  <div class="field-group">
+                    <label for="teamName">Team Name <span class="required">*</span></label>
+                    <input id="teamName" type="text" [(ngModel)]="form.teamName" name="teamName"
+                      required maxlength="100" placeholder="e.g. Night Owls" class="input" />
                   </div>
                   <div class="field-group">
                     <label for="compExperience">Competitive Experience <span class="required">*</span></label>
                     <input id="compExperience" type="text" [(ngModel)]="form.compExperience" name="compExperience"
-                      required placeholder="e.g. ~2 days/wk for 2 yrs, EEC" class="input" />
-                      <span class="field-hint">Scrim frequency, how long you've been playing competitively, main servers (EEC, NAE, NAW, etc.)</span>
-                    </div>
+                      required maxlength="500" placeholder="e.g. ~2 days/wk for 2 yrs, EEC" class="input" />
+                    <span class="field-hint">Scrim frequency, how long you've been playing competitively, main servers (EEC, NAE, NAW, etc.)</span>
+                  </div>
+                  <div class="field-group">
+                    <label for="daysUnableToPlay">Scheduling Conflicts</label>
+                    <textarea id="daysUnableToPlay" rows="2" [(ngModel)]="form.daysUnableToPlay" name="daysUnableToPlay"
+                      maxlength="1000" class="input"
+                      placeholder="e.g. One player can't make Tuesdays until February; we'd sub for those weeks"></textarea>
+                    <span class="field-hint">If you have a scheduling conflict, what is it, and how much does it affect your team's ability to play? Leave blank for an open schedule.</span>
+                  </div>
+                </div>
+
+                @for (idx of playerIndices; track idx) {
+                  <div class="form-section">
+                    <h3>
+                      Player {{ idx + 1 }}
+                      @if (idx === 0) {
+                        <span class="captain-tag">Captain</span>
+                      }
+                    </h3>
                     <div class="field-group">
-                      <label for="daysUnableToPlay">Scheduling Conflicts</label>
-                      <input id="daysUnableToPlay" type="text" [(ngModel)]="form.daysUnableToPlay" name="daysUnableToPlay"
-                        placeholder="e.g. Tuesdays, or leave blank" class="input" />
-                        <span class="field-hint">Days your team can't play due to scheduling conflicts for one or more players. Leave blank for an open schedule.</span>
-                      </div>
-                    </div>
-                    <!-- Players -->
-                    @for (idx of playerIndices; track idx) {
-                      <div class="form-section">
-                        <h3>
-                          Player {{ idx + 1 }}
-                          @if (idx === 0) {
-                            <span class="captain-tag">Captain</span>
-                          }
-                        </h3>
-                        <div class="field-group">
-                          <label [for]="'disc-' + idx">VESA Display Name <span class="required">*</span></label>
-                          @if (playerSelections[idx]) {
-                            <div class="player-chip">
-                              @if (playerAvatarUrls[idx]) {
-                                <img [src]="playerAvatarUrls[idx]" class="chip-avatar" alt="" />
-                              }
-                              @if (!playerAvatarUrls[idx]) {
-                                <div class="chip-avatar-placeholder">{{ (playerSelections[idx]!.display_name || '?')[0] }}</div>
-                              }
-                              <span class="chip-name">{{ playerSelections[idx]!.display_name }}</span>
-                              <button type="button" class="chip-clear" (click)="clearPlayerSelection(idx)">Change</button>
-                            </div>
-                          }
-                          @if (!playerSelections[idx]) {
-                            <div class="autocomplete-wrap">
-                              <input [id]="'disc-' + idx" type="text" [ngModel]="form.players[idx].discordUsername" [name]="'disc' + idx"
-                                required placeholder="Start typing a name…" class="input" autocomplete="off"
-                                (input)="onDiscordInput(idx, $any($event.target).value)"
-                                (blur)="onDiscordBlur(idx)"
-                                (focus)="playerSearchVisible[idx] = playerSearchResults[idx].length > 0" />
-                                @if (playerSearchVisible[idx]) {
-                                  <div class="search-dropdown">
-                                    @for (p of playerSearchResults[idx]; track p) {
-                                      <div class="search-result"
-                                        (mousedown)="selectPlayer(idx, p)">
-                                        <span class="result-name">{{ p.display_name }}</span>
-                                        @if (p.overstat_id) {
-                                          <span class="result-overstat-dot" title="Has Overstat"></span>
-                                        }
-                                      </div>
-                                    }
-                                  </div>
-                                }
-                                @if (idx === 0) {
-                                  <span class="field-hint">Not in the database yet? Just type your name — admins will match it up.</span>
-                                }
-                              </div>
-                            }
-                          </div>
-                          <div class="field-grid-2">
-                            <div class="field-group">
-                              <label [for]="'rank-' + idx">Rank <span class="required">*</span></label>
-                              <select [id]="'rank-' + idx" [(ngModel)]="form.players[idx].rank" [name]="'rank' + idx" required class="input">
-                                <option value="">Select…</option>
-                                @for (r of ranks; track r) {
-                                  <option [value]="r.value">{{ r.label }}</option>
-                                }
-                              </select>
-                              <span class="field-hint">Highest rank achieved in the most recent ranked split with a decent number of games played.</span>
-                            </div>
-                            <div class="field-group">
-                              <label [for]="'div-' + idx">Previous VESA Division <span class="required">*</span></label>
-                              <select [id]="'div-' + idx" [(ngModel)]="form.players[idx].vesaDivision" [name]="'div' + idx" required class="input">
-                                <option value="">Select…</option>
-                                @for (d of vesaDivisions; track d) {
-                                  <option [value]="d.value">{{ d.label }}</option>
-                                }
-                              </select>
-                              <span class="field-hint">Select "None" if this player hasn't been on a VESA roster (subbing doesn't count).</span>
-                            </div>
-                          </div>
-                          <div class="field-grid-2">
-                            <div class="field-group">
-                              <label [for]="'overstat-' + idx">
-                                Overstat Link @if (!playerMeta[idx].overstatLocked) {
-                                <span class="required">*</span>
-                              }
-                            </label>
-                            @if (!playerMeta[idx].overstatLocked) {
-                              <div class="overstat-wrap">
-                                <input
-                                  [id]="'overstat-' + idx"
-                                  type="text"
-                                  [(ngModel)]="form.players[idx].overstatLink"
-                                  [name]="'overstat' + idx"
-                                  required
-                                  placeholder="https://overstat.gg/… or None"
-                                  class="input"
-                                  [class.input-loading]="playerMeta[idx].overstatLoading"
-                                  [readonly]="playerMeta[idx].overstatLoading"
-                                  (blur)="onOverstatBlur(idx)"
-                                  />
-                                  @if (playerMeta[idx].overstatLoading) {
-                                    <span class="overstat-spinner" aria-label="Looking up…"></span>
-                                  }
+                      <label [for]="'disc-' + idx">Discord Member <span class="required">*</span></label>
+                      @if (memberSelections[idx]; as member) {
+                        <div class="player-chip">
+                          <img [src]="member.avatarUrl" class="chip-avatar" alt="" />
+                          <span class="chip-name">{{ member.displayName }}</span>
+                          <span class="chip-username">&#64;{{ member.username }}</span>
+                          <button type="button" class="chip-clear" (click)="clearMember(idx)">Change</button>
+                        </div>
+                      } @else {
+                        <div class="autocomplete-wrap">
+                          <input [id]="'disc-' + idx" type="text" [ngModel]="memberQueries[idx]" [name]="'disc' + idx"
+                            [ngModelOptions]="{ standalone: true }"
+                            placeholder="Search the League Discord by name…" class="input" autocomplete="off"
+                            (input)="onMemberInput(idx, $any($event.target).value)"
+                            (blur)="scheduleHideSearch(idx)"
+                            (focus)="memberSearchVisible[idx] = memberSearchResults[idx].length > 0" />
+                          @if (memberSearchVisible[idx]) {
+                            <div class="search-dropdown">
+                              @for (m of memberSearchResults[idx]; track m.discordId) {
+                                <div class="search-result" (mousedown)="selectMember(idx, m)">
+                                  <img [src]="m.avatarUrl" class="result-avatar" alt="" />
+                                  <span class="result-name">{{ m.displayName }}</span>
+                                  <span class="result-username">&#64;{{ m.username }}</span>
                                 </div>
-                                @if (overstatErrors[idx]) {
-                                  <span class="field-error">{{ overstatErrors[idx] }}</span>
-                                }
-                              }
-                              @if (playerMeta[idx].overstatLocked) {
-                                <div class="linked-pill">
-                                  <span class="linked-badge">Linked</span>
-                                </div>
+                              } @empty {
+                                <div class="search-empty">No League Discord members match. Every player must join the server first.</div>
                               }
                             </div>
-                            <div class="field-group">
-                              <label [for]="'platform-' + idx">Platform <span class="required">*</span></label>
-                              <select [id]="'platform-' + idx" [(ngModel)]="form.players[idx].platform" [name]="'platform' + idx" required class="input">
-                                <option value="">Select…</option>
-                                @for (p of platforms; track p) {
-                                  <option [value]="p.value">{{ p.label }}</option>
-                                }
-                              </select>
-                            </div>
-                          </div>
+                          }
                         </div>
                       }
-                      <!-- Additional comments -->
-                      <div class="form-section">
-                        <h3>Anything Else? <span class="section-note">— optional</span></h3>
-                        <div class="field-group">
-                          <textarea [(ngModel)]="form.additionalComments" name="additionalComments" rows="3" class="input"
-                          placeholder="Anything that could help admins sort or prioritize your team"></textarea>
-                        </div>
+                      @if (idx === 0) {
+                        <span class="field-hint">Every player must be in the League Discord, and you must be one of the three players.</span>
+                      }
+                      @if (duplicateMember(idx)) {
+                        <span class="field-error">This member is already on the roster.</span>
+                      }
+                    </div>
+                    <div class="field-grid-2">
+                      <div class="field-group">
+                        <label [for]="'rank-' + idx">Rank <span class="required">*</span></label>
+                        <select [id]="'rank-' + idx" [(ngModel)]="form.players[idx].rank" [name]="'rank' + idx" required class="input">
+                          <option value="">Select…</option>
+                          @for (r of ranks; track r) {
+                            <option [value]="r.value">{{ r.label }}</option>
+                          }
+                        </select>
+                        <span class="field-hint">Highest rank achieved in the most recent ranked split with a decent number of games played.</span>
                       </div>
-                      <div class="form-footer">
-                        <p class="form-note">
-                          Inaccurate rank or experience info affects division placement for every team in
-                          your lobby. Admins will reach out via Discord once your signup is reviewed.
-                          Teams are waitlisted automatically if spots are full or the season is underway.
-                        </p>
-                        @if (submitError) {
-                          <p class="error-banner">{{ submitError }}</p>
+                      <div class="field-group">
+                        <label [for]="'div-' + idx">Previous VESA Division <span class="required">*</span></label>
+                        <select [id]="'div-' + idx" [(ngModel)]="form.players[idx].vesaDivision" [name]="'div' + idx" required class="input">
+                          <option value="">Select…</option>
+                          @for (d of vesaDivisions; track d) {
+                            <option [value]="d.value">{{ d.label }}</option>
+                          }
+                        </select>
+                        <span class="field-hint">Select "None" if this player hasn't been on a VESA roster (subbing doesn't count).</span>
+                      </div>
+                    </div>
+                    @if (form.players[idx].vesaDivision && form.players[idx].vesaDivision !== 'None') {
+                      <div class="field-group">
+                        <label [for]="'prevteam-' + idx">Previous Season Team Name</label>
+                        <input [id]="'prevteam-' + idx" type="text" [(ngModel)]="form.players[idx].previousTeamName" [name]="'prevteam' + idx"
+                          maxlength="100" placeholder="Team this player was on last VESA season" class="input" />
+                      </div>
+                    }
+                    <div class="field-grid-2">
+                      <div class="field-group">
+                        <label [for]="'overstat-' + idx">
+                          Overstat Link
+                          @if (!playerMeta[idx].overstatLocked) {
+                            <span class="required">*</span>
+                          }
+                        </label>
+                        @if (!playerMeta[idx].overstatLocked) {
+                          <div class="overstat-wrap">
+                            <input
+                              [id]="'overstat-' + idx"
+                              type="text"
+                              [(ngModel)]="form.players[idx].overstatLink"
+                              [name]="'overstat' + idx"
+                              required
+                              placeholder="https://overstat.gg/… or None"
+                              class="input"
+                              [class.input-loading]="playerMeta[idx].overstatLoading"
+                              [readonly]="playerMeta[idx].overstatLoading"
+                              (blur)="onOverstatBlur(idx)"
+                              />
+                            @if (playerMeta[idx].overstatLoading) {
+                              <span class="overstat-spinner" aria-label="Looking up…"></span>
+                            }
+                          </div>
+                          @if (overstatErrors[idx]) {
+                            <span class="field-error">{{ overstatErrors[idx] }}</span>
+                          }
+                        } @else {
+                          <div class="linked-pill">
+                            <span class="linked-badge">Linked</span>
+                          </div>
                         }
-                        <button type="submit" class="btn-submit" [disabled]="signupForm.invalid || submitting">
-                          {{ submitting ? 'Submitting…' : 'Submit Registration' }}
-                        </button>
                       </div>
-                    </form>
-                  </div>
-                }
-    
-                <!-- Success -->
-                @if (submitted) {
-                  <div class="success-card">
-                    <div class="success-icon">✓</div>
-                    <h2>Registration Received</h2>
-                    <p>
-                      We've received the signup for <strong>{{ form.teamName }}</strong>
-                      from <strong>{{ form.players[0].discordUsername }}</strong>.
-                      League admins will reach out via Discord once your team has been reviewed and placed.
-                    </p>
-                    <p>Make sure your full roster is in the League Discord for announcements.</p>
-                    <div class="success-actions">
-                      <a [href]="discordInviteUrl" target="_blank" rel="noopener noreferrer" class="btn-discord">
-                        Join League Discord
-                      </a>
-                      <a routerLink="/league" class="btn-outline">Back to League Overview</a>
+                      <div class="field-group">
+                        <label [for]="'platform-' + idx">Platform <span class="required">*</span></label>
+                        <select [id]="'platform-' + idx" [(ngModel)]="form.players[idx].platform" [name]="'platform' + idx" required class="input">
+                          <option value="">Select…</option>
+                          @for (p of platforms; track p) {
+                            <option [value]="p.value">{{ p.label }}</option>
+                          }
+                        </select>
+                      </div>
                     </div>
                   </div>
                 }
-    
+
+                <div class="form-section">
+                  <h3>Anything Else? <span class="section-note">— optional</span></h3>
+                  <div class="field-group">
+                    <textarea [(ngModel)]="form.additionalComments" name="additionalComments" rows="3" class="input"
+                      maxlength="1000" placeholder="Anything that could help admins sort or prioritize your team"></textarea>
+                  </div>
+                </div>
               </div>
-    
-              <app-league-schedule [dates]="scheduleEntries"></app-league-schedule>
-    
+
+              <!-- Step 2: why the team is a good fit -->
+              @if (step === 2) {
+                <div class="form-section">
+                  <h3>About Your Team</h3>
+                  <p class="section-intro">
+                    Help admins understand who you are and how you play. There are no wrong answers;
+                    honest ones help us place you in the right division.
+                  </p>
+                  <app-application-questions [questions]="questions" section="team" [answers]="answers" />
+                </div>
+              }
+
+              <!-- Step 3: league rules -->
+              @if (step === 3) {
+                <div class="form-section">
+                  <h3>League Rules</h3>
+                  <p class="section-intro">
+                    Answer from the <a routerLink="/league">league rules and schedule</a>.
+                  </p>
+                  <app-application-questions [questions]="questions" section="rules" [answers]="answers" />
+                </div>
+              }
+
+              <div class="form-footer">
+                @if (step === 1) {
+                  <p class="form-note">
+                    Inaccurate rank or experience info affects division placement for every team in
+                    your lobby. Admins will reach out via Discord once your application is reviewed.
+                    Teams are waitlisted automatically if spots are full or the season is underway.
+                  </p>
+                }
+                @if (formError) {
+                  <p class="error-banner">{{ formError }}</p>
+                }
+                @if (submitError) {
+                  <p class="error-banner">{{ submitError }}</p>
+                }
+                <div class="footer-buttons">
+                  @if (step > 1) {
+                    <button type="button" class="btn-outline" (click)="back()">Back</button>
+                  }
+                  @if (step < 3) {
+                    <button type="button" class="btn-submit" [disabled]="!canContinue(signupForm.invalid ?? true)" (click)="next()">Next</button>
+                  } @else {
+                    <button type="submit" class="btn-submit" [disabled]="signupForm.invalid || !canContinue(false) || submitting">
+                      {{ submitting ? 'Submitting…' : 'Submit Application' }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </form>
+          </div>
+        }
+
+        <!-- Success -->
+        @if (submitted) {
+          <div class="success-card">
+            <div class="success-icon">✓</div>
+            <h2>Application Received</h2>
+            <p>
+              We've received the application for <strong>{{ form.teamName }}</strong>.
+              League admins will reach out via Discord once your team has been reviewed and placed.
+            </p>
+            <p>
+              Any of your three players can view or edit it on
+              <a routerLink="/league/application">My Application</a> until signups close or admins review it.
+            </p>
+            <div class="success-actions">
+              <a [href]="discordInviteUrl" target="_blank" rel="noopener noreferrer" class="btn-discord">
+                Join League Discord
+              </a>
+              <a routerLink="/league" class="btn-outline">Back to League Overview</a>
             </div>
+          </div>
+        }
+
+      </div>
+
+      <app-league-schedule [dates]="scheduleEntries"></app-league-schedule>
+
+    </div>
     `,
     changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
@@ -769,13 +855,57 @@ function emptyRosterPlayer(): RosterPlayer {
       .form-card { padding: 1.5rem 1rem; }
       .btn-submit { align-self: stretch; }
     }
+
+    .footer-buttons { display: flex; justify-content: flex-end; gap: 0.75rem; }
+    .footer-buttons .btn-outline { cursor: pointer; }
+    .btn-submit.centered { align-self: center; margin-top: 0.5rem; }
+    .section-intro { color: var(--vesa-dim); font-size: 14px; line-height: 1.6; margin: 0 0 1.25rem; }
+    .section-intro a, .success-card a:not([class]) { color: var(--vesa-blue); }
+    .chip-username, .result-username { color: var(--vesa-faint); font-family: var(--font-mono); font-size: 11px; }
+    .result-avatar { width: 22px; height: 22px; border-radius: 50%; }
+    .search-result { display: flex; align-items: center; gap: 8px; }
+    .search-empty { padding: 10px 12px; font-size: 13px; color: var(--vesa-faint); }
+    .stepper {
+      display: flex;
+      gap: 1.5rem;
+      list-style: none;
+      padding: 0;
+      margin: 0 0 1.75rem;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--vesa-faint);
+    }
+    .stepper li { display: flex; align-items: center; gap: 8px; }
+    .stepper .step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 1px solid var(--vesa-line-strong);
+    }
+    .stepper li.active { color: var(--vesa-text); }
+    .stepper li.active .step-num { border-color: var(--vesa-red); background: var(--vesa-red-dim); }
+    .stepper li.done .step-num { border-color: var(--vesa-blue); color: var(--vesa-blue); }
+
+    @media (max-width: 600px) {
+      .footer-buttons > * { flex: 1; }
+      .stepper { gap: 0.75rem; flex-wrap: wrap; }
+    }
   `]
 })
 export class LeagueSignupComponent implements OnInit {
+  readonly auth = inject(AuthService);
+  private readonly nhostService = inject(NhostService);
+  private readonly leagueSignupService = inject(LeagueSignupService);
+  private readonly leagueApplicationService = inject(LeagueApplicationService);
+  private readonly leagueMembersService = inject(LeagueMembersService);
+
   submitted = false;
   submitting = false;
   submitError: string | null = null;
   discordJoined = false;
+  /** False until a stored session has been restored, so signed-in users don't see the sign-in gate flash. */
+  authReady = false;
 
   readonly ranks = RANKS;
   readonly vesaDivisions = VESA_DIVISIONS;
@@ -784,6 +914,15 @@ export class LeagueSignupComponent implements OnInit {
   readonly season = CURRENT_SEASON;
   readonly playerIndices = [0, 1, 2];
   readonly discordInviteUrl = environment.discord.inviteUrl;
+  readonly stepLabels = ['Team & Roster', 'About Your Team', 'League Rules'];
+
+  step: 1 | 2 | 3 = 1;
+  formId = '';
+  questions: ApplicationQuestion[] = [];
+  answers: LeagueApplicationAnswers = {};
+  /** False until the season's application form has loaded or turned out not to exist. */
+  formLoaded = false;
+  formError: string | null = null;
 
   form: SignupForm = {
     teamName: '',
@@ -801,22 +940,34 @@ export class LeagueSignupComponent implements OnInit {
 
   overstatErrors: (string | null)[] = [null, null, null];
 
-  playerSearchResults: Player[][] = [[], [], []];
-  playerSearchVisible: boolean[] = [false, false, false];
-  playerSelections: (Player | null)[] = [null, null, null];
-  playerAvatarUrls: (string | null)[] = [null, null, null];
+  memberQueries: string[] = ['', '', ''];
+  memberSearchResults: LeagueMember[][] = [[], [], []];
+  memberSearchVisible: boolean[] = [false, false, false];
+  memberSelections: (LeagueMember | null)[] = [null, null, null];
+  /** The players-table row for each picked member, if they have one. */
+  playerRecords: (Player | null)[] = [null, null, null];
 
   private searchTimers: (ReturnType<typeof setTimeout> | null)[] = [null, null, null];
   private hideTimers:   (ReturnType<typeof setTimeout> | null)[] = [null, null, null];
 
-  constructor(
-    private nhostService: NhostService,
-    private discordService: DiscordService,
-    private leagueSignupService: LeagueSignupService,
-  ) {}
-
   ngOnInit() {
     this.discordJoined = localStorage.getItem(DISCORD_JOINED_KEY) === 'true';
+    void this.auth.ready.then(() => (this.authReady = true));
+    this.leagueApplicationService.activeForm().subscribe({
+      next: form => {
+        this.formLoaded = true;
+        if (!form) {
+          this.formError = 'League applications are not open right now. Check the League Discord for when signups open.';
+          return;
+        }
+        this.formId = form.id;
+        this.questions = form.questions;
+      },
+      error: err => {
+        this.formError = 'The application failed to load. Refresh the page, or reach out in Discord if it keeps failing.';
+        console.error('League application failed to load', err);
+      },
+    });
   }
 
   acknowledgeDiscordJoined() {
@@ -824,49 +975,59 @@ export class LeagueSignupComponent implements OnInit {
     localStorage.setItem(DISCORD_JOINED_KEY, 'true');
   }
 
-  lookupOverstat(playerIdx: number, displayName: string) {
-    if (!displayName.trim()) return;
+  /** Whether the current step is filled in. Step 1 also relies on the form's own validation. */
+  canContinue(step1Invalid: boolean): boolean {
+    if (!this.formLoaded || !this.formId) return false;
+    if (this.step === 1) return !step1Invalid && this.rosterComplete();
+    return isSectionComplete(this.questions, this.step === 2 ? 'team' : 'rules', this.answers);
+  }
+
+  next() {
+    if (this.step === 1) {
+      for (let i = 0; i < 3; i++) {
+        this.onOverstatBlur(i);
+        if (this.overstatErrors[i]) return;
+      }
+    }
+    if (this.step < 3) {
+      this.step = (this.step + 1) as 2 | 3;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  back() {
+    if (this.step > 1) {
+      this.step = (this.step - 1) as 1 | 2;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  /** Fills in the Overstat link and ELO the players table has for a member. */
+  lookupPlayer(playerIdx: number, discordId: string) {
     this.playerMeta[playerIdx] = { overstatLocked: false, overstatLoading: true };
-    this.nhostService.getPlayerByDisplayName(displayName.trim()).subscribe({
+    this.nhostService.getPlayerByDiscordId(discordId).subscribe({
       next: player => {
+        // Ignore a lookup that finished after the member was changed.
+        if (this.memberSelections[playerIdx]?.discordId !== discordId) return;
+        this.playerRecords[playerIdx] = player;
         if (player?.overstat_id) {
           this.form.players[playerIdx].overstatLink = player.overstat_id;
           this.playerMeta[playerIdx] = { overstatLocked: true, overstatLoading: false };
         } else {
           this.playerMeta[playerIdx] = { overstatLocked: false, overstatLoading: false };
         }
-        if (player) {
-          this.form.players[playerIdx].discordUsername = player.display_name ?? displayName;
-          this.playerSelections[playerIdx] = player;
-          if (player.discord_id) this.fetchAvatar(playerIdx, player.discord_id);
-        }
       },
       error: () => {
         this.playerMeta[playerIdx] = { overstatLocked: false, overstatLoading: false };
-      }
+      },
     });
-  }
-
-  onDiscordBlur(playerIdx: number) {
-    this.scheduleHideSearch(playerIdx);
-    // Selecting a dropdown result removes this input from the DOM (swapped for
-    // the chip), which fires a native blur on the element being removed.
-    // selectPlayer() already ran the lookup for that click - running it again
-    // here races the two requests and can leave the Overstat field's
-    // loading/empty state flickering while the user tries to type into it.
-    if (this.playerSelections[playerIdx]) return;
-    const name = this.form.players[playerIdx].discordUsername;
-    this.playerMeta[playerIdx] = { overstatLocked: false, overstatLoading: false };
-    this.form.players[playerIdx].overstatLink = '';
-    this.lookupOverstat(playerIdx, name);
   }
 
   onOverstatBlur(playerIdx: number) {
     this.overstatErrors[playerIdx] = null;
     // A locked/LINKED value came from the players table as a bare overstat ID,
     // not a URL - validating it as one throws, and since the URL input is
-    // hidden while locked, that error had nowhere to render. onSubmit() was
-    // silently bailing out on every team with a linked player as a result.
+    // hidden while locked, that error had nowhere to render.
     if (this.playerMeta[playerIdx].overstatLocked) return;
     const link = this.form.players[playerIdx].overstatLink.trim();
     if (!link || link.toLowerCase() === 'none') return;
@@ -877,75 +1038,88 @@ export class LeagueSignupComponent implements OnInit {
     }
   }
 
-  fetchAvatar(playerIdx: number, discordId: string) {
-    this.discordService.getUserById(discordId).subscribe(profile => {
-      this.playerAvatarUrls[playerIdx] = profile?.avatarUrl ?? null;
-    });
-  }
-
-  clearPlayerSelection(playerIdx: number) {
-    this.playerSelections[playerIdx] = null;
-    this.playerAvatarUrls[playerIdx] = null;
-    this.form.players[playerIdx].discordUsername = '';
-    this.form.players[playerIdx].overstatLink = '';
-    this.playerMeta[playerIdx] = { overstatLocked: false, overstatLoading: false };
-    this.playerSearchResults[playerIdx] = [];
-    this.playerSearchVisible[playerIdx] = false;
-  }
-
-  onDiscordInput(playerIdx: number, value: string) {
+  onMemberInput(playerIdx: number, value: string) {
     if (this.searchTimers[playerIdx] !== null) clearTimeout(this.searchTimers[playerIdx]!);
-    this.form.players[playerIdx].discordUsername = value;
-    if (!value.trim()) {
-      this.playerSearchResults[playerIdx] = [];
-      this.playerSearchVisible[playerIdx] = false;
+    this.memberQueries[playerIdx] = value;
+    if (value.trim().length < 2) {
+      this.memberSearchResults[playerIdx] = [];
+      this.memberSearchVisible[playerIdx] = false;
       return;
     }
     this.searchTimers[playerIdx] = setTimeout(() => {
-      this.nhostService.searchPlayersByName(value.trim()).subscribe(players => {
-        this.playerSearchResults[playerIdx] = players;
-        this.playerSearchVisible[playerIdx] = true;
+      this.leagueMembersService.search(value).subscribe(members => {
+        if (this.memberQueries[playerIdx] !== value) return;
+        this.memberSearchResults[playerIdx] = members;
+        this.memberSearchVisible[playerIdx] = true;
       });
     }, 250);
   }
 
   scheduleHideSearch(playerIdx: number) {
     this.hideTimers[playerIdx] = setTimeout(() => {
-      this.playerSearchVisible[playerIdx] = false;
+      this.memberSearchVisible[playerIdx] = false;
     }, 150);
   }
 
-  selectPlayer(playerIdx: number, player: Player) {
+  selectMember(playerIdx: number, member: LeagueMember) {
     if (this.hideTimers[playerIdx] !== null) clearTimeout(this.hideTimers[playerIdx]!);
-    this.form.players[playerIdx].discordUsername = player.display_name ?? '';
-    this.playerSearchVisible[playerIdx] = false;
-    this.playerSearchResults[playerIdx] = [];
-    this.playerMeta[playerIdx] = { overstatLocked: false, overstatLoading: false };
+    this.memberSelections[playerIdx] = member;
+    this.memberSearchVisible[playerIdx] = false;
+    this.memberSearchResults[playerIdx] = [];
     this.form.players[playerIdx].overstatLink = '';
-    this.playerSelections[playerIdx] = player;
-    if (player.discord_id) this.fetchAvatar(playerIdx, player.discord_id);
-    this.lookupOverstat(playerIdx, player.display_name ?? '');
+    this.playerRecords[playerIdx] = null;
+    this.lookupPlayer(playerIdx, member.discordId);
+  }
+
+  clearMember(playerIdx: number) {
+    this.memberSelections[playerIdx] = null;
+    this.memberQueries[playerIdx] = '';
+    this.playerRecords[playerIdx] = null;
+    this.form.players[playerIdx].overstatLink = '';
+    this.playerMeta[playerIdx] = { overstatLocked: false, overstatLoading: false };
+  }
+
+  /** Whether this slot's member is also picked in an earlier slot. */
+  duplicateMember(playerIdx: number): boolean {
+    const id = this.memberSelections[playerIdx]?.discordId;
+    return !!id && this.memberSelections.slice(0, playerIdx).some(m => m?.discordId === id);
+  }
+
+  /** All three players picked from the League Discord, with no repeats. */
+  rosterComplete(): boolean {
+    return this.memberSelections.every(m => m !== null) && ![1, 2].some(i => this.duplicateMember(i));
   }
 
   onSubmit() {
     if (this.submitting) return;
+    // Enter in a step-1 field submits the form; treat it as Next.
+    if (this.step < 3) {
+      if (this.canContinue(false)) this.next();
+      return;
+    }
+    if (!this.canContinue(false)) return;
     this.submitError = null;
 
     for (let i = 0; i < 3; i++) {
       this.onOverstatBlur(i);
-      if (this.overstatErrors[i]) return;
+      if (this.overstatErrors[i]) {
+        this.step = 1;
+        return;
+      }
     }
 
     this.submitting = true;
 
     const players = this.playerIndices.map((idx): SignupPlayer => ({
-      discordUsername: this.form.players[idx].discordUsername.trim(),
-      discordId: this.playerSelections[idx]?.discord_id ?? '',
+      discordUsername: this.memberSelections[idx]!.displayName,
+      discordId: this.memberSelections[idx]!.discordId,
       rank: this.form.players[idx].rank,
       vesaDivision: this.form.players[idx].vesaDivision,
+      previousTeamName:
+        this.form.players[idx].vesaDivision === 'None' ? '' : this.form.players[idx].previousTeamName.trim(),
       overstatLink: this.form.players[idx].overstatLink.trim(),
       platform: this.form.players[idx].platform,
-      elo: this.playerSelections[idx]?.elo,
+      elo: this.playerRecords[idx]?.elo,
     })) as [SignupPlayer, SignupPlayer, SignupPlayer];
 
     const payload: SignupPayload = {
@@ -954,6 +1128,10 @@ export class LeagueSignupComponent implements OnInit {
       daysUnableToPlay: this.form.daysUnableToPlay.trim(),
       additionalComments: this.form.additionalComments.trim(),
       players,
+      application: {
+        formId: this.formId,
+        answers: answersToSubmit(this.questions, this.answers),
+      },
     };
 
     this.leagueSignupService.submit(payload).subscribe({
@@ -961,9 +1139,10 @@ export class LeagueSignupComponent implements OnInit {
         this.submitting = false;
         this.submitted = true;
       },
-      error: (err) => {
+      error: (err: Error) => {
         this.submitting = false;
-        this.submitError = 'Something went wrong submitting your signup. Please try again, or reach out in Discord if it keeps failing.';
+        // The Worker's messages are written for the user (e.g. "must be one of the team's players").
+        this.submitError = err.message || 'Something went wrong submitting your signup. Please try again, or reach out in Discord if it keeps failing.';
         console.error('League signup submission failed', err);
       }
     });

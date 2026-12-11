@@ -16,6 +16,7 @@ import { TeamProfileComponent } from './pages/team-profile/team-profile.componen
 import { VtsComponent } from './pages/vts/vts.component';
 import { AdminComponent } from './pages/admin/admin.component';
 import { AuthCallbackComponent } from './pages/auth/auth-callback.component';
+import { MyApplicationComponent } from './pages/my-application/my-application.component';
 
 const playerStatsGuard: CanActivateFn = () => {
   if (environment.features.playerStats) {
@@ -78,6 +79,7 @@ export const routes: Routes = [
   { path: 'league', component: LeagueOverviewComponent },
   { path: 'league/current-season', component: LeagueComponent },
   { path: 'league/signup', component: LeagueSignupComponent },
+  { path: 'league/application', component: MyApplicationComponent, canActivate: [discordLoginGuard] },
   { path: 'league/:id', component: DivisionComponent },
   { path: 'match/:id', component: MatchComponent },
   { path: 'vts', component: VtsComponent, canActivate: [vtsPageGuard] },

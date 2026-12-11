@@ -1,10 +1,14 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable, from } from 'rxjs';
+import { NhostService } from './nhost.service';
+import { LeagueApplicationAnswers } from './league-application.service';
 
 /**
- * Same-origin Cloudflare Worker route (worker/src/league-signup.ts) that appends the row
- * to the signup sheet using a service-account credential held server-side.
- * See DEPLOYMENT.md "League signup -> Google Sheet".
+ * Same-origin Cloudflare Worker route (worker/src/league-signup.ts). It checks
+ * the signed-in user's Nhost token, validates the application with core, and
+ * writes the signup through core's league repository: Nhost first, with a copy
+ * on the signup sheet. The Worker builds the sheet row, so its column order
+ * lives in core (LeagueSheetRepository), not here.
  */
 const LEAGUE_SIGNUP_ENDPOINT = '/api/league-signup';
 
@@ -50,6 +54,8 @@ export interface SignupPlayer {
   discordId: string;
   rank: string;
   vesaDivision: string;
+  /** Team the player was on last VESA season; empty for new players. */
+  previousTeamName: string;
   overstatLink: string;
   platform: string;
   elo?: number;
@@ -61,6 +67,10 @@ export interface SignupPayload {
   daysUnableToPlay: string;
   additionalComments: string;
   players: [SignupPlayer, SignupPlayer, SignupPlayer];
+  application: {
+    formId: string;
+    answers: LeagueApplicationAnswers;
+  };
 }
 
 /** Same validation as scrim-bot's OverstatService.validateLinkUrl. */
@@ -82,51 +92,28 @@ export function validateOverstatLink(link: string): string {
 
 @Injectable({ providedIn: 'root' })
 export class LeagueSignupService {
-  submit(payload: SignupPayload): Observable<void> {
-    const returningPlayers = payload.players.filter(p => p.vesaDivision !== 'None').length;
+  private readonly nhost = inject(NhostService);
 
-    // Column order matches the "Discord Submittals" sheet tab exactly (minus
-    // Timestamp, which the Worker stamps on receipt): Team Name, Scheduling,
-    // Comp Exp, Returning Players, then 7 columns per player (Discord,
-    // Discord ID, OS, Division, Rank, Platform, ELO), then comments.
-    const row = [
-      ...teamRow(payload, returningPlayers),
-      ...payload.players.flatMap(playerRow),
-      payload.additionalComments || '',
-    ];
+  submit(payload: SignupPayload): Observable<void> {
+    const token = this.nhost.auth.getAccessToken();
+    if (!token) {
+      throw new Error('Sign in with Discord before submitting');
+    }
 
     return from(
       fetch(LEAGUE_SIGNUP_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ row }),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
       }).then(async res => {
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) {
           throw new Error(data.error ?? `Signup submission failed (${res.status})`);
         }
       }),
     );
   }
-}
-
-function teamRow(payload: SignupPayload, returningPlayers: number): string[] {
-  return [
-    payload.teamName,
-    payload.daysUnableToPlay || 'Open schedule',
-    payload.compExperience,
-    `${returningPlayers} returning players`,
-  ];
-}
-
-function playerRow(player: SignupPlayer): (string | number)[] {
-  return [
-    player.discordUsername,
-    player.discordId || '',
-    player.overstatLink || 'No overstat',
-    player.vesaDivision,
-    player.rank,
-    player.platform,
-    player.elo ?? 'No elo on record',
-  ];
 }
