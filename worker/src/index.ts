@@ -5,6 +5,8 @@
  */
 import type { Env } from './env';
 import { handleDiscordUserRoute } from './discord-users';
+import { handleLeagueApplicationRoute } from './league-application';
+import { handleLeagueMembersRoute } from './league-members';
 import { handleLeagueSignup, LEAGUE_SIGNUP_PATH } from './league-signup';
 import { handleMeRoute } from './me';
 import { proxyHuggingFace } from './proxies';
@@ -21,6 +23,16 @@ export default {
 
     if (url.pathname === LEAGUE_SIGNUP_PATH) {
       return handleLeagueSignup(request, env);
+    }
+
+    const leagueApplication = handleLeagueApplicationRoute(request, url, env);
+    if (leagueApplication) {
+      return leagueApplication;
+    }
+
+    const leagueMembers = handleLeagueMembersRoute(request, url, env);
+    if (leagueMembers) {
+      return leagueMembers;
     }
 
     const discordUser = handleDiscordUserRoute(request, url, env, ctx);

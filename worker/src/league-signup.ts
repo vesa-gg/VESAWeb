@@ -1,69 +1,207 @@
-import { GoogleSheetsClient, type SheetCell } from '@vesa-gg/core/web';
+import {
+  Platform,
+  PlayerRank,
+  VesaDivision,
+  type DiscordUserRef,
+  type PreparedLeagueApplication,
+  type SheetsPlayer,
+} from '@vesa-gg/core/web';
 import type { Env } from './env';
+import { errorResponse, signedInDiscordUser } from './caller';
+import { leagueApplicationService, leagueService } from './core-services';
 import { jsonResponse } from './http';
+import { applicationErrorResponse } from './league-application';
+import { HttpError, hasura } from './me';
 
+// POST /api/league-signup -> { success: true, timing }
+//
+//   Authorization: Bearer <Nhost access token>
+//   { teamName, compExperience, daysUnableToPlay, additionalComments,
+//     players: [{ discordUsername, discordId, rank, vesaDivision,
+//                 previousTeamName, overstatLink, platform }] x3,
+//     application: { formId, answers } }
+//
+// Signs a team up through core's LeagueService, as the bot's /league-signup
+// does, but writing Nhost first and mirroring to the active season's signup
+// sheet (see core-services.ts). Core checks that the signed-in caller is one
+// of the three players, resolves overstat links, and validates the
+// application against the season's form. ELO is read from Nhost, not taken
+// from the browser.
 export const LEAGUE_SIGNUP_PATH = '/api/league-signup';
-// Team Name, Scheduling, Comp Exp, Returning Players, 7 cols x 3 players, Additional Comments.
-const LEAGUE_SIGNUP_COLUMNS = 26;
-const DEFAULT_TAB = 'Discord Submittals';
 
-// One client per isolate, so its access token is reused across requests.
-let cached: { key: string; client: GoogleSheetsClient } | null = null;
+const ROUTE = LEAGUE_SIGNUP_PATH;
+const MAX_TEXT = 2000;
+const MAX_NAME = 100;
+const DISCORD_ID = /^\d{17,20}$/;
 
-function sheetsClient(serviceAccountKeyJson: string): GoogleSheetsClient {
-  if (cached?.key !== serviceAccountKeyJson) {
-    cached = {
-      key: serviceAccountKeyJson,
-      client: new GoogleSheetsClient(JSON.parse(serviceAccountKeyJson)),
-    };
-  }
-  return cached.client;
+interface SignupBody {
+  teamName: string;
+  compExperience: string;
+  daysUnableToPlay: string;
+  additionalComments: string;
+  players: [SheetsPlayer, SheetsPlayer, SheetsPlayer];
+  application?: { formId: string; answers: unknown };
 }
 
-function isRow(value: unknown): value is SheetCell[] {
-  return (
-    Array.isArray(value) &&
-    value.length === LEAGUE_SIGNUP_COLUMNS &&
-    value.every((cell) => typeof cell === 'string' || typeof cell === 'number')
-  );
-}
-
-/**
- * Appends one row to the league signup sheet, in the column order the
- * Discord bot's /league-signup writes (see DEPLOYMENT.md). The
- * service-account key is a Worker secret and never reaches the browser.
- */
 export async function handleLeagueSignup(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') {
     return jsonResponse({ success: false, error: 'Method not allowed' }, 405);
   }
-  if (!env.GOOGLE_SERVICE_ACCOUNT_KEY || !env.LEAGUE_SIGNUP_SHEET_ID) {
-    return jsonResponse({ success: false, error: 'League signup is not configured on this environment' }, 503);
-  }
-
-  let payload: { row?: unknown };
+  let raw: unknown;
   try {
-    payload = await request.json();
+    raw = await request.json();
   } catch {
     return jsonResponse({ success: false, error: 'Invalid JSON body' }, 400);
   }
-  if (!isRow(payload.row)) {
-    const got = Array.isArray(payload.row) ? `${payload.row.length} values` : typeof payload.row;
-    return jsonResponse(
-      { success: false, error: `Expected ${LEAGUE_SIGNUP_COLUMNS} text or number values, got ${got}` },
-      400,
-    );
+
+  let caller: DiscordUserRef;
+  let body: SignupBody;
+  let application: PreparedLeagueApplication | undefined;
+  try {
+    body = parseBody(raw);
+    caller = await signedInDiscordUser(request, env);
+    application = await prepareApplication(body, env);
+    await fillElo(body.players, env);
+  } catch (err) {
+    return await withSuccessFalse(applicationErrorResponse(ROUTE, err));
   }
 
   try {
-    const tab = env.LEAGUE_SIGNUP_SHEET_TAB || DEFAULT_TAB;
-    await sheetsClient(env.GOOGLE_SERVICE_ACCOUNT_KEY).appendRow(env.LEAGUE_SIGNUP_SHEET_ID, `${tab}!A1`, [
-      new Date().toISOString(),
-      ...payload.row,
-    ]);
-    return jsonResponse({ success: true });
+    const result = await leagueService(env).signup(
+      body.teamName,
+      body.daysUnableToPlay || 'Open schedule',
+      body.compExperience,
+      ...body.players,
+      body.additionalComments,
+      caller,
+      application,
+    );
+    return jsonResponse({ success: true, timing: result?.timing ?? null });
   } catch (err) {
-    console.error('League signup failed', err);
-    return jsonResponse({ success: false, error: 'Failed to write signup to sheet' }, 502);
+    if (err instanceof HttpError) {
+      return errorResponse(ROUTE, err, { success: false });
+    }
+    // Core's league rules throw plain Errors with messages written for the
+    // user (as the bot shows them in Discord): not one of the players, bad
+    // overstat link, a link that doesn't match the stored one, no open season.
+    console.error(`${ROUTE} failed:`, err);
+    const message = err instanceof Error ? err.message : 'Signup failed; try again shortly';
+    return jsonResponse({ success: false, error: message }, 422);
   }
+}
+
+/**
+ * The season's application, checked against its form. A form id that isn't
+ * the season's current form means the form changed while they filled it in.
+ */
+async function prepareApplication(body: SignupBody, env: Env): Promise<PreparedLeagueApplication | undefined> {
+  const prepared = await leagueApplicationService(env).prepareSignupApplication(body.application?.answers ?? {});
+  if (!prepared) {
+    return undefined; // the season has no application form
+  }
+  if (!body.application) {
+    throw new HttpError(400, "This season's signup needs a league application");
+  }
+  if (body.application.formId !== prepared.form.id) {
+    throw new HttpError(409, 'The application questions changed while you were filling them in; reload the page');
+  }
+  return prepared;
+}
+
+/** Each player's ELO from their players row, if they have one. */
+async function fillElo(players: SheetsPlayer[], env: Env): Promise<void> {
+  const data = await hasura<{ players: { discord_id: string; elo: number | null }[] }>(
+    `query SignupElo($discordIds: [String!]!) {
+      players(where: { discord_id: { _in: $discordIds } }) {
+        discord_id
+        elo
+      }
+    }`,
+    { discordIds: players.map((p) => p.discordId) },
+    env,
+  );
+  const elo = new Map(data.players.map((p) => [p.discord_id, p.elo]));
+  for (const player of players) {
+    player.elo = elo.get(player.discordId) ?? undefined;
+  }
+}
+
+/** Every error body from this route carries success: false, as before. */
+async function withSuccessFalse(response: Response): Promise<Response> {
+  const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  return jsonResponse({ ...body, success: false }, response.status);
+}
+
+function parseBody(raw: unknown): SignupBody {
+  const value = raw as Record<string, unknown> | null;
+  if (!value || typeof value !== 'object') {
+    throw new HttpError(400, 'Expected a JSON object');
+  }
+  const players = value['players'];
+  if (!Array.isArray(players) || players.length !== 3) {
+    throw new HttpError(400, 'A team needs exactly three players');
+  }
+  const application = value['application'] as Record<string, unknown> | undefined;
+  if (application !== undefined && (typeof application !== 'object' || typeof application?.['formId'] !== 'string')) {
+    throw new HttpError(400, 'application must be { formId, answers }');
+  }
+  const parsed = players.map((p, i) => parsePlayer(p, i + 1)) as [SheetsPlayer, SheetsPlayer, SheetsPlayer];
+  return {
+    teamName: text(value, 'teamName', MAX_NAME, true),
+    compExperience: text(value, 'compExperience', MAX_TEXT, true),
+    daysUnableToPlay: text(value, 'daysUnableToPlay', MAX_TEXT, false),
+    additionalComments: text(value, 'additionalComments', MAX_TEXT, false),
+    players: parsed,
+    ...(application && { application: { formId: application['formId'] as string, answers: application['answers'] } }),
+  };
+}
+
+function parsePlayer(raw: unknown, number: number): SheetsPlayer {
+  const value = raw as Record<string, unknown> | null;
+  if (!value || typeof value !== 'object') {
+    throw new HttpError(400, `Player ${number} is missing`);
+  }
+  const discordId = text(value, 'discordId', 20, true);
+  if (!DISCORD_ID.test(discordId)) {
+    throw new HttpError(400, `Player ${number} needs to be picked from the League Discord`);
+  }
+  const overstatLink = text(value, 'overstatLink', 300, false);
+  const previousTeamName = text(value, 'previousTeamName', MAX_NAME, false);
+  return {
+    name: text(value, 'discordUsername', MAX_NAME, true),
+    discordId,
+    ...(overstatLink && { overstatLink }),
+    elo: undefined,
+    rank: enumValue(PlayerRank, value['rank'], `Player ${number}'s rank`),
+    previous_season_vesa_division: enumValue(VesaDivision, value['vesaDivision'], `Player ${number}'s division`),
+    ...(previousTeamName && { previous_season_team_name: previousTeamName }),
+    platform: enumValue(Platform, value['platform'], `Player ${number}'s platform`),
+  };
+}
+
+function text(value: Record<string, unknown>, key: string, max: number, required: boolean): string {
+  const raw = value[key];
+  if (raw === undefined || raw === null) {
+    if (required) throw new HttpError(400, `${key} is required`);
+    return '';
+  }
+  if (typeof raw !== 'string') {
+    throw new HttpError(400, `${key} must be text`);
+  }
+  const trimmed = raw.trim();
+  if (required && !trimmed) {
+    throw new HttpError(400, `${key} is required`);
+  }
+  if (trimmed.length > max) {
+    throw new HttpError(400, `${key} is too long (max ${max} characters)`);
+  }
+  return trimmed;
+}
+
+/** A numeric enum's value from its key name, e.g. "LowDiamond" -> PlayerRank.LowDiamond. */
+function enumValue<E extends Record<string, string | number>>(enumObject: E, raw: unknown, what: string): E[keyof E] {
+  if (typeof raw === 'string' && Number.isNaN(Number(raw)) && raw in enumObject) {
+    return enumObject[raw as keyof E];
+  }
+  throw new HttpError(400, `${what} isn't one of the options`);
 }

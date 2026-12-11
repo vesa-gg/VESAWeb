@@ -33,7 +33,7 @@ export interface MeResponse {
 }
 
 /** Thrown for failures that should become a specific HTTP status. */
-class HttpError extends Error {
+export class HttpError extends Error {
   constructor(
     readonly status: number,
     message: string,
@@ -102,7 +102,7 @@ async function handleMe(request: Request, url: URL, env: Env, ctx: ExecutionCont
   }
 }
 
-function bearerToken(request: Request): string | null {
+export function bearerToken(request: Request): string | null {
   const match = request.headers.get('Authorization')?.match(/^Bearer\s+(\S+)$/i);
   return match?.[1] ?? null;
 }
@@ -119,14 +119,14 @@ function missingConfig(env: Env): string[] {
   return required.filter((key) => !env[key]);
 }
 
-function nhostUrl(service: 'auth' | 'graphql', env: Env): string {
+export function nhostUrl(service: 'auth' | 'graphql', env: Env): string {
   return service === 'auth'
     ? `https://${env.NHOST_SUBDOMAIN}.auth.${env.NHOST_REGION}.nhost.run/v1`
     : `https://${env.NHOST_SUBDOMAIN}.graphql.${env.NHOST_REGION}.nhost.run/v1`;
 }
 
 /** 1. Ask Nhost Auth whose token this is. 401 if it's invalid or expired. */
-async function nhostUser(token: string, env: Env): Promise<NhostUser> {
+export async function nhostUser(token: string, env: Env): Promise<NhostUser> {
   let response: Response;
   try {
     response = await fetch(`${nhostUrl('auth', env)}/user`, {
@@ -149,7 +149,7 @@ async function nhostUser(token: string, env: Env): Promise<NhostUser> {
 }
 
 /** Admin-secret GraphQL with variables, never string-built queries. */
-async function hasura<T>(query: string, variables: Record<string, unknown>, env: Env): Promise<T> {
+export async function hasura<T>(query: string, variables: Record<string, unknown>, env: Env): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${nhostUrl('graphql', env)}`, {
@@ -172,7 +172,7 @@ async function hasura<T>(query: string, variables: Record<string, unknown>, env:
 }
 
 /** 2a. The Discord user ID linked to this Nhost account, if any. */
-async function discordIdFor(userId: string, env: Env): Promise<string | null> {
+export async function discordIdFor(userId: string, env: Env): Promise<string | null> {
   const data = await hasura<{ authUserProviders: { providerUserId: string }[] }>(
     `query DiscordIdForUser($userId: uuid!) {
       authUserProviders(where: { userId: { _eq: $userId }, providerId: { _eq: "discord" } }, limit: 1) {
@@ -186,7 +186,7 @@ async function discordIdFor(userId: string, env: Env): Promise<string | null> {
 }
 
 /** 2b. Their players row, if they've ever signed up for anything. */
-async function playerFor(discordId: string, env: Env): Promise<{ id: string; display_name: string | null } | null> {
+export async function playerFor(discordId: string, env: Env): Promise<{ id: string; display_name: string | null } | null> {
   const data = await hasura<{ players: { id: string; display_name: string | null }[] }>(
     `query PlayerForDiscordId($discordId: String!) {
       players(where: { discord_id: { _eq: $discordId } }, limit: 1) {
@@ -262,6 +262,6 @@ function authService(env: Env): AuthService {
 }
 
 /** Nhost auth 0.33.0 stores Discord names as "name#0". */
-function cleanName(name: string | null | undefined): string {
+export function cleanName(name: string | null | undefined): string {
   return (name ?? '').trim().replace(/#0$/, '');
 }

@@ -1,0 +1,66 @@
+import {
+  AuthService,
+  GoogleSheetsClient,
+  LeagueApplicationService,
+  LeagueDbRepository,
+  LeagueService,
+  LeagueSheetRepository,
+  MirrorLeagueRepository,
+  NhostDb,
+  OverstatService,
+  type AlertSink,
+} from '@vesa-gg/core/web';
+import type { Env } from './env';
+import { HttpError } from './me';
+
+// Core's services, built the way scrim-bot builds them (src/services/index.ts),
+// with one difference: the website writes Nhost first and mirrors to the
+// signup sheet, so Nhost is the source of truth and the sheet a backup.
+
+/** Shadow (sheet) failures are logged; the signup still succeeds. */
+const consoleAlerts: AlertSink = {
+  warn: async (message) => console.warn(message),
+  error: async (message) => console.error(message),
+};
+
+// One Sheets client per isolate, so its access token is reused across requests.
+let sheets: { key: string; client: GoogleSheetsClient } | null = null;
+
+function sheetsClient(serviceAccountKeyJson: string): GoogleSheetsClient {
+  if (sheets?.key !== serviceAccountKeyJson) {
+    sheets = { key: serviceAccountKeyJson, client: new GoogleSheetsClient(JSON.parse(serviceAccountKeyJson)) };
+  }
+  return sheets.client;
+}
+
+function nhostDb(env: Env): NhostDb {
+  if (!env.NHOST_SUBDOMAIN || !env.NHOST_REGION || !env.NHOST_ADMIN_SECRET) {
+    throw new HttpError(503, 'League applications are not configured on this environment');
+  }
+  return new NhostDb(env.NHOST_ADMIN_SECRET, env.NHOST_REGION, env.NHOST_SUBDOMAIN);
+}
+
+export function leagueApplicationService(env: Env): LeagueApplicationService {
+  const db = nhostDb(env);
+  return new LeagueApplicationService(db, new AuthService(db));
+}
+
+/**
+ * LeagueService writing Nhost first, then the active season's signup sheet
+ * (league_seasons.signup_sheet in Nhost). LEAGUE_SIGNUP_SHEET_ID is only the
+ * on-switch: Preview deployments leave it empty so they can't write
+ * production signups.
+ */
+export function leagueService(env: Env): LeagueService {
+  if (!env.GOOGLE_SERVICE_ACCOUNT_KEY || !env.LEAGUE_SIGNUP_SHEET_ID) {
+    throw new HttpError(503, 'League signup is not configured on this environment');
+  }
+  const db = nhostDb(env);
+  const overstatService = new OverstatService(db, new AuthService(db));
+  const repository = new MirrorLeagueRepository(
+    new LeagueDbRepository(db, overstatService),
+    new LeagueSheetRepository(db, sheetsClient(env.GOOGLE_SERVICE_ACCOUNT_KEY)),
+    consoleAlerts,
+  );
+  return new LeagueService(repository, overstatService);
+}

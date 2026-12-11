@@ -91,16 +91,19 @@ flag in `environment.prod.ts`.
 
 ## League signup → Google Sheet
 
-`/api/league-signup` (`worker/src/league-signup.ts`) appends a row to the "Discord
-Submittals" tab of the league signup sheet, in the exact column order the
-Discord bot's `/league-signup` command uses — see
-`src/app/services/league-signup.service.ts` for the row-building code. This
-exists because the bot's Nhost `league_seasons` gating row isn't set up yet;
-until it is, the website is the only working signup path, so it writes
-straight to the sheet the bot would have used instead of going through an
-intermediary (Discord webhook, Apps Script, etc.) that could lose or
-desync data. The service-account credential lives only in the Worker secret
-— it never reaches the browser.
+`/api/league-signup` (`worker/src/league-signup.ts`) signs a team up through
+core's `LeagueService`, the same code as the Discord bot's `/league-signup`:
+it writes Nhost first (`league_teams`, `league_team_players` and the team's
+league application) and mirrors a row to the active season's signup sheet
+(`league_seasons.signup_sheet` in Nhost), in the bot's column order with the
+application answers after the comments. A sheet failure is logged and the
+signup still succeeds; an Nhost failure fails the signup.
+
+It needs a signed-in user (Discord login) who is one of the team's three
+players, and a `league_seasons` row whose signups are open. When that season
+has an application form (`league_seasons.application_form_id`), the
+application is required and checked against it. The service-account
+credential lives only in the Worker secret and never reaches the browser.
 
 **One-time GCP setup** (do this once; the same service account can be reused
 if the sheet ever needs to change):
@@ -118,9 +121,10 @@ if the sheet ever needs to change):
    Variables and Secrets, add `GOOGLE_SERVICE_ACCOUNT_KEY` with the **entire
    contents of the downloaded JSON file** as the value (not just the
    private key — the Worker reads `client_email` and `private_key` out of it).
-6. `LEAGUE_SIGNUP_SHEET_ID` and `LEAGUE_SIGNUP_SHEET_TAB` are already set as
-   non-secret `vars` in `wrangler.jsonc`. Only change them if the target
-   sheet or tab name changes.
+6. `LEAGUE_SIGNUP_SHEET_ID` is set as a non-secret var in `wrangler.jsonc`.
+   It now only switches website signups on (Previews leave it empty so they
+   can't write production signups); the sheet itself comes from the season
+   in Nhost.
 
 **Optional hardening** (not required for launch, worth doing after): add a
 Cloudflare **Rate Limiting Rule** (Security → WAF) on `POST /api/league-signup`
@@ -131,8 +135,8 @@ since the endpoint has no other abuse protection.
 
 The Worker is TypeScript in `worker/src/` (Wrangler bundles it; no build
 step of its own). It uses `@vesa-gg/core/web`, the part of the shared core
-library that runs on Cloudflare: for example, `/api/league-signup` writes
-with core's `GoogleSheetsClient`. PR checks run `npm run worker:check`
+library that runs on Cloudflare: for example, `/api/league-signup` signs teams
+up with core's `LeagueService`. PR checks run `npm run worker:check`
 (type-check) and `npm run worker:bundle` (the same bundle Workers Builds
 deploys, as a dry run).
 
