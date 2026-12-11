@@ -130,9 +130,12 @@ since the endpoint has no other abuse protection.
 ## League season setup (/admin → League → New season)
 
 `GET/POST /api/admin/league/seasons` (`worker/src/league-seasons.ts`) runs
-core's `LeagueSeasonService`. Any `league_admin` sees the seasons; creating one
-needs `season_admin`, which core's migration `1796700000000_season_admin_permission`
-grants to Head of League Operations. Creating a season copies the Signups,
+core's `LeagueSeasonService`. Any `league_admin` sees the seasons (core's
+migration `1796700000000_league_admin_roles` grants it to League Admin and Head
+of League Operations). Only season creators can create one: holders of a role in
+`LEAGUE_SEASON_CREATOR_ROLE_IDS` (Head of League Operations) and the users in
+`LEAGUE_SEASON_CREATOR_DISCORD_IDS`, both comma-separated vars in
+`wrangler.jsonc`. Edit those to change who can create a season. Creating a season copies the Signups,
 Sub Input Log and Rosters templates from League Ops › COPY THESE FOR NEW SEASON
 as the service account, then adds the season and its four sheet links.
 

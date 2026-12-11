@@ -26,4 +26,8 @@ export interface Env {
   LEAGUE_SEASON_TEMPLATE_FOLDER_ID?: string;
   /** Var: where new season copies go; defaults to the template folder's parent. */
   LEAGUE_SEASON_DESTINATION_FOLDER_ID?: string;
+  /** Var: comma-separated Discord role IDs whose holders can create a season (Head of League Operations). */
+  LEAGUE_SEASON_CREATOR_ROLE_IDS?: string;
+  /** Var: comma-separated Discord user IDs who can create a season regardless of roles. */
+  LEAGUE_SEASON_CREATOR_DISCORD_IDS?: string;
 }

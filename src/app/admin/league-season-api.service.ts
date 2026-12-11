@@ -26,8 +26,8 @@ export type CreateResult = { ok: true; season: CreatedSeason } | { ok: false; er
 
 /**
  * Season setup through the Worker (worker/src/league-seasons.ts), with the
- * signed-in user's Nhost token; core checks `league_admin` to list and
- * `season_admin` to create. Listing falls
+ * signed-in user's Nhost token; core checks `league_admin` to list and the
+ * season creators (Worker vars) to create. Listing falls
  * back to sample seasons when there's no token or no Worker (ng serve), so
  * the form can be tried in the /admin preview, but creating never pretends.
  */

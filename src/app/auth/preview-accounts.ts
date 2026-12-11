@@ -2,7 +2,7 @@
  * Permissions, mirroring vesa-gg/core's `PERMISSIONS` and the `permissions`
  * enum table (see core auth-design.md). Keep in step with core.
  */
-export type Permission = 'scrim_admin' | 'lobby_host' | 'league_admin' | 'moderator' | 'season_admin';
+export type Permission = 'scrim_admin' | 'lobby_host' | 'league_admin' | 'moderator';
 
 /** Who is signed in: the shape of the Worker's planned `GET /me` response (#78, core step 5). */
 export interface Session {
@@ -72,7 +72,7 @@ export const PREVIEW_ACCOUNTS: PreviewAccount[] = [
       displayName: 'Preview Staff',
       avatarUrl: null,
       playerId: SAMPLE_PLAYER_ID,
-      permissions: ['league_admin', 'season_admin', 'scrim_admin', 'lobby_host', 'moderator'],
+      permissions: ['league_admin', 'scrim_admin', 'lobby_host', 'moderator'],
     },
   },
 ];

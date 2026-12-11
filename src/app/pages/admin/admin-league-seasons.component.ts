@@ -18,11 +18,15 @@ import {
 } from '../../admin/season-form';
 import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
 
+/** Preview only: the "All staff" sample account stands in for a season creator. */
+const PREVIEW_SEASON_CREATORS = ['100000000000000004'];
+
 const EMPTY_FORM: SeasonForm = { name: '', signupStartDate: '', signupPrioEndDate: '', signupEndDate: '', startDate: '' };
 
 /**
  * League admin: seasons. Any `league_admin` sees them and can fill in the
- * form; only `season_admin` (Head of League Operations) can create one.
+ * form; only season creators (Head of League Operations, plus named Discord
+ * users, configured in the Worker) can create one.
  * The Worker copies the season templates as the service account and adds
  * the season with its sheet links; see core's LeagueSeasonService.
  */
@@ -197,13 +201,14 @@ export class AdminLeagueSeasonsComponent implements OnInit {
   readonly seasons = computed(() => this.load()?.seasons ?? []);
   readonly suggestedName = computed(() => suggestNextName(this.seasons()));
   readonly problems = computed(() => validateSeasonForm(this.form(), this.seasons()));
-  /** Why the create button is off: no season_admin, or the environment isn't set up. */
+  /** Why the create button is off: not a season creator, or the environment isn't set up. */
   readonly createDisabledReason = computed(() => {
     const l = this.load();
     if (!l) return null;
     if (l.source === 'live') return l.createDisabledReason;
     // Preview: the sample account's permissions stand in for the Worker's answer.
-    return this.session.can('season_admin') ? null : 'Only Head of League Operations can create a season';
+    const id = this.session.session()?.discordId;
+    return id && PREVIEW_SEASON_CREATORS.includes(id) ? null : 'Only Head of League Operations can create a season';
   });
   readonly canCreate = computed(() => !!this.load() && !this.createDisabledReason() && !this.busy());
 

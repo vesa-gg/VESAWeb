@@ -4,6 +4,7 @@ import {
   GoogleSheetsClient,
   LeagueSeasonService,
   NhostDb,
+  NotSeasonCreatorError,
   SeasonSetupError,
   UnauthorizedError,
   type Actor,
@@ -19,13 +20,14 @@ import { HttpError, resolveCaller } from './me';
 //   GET  /api/admin/league/seasons  -> LeagueSeasonsResponse (league_admin)
 //   POST /api/admin/league/seasons  { name, signupStartDate, signupPrioEndDate,
 //                                     signupEndDate, startDate }  (ISO strings)
-//                                   -> 201 CreatedSeason (season_admin)
+//                                   -> 201 CreatedSeason (season creators)
 //
 //   Authorization: Bearer <Nhost access token>
 //
 // The caller is verified like /api/me; core checks the permissions itself.
-// Any league admin sees the seasons; only season_admin (Head of League
-// Operations) creates one.
+// Any league admin sees the seasons; only season creators create one:
+// holders of LEAGUE_SEASON_CREATOR_ROLE_IDS (Head of League Operations) and
+// the users in LEAGUE_SEASON_CREATOR_DISCORD_IDS.
 // Creating a season copies the "COPY THESE FOR NEW SEASON" templates as the
 // service account (GOOGLE_SERVICE_ACCOUNT_KEY) and inserts the season row.
 export const LEAGUE_SEASONS_PATH = '/api/admin/league/seasons';
@@ -50,9 +52,9 @@ export function handleLeagueSeasonsRoute(
   if (request.method === 'GET') {
     return respond(url, async () => {
       const actor = await actorFor(request, url, env, ctx);
-      const db = nhostDb(env);
-      const seasons = await seasonService(env, db).getSeasons(actor);
-      const canCreate = await new AuthService(db).can(actor, 'season_admin');
+      const service = seasonService(env);
+      const seasons = await service.getSeasons(actor);
+      const canCreate = service.canCreateSeasons(actor);
       const body: LeagueSeasonsResponse = {
         seasons,
         createDisabledReason: canCreate
@@ -86,10 +88,11 @@ async function respond(url: URL, run: () => Promise<{ body: unknown; status?: nu
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
     });
   } catch (err) {
+    if (err instanceof NotSeasonCreatorError) {
+      return jsonResponse({ error: 'Only Head of League Operations can create a season' }, 403);
+    }
     if (err instanceof UnauthorizedError) {
-      const who =
-        err.permission === 'season_admin' ? 'Only Head of League Operations can create a season' : 'League admins only';
-      return jsonResponse({ error: who }, 403);
+      return jsonResponse({ error: 'League admins only' }, 403);
     }
     // Validation and template problems: the message is written for admins.
     if (err instanceof SeasonSetupError) {
@@ -147,11 +150,16 @@ async function parseInput(request: Request) {
   return { name: payload.name.trim(), ...dates };
 }
 
-function nhostDb(env: Env): NhostDb {
-  return new NhostDb(env.NHOST_ADMIN_SECRET!, env.NHOST_REGION!, env.NHOST_SUBDOMAIN!);
+/** A comma-separated var as a list of IDs. */
+function idList(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
 }
 
-function seasonService(env: Env, db: NhostDb = nhostDb(env)): LeagueSeasonService {
+function seasonService(env: Env): LeagueSeasonService {
+  const db = new NhostDb(env.NHOST_ADMIN_SECRET!, env.NHOST_REGION!, env.NHOST_SUBDOMAIN!);
   // GET works without the Google key; only POST uses Drive and Sheets.
   const key = env.GOOGLE_SERVICE_ACCOUNT_KEY ? JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_KEY) : null;
   return new LeagueSeasonService(
@@ -162,6 +170,10 @@ function seasonService(env: Env, db: NhostDb = nhostDb(env)): LeagueSeasonServic
     {
       templateFolderId: env.LEAGUE_SEASON_TEMPLATE_FOLDER_ID ?? '',
       destinationFolderId: env.LEAGUE_SEASON_DESTINATION_FOLDER_ID || undefined,
+    },
+    {
+      roleIds: idList(env.LEAGUE_SEASON_CREATOR_ROLE_IDS),
+      discordIds: idList(env.LEAGUE_SEASON_CREATOR_DISCORD_IDS),
     },
   );
 }
