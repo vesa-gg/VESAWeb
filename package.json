@@ -28,7 +28,7 @@
     "@angular/platform-browser-dynamic": "^22.3.2",
     "@angular/router": "^22.3.2",
     "@nhost/nhost-js": "^3.3.0",
-    "@vesa-gg/core": "github:vesa-gg/core#v0.5.0",
+    "@vesa-gg/core": "github:vesa-gg/core#feature/league-season-create",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.1"

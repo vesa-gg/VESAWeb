@@ -127,6 +127,29 @@ Cloudflare **Rate Limiting Rule** (Security → WAF) on `POST /api/league-signup
 — e.g. 5 requests/minute per IP — to blunt spam without any code changes,
 since the endpoint has no other abuse protection.
 
+## League season setup (/admin → League → New season)
+
+`GET/POST /api/admin/league/seasons` (`worker/src/league-seasons.ts`) runs
+core's `LeagueSeasonService`. Any `league_admin` sees the seasons; creating one
+needs `season_admin`, which core's migration `1796700000000_season_admin_permission`
+grants to Head of League Operations. Creating a season copies the Signups,
+Sub Input Log and Rosters templates from League Ops › COPY THESE FOR NEW SEASON
+as the service account, then adds the season and its four sheet links.
+
+Setup, once per environment:
+
+1. **Google Workspace:** League Ops must be in a **Shared Drive** with the
+   service account (`GOOGLE_SERVICE_ACCOUNT_KEY`) as **Content manager**; a
+   service account can't own files in a personal Drive. Turn on the **Drive
+   API** in the service account's Cloud project.
+2. **Var `LEAGUE_SEASON_TEMPLATE_FOLDER_ID`:** the ID of the COPY THESE FOR NEW
+   SEASON folder. Copies go to its parent folder unless
+   `LEAGUE_SEASON_DESTINATION_FOLDER_ID` is set.
+
+Without the folder ID the page lists seasons but says season setup isn't
+configured, and `POST` answers 503. Leave it unset on Preview deployments:
+they use the production Nhost project, so a season created there is real.
+
 ## Worker code
 
 The Worker is TypeScript in `worker/src/` (Wrangler bundles it; no build

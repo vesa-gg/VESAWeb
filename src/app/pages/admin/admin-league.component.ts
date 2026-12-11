@@ -10,16 +10,19 @@ import {
   type SignupStatus,
 } from '../../admin/admin-mock';
 import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
+import { AdminLeagueSeasonsComponent } from './admin-league-seasons.component';
 
 const ET_DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
 
-/** League admin tab (needs `league_admin`). Season dates are real; everything else is sample data. */
+/** League admin tab (needs `league_admin`). Season setup is live; signups, channels and VODs are sample data. */
 @Component({
     selector: 'app-admin-league',
-    imports: [CommonModule, ChipComponent, StatStripComponent],
+    imports: [CommonModule, ChipComponent, StatStripComponent, AdminLeagueSeasonsComponent],
     template: `
     <app-stat-strip [stats]="seasonStats" />
     <div class="spacer"></div>
+
+    <app-admin-league-seasons (preview)="preview.emit($event)" />
 
     <div class="panel-block">
       <div class="panel-head">
