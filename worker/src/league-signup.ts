@@ -40,6 +40,10 @@ export const LEAGUE_SIGNUP_PATH = '/api/league-signup';
 const ROUTE = LEAGUE_SIGNUP_PATH;
 const MAX_TEXT = 2000;
 const MAX_NAME = 100;
+/** Messages core's NhostDb throws; they can name tables and constraints. */
+const DB_ERROR = /Graph ql error|^Db Error|^Changes not made/;
+const UNKNOWN_OUTCOME =
+  'Something went wrong, and your team may already be signed up. Check with a League admin in Discord before submitting again.';
 const DISCORD_ID = /^\d{17,20}$/;
 
 interface SignupBody {
@@ -99,9 +103,21 @@ export async function handleLeagueSignup(request: Request, env: Env): Promise<Re
     // user (as the bot shows them in Discord): not one of the players, bad
     // overstat link, a link that doesn't match the stored one, no open season.
     console.error(`${ROUTE} failed:`, err);
-    const message = err instanceof Error ? err.message : 'Signup failed; try again shortly';
-    return jsonResponse({ success: false, error: message }, 422);
+    if (!isLeagueRuleError(err)) {
+      // Core may have saved the team before failing, so don't invite a retry.
+      return jsonResponse({ success: false, error: UNKNOWN_OUTCOME }, 502);
+    }
+    return jsonResponse({ success: false, error: err.message }, 422);
   }
+}
+
+/**
+ * Core throws plain Errors for both league rules and database failures, so
+ * the database ones are told apart by NhostDb's messages. Other error classes
+ * (TypeError, ...) are bugs or network failures.
+ */
+function isLeagueRuleError(err: unknown): err is Error {
+  return err instanceof Error && err.name === 'Error' && !DB_ERROR.test(err.message);
 }
 
 async function openSignup(env: Env): Promise<Response> {
