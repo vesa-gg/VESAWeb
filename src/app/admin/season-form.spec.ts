@@ -158,6 +158,22 @@ describe('seasonToForm', () => {
   });
 });
 
+describe('validateSeasonForm when editing', () => {
+  it('checks unchanged days at their stored times, not midnight', () => {
+    // Signups open at noon ET and the season starts at 8 PM ET the same day.
+    const season: SeasonRecord = {
+      ...S15,
+      signupStartDate: '2026-08-10T16:00:00+00:00',
+      signupPrioEndDate: '2026-08-10T17:00:00+00:00',
+      signupEndDate: '2026-08-10T18:00:00+00:00',
+      startDate: '2026-08-11T00:00:00+00:00',
+    };
+    const form = seasonToForm(season);
+    expect(validateSeasonForm(form, [], season)).toEqual([]);
+    expect(validateSeasonForm(form, [])).toContain('The season must start after signups open.');
+  });
+});
+
 describe('toSeasonUpdateRequest', () => {
   it('keeps the stored time of an unchanged date and sends midnight ET for a changed one', () => {
     const season: SeasonRecord = { ...S15, signupEndDate: '2026-08-07T03:59:00+00:00' };

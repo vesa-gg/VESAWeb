@@ -132,19 +132,34 @@ export function suggestNextName(seasons: SeasonRecord[]): string {
 }
 
 /**
+ * The instant a form date stands for: when editing, a day left as stored keeps
+ * its stored time (as toSeasonUpdateRequest leaves it unchanged); otherwise
+ * midnight ET. Null if it isn't a date.
+ */
+export function formDateIso(form: SeasonForm, field: DateField, editing?: SeasonRecord | null): string | null {
+  if (editing && form[field] === etDay(editing[field])) return editing[field];
+  return etMidnightIso(form[field]);
+}
+
+/**
  * Problems with the form, in the order core checks them: name, dates
  * present and ordered, links and form ID well formed, name unused, signup
- * window clear of other seasons. When editing, leave the edited season out of
- * `seasons`. Empty when it's ready to submit.
+ * window clear of other seasons. When editing, pass the season as `editing`
+ * (so unchanged dates are checked at their stored times, as core sees them)
+ * and leave it out of `seasons`. Empty when it's ready to submit.
  */
-export function validateSeasonForm(form: SeasonForm, seasons: SeasonRecord[]): string[] {
+export function validateSeasonForm(
+  form: SeasonForm,
+  seasons: SeasonRecord[],
+  editing?: SeasonRecord | null,
+): string[] {
   const problems: string[] = [];
   const name = form.name.trim();
   if (!name) problems.push('Give the season a name, like S16.');
 
   const at: Partial<Record<DateField, number>> = {};
   for (const field of DATE_FIELDS) {
-    const iso = etMidnightIso(form[field]);
+    const iso = formDateIso(form, field, editing);
     if (iso) at[field] = Date.parse(iso);
     else problems.push(`${DATE_LABELS[field]} needs a date.`);
   }

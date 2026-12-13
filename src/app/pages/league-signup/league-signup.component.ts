@@ -283,11 +283,16 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
           // The players table stores the bare ID; signup sends the full link.
           this.form.players[playerIdx].overstatLink = overstatPlayerUrl(player.overstat_id);
           this.playerMeta[playerIdx] = { overstatLocked: true, overstatLoading: false };
+          // A malformed stored ID would block Next; say so now, on the Linked pill.
+          this.onOverstatBlur(playerIdx);
         } else {
           this.playerMeta[playerIdx] = { overstatLocked: false, overstatLoading: false };
         }
       },
       error: () => {
+        // Same as next: a failed lookup for a member who's since been
+        // changed mustn't unlock the new member's field.
+        if (this.memberSelections[playerIdx]?.discordId !== discordId) return;
         this.playerMeta[playerIdx] = { overstatLocked: false, overstatLoading: false };
       },
     });
@@ -300,7 +305,9 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     try {
       validateOverstatLink(link);
     } catch (e) {
-      this.overstatErrors[playerIdx] = (e as Error).message;
+      this.overstatErrors[playerIdx] = this.playerMeta[playerIdx].overstatLocked
+        ? `The Overstat link saved for this player isn't valid (${(e as Error).message}). Ask a League admin in Discord to fix it before signing up.`
+        : (e as Error).message;
     }
   }
 
@@ -309,6 +316,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     this.memberSelections[playerIdx] = member;
     this.playerRecords[playerIdx] = null;
     this.form.players[playerIdx].overstatLink = '';
+    this.overstatErrors[playerIdx] = null;
     this.playerMeta[playerIdx] = { overstatLocked: false, overstatLoading: false };
     if (member) this.lookupPlayer(playerIdx, member.discordId);
   }

@@ -175,6 +175,9 @@
                       <div class="linked-pill">
                         <span class="linked-badge">Linked</span>
                       </div>
+                      @if (overstatErrors[idx]) {
+                        <span class="field-error" role="alert">{{ overstatErrors[idx] }}</span>
+                      }
                     }
                   </div>
                   <div class="field-group">

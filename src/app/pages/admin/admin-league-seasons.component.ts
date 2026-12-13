@@ -273,7 +273,7 @@ export class AdminLeagueSeasonsComponent implements OnInit {
   readonly problems = computed(() => {
     const editing = this.editing();
     const others = editing ? this.seasons().filter((s) => s.id !== editing.id) : this.seasons();
-    return validateSeasonForm(this.form(), others);
+    return validateSeasonForm(this.form(), others, this.editing());
   });
   /** Why the create button is off: no manage_seasons, or the environment isn't set up. */
   readonly createDisabledReason = computed(() => {
