@@ -5,6 +5,7 @@ import {
   type DiscordUserRef,
   type PreparedLeagueApplication,
   type SheetsPlayer,
+  type SignupApplicationInput,
 } from '@vesa-gg/core/web';
 import type { Env } from './env';
 import { HttpError, hasura, signedInDiscordUser } from './auth';
@@ -44,8 +45,7 @@ interface SignupBody {
   daysUnableToPlay: string;
   additionalComments: string;
   players: [SheetsPlayer, SheetsPlayer, SheetsPlayer];
-  /** formUpdatedAt is the form's updatedAt as the page loaded it. */
-  application?: { formId: string; formUpdatedAt: string; answers: unknown };
+  application?: SignupApplicationInput;
 }
 
 export async function handleLeagueSignup(request: Request, env: Env): Promise<Response> {
@@ -68,7 +68,9 @@ export async function handleLeagueSignup(request: Request, env: Env): Promise<Re
   try {
     body = parseBody(raw);
     caller = await signedInDiscordUser(request, env);
-    application = await prepareApplication(body, env);
+    // Checks the form version first (409 "reload"), then the answers (400).
+    // Undefined when the season has no form.
+    application = await leagueApplicationService(env).prepareSignupApplication(body.application);
     await fillElo(body.players, env);
   } catch (err) {
     return await withSuccessFalse(applicationErrorResponse(ROUTE, err));
@@ -105,25 +107,6 @@ async function openSignup(env: Env): Promise<Response> {
   } catch (err) {
     return errorResponse(`GET ${ROUTE}`, err);
   }
-}
-
-/**
- * The season's application, checked against its form. A form id or updatedAt
- * that isn't the season's current form's means the form changed while they
- * filled it in. A form edit after this check is caught by core when it saves.
- */
-async function prepareApplication(body: SignupBody, env: Env): Promise<PreparedLeagueApplication | undefined> {
-  const prepared = await leagueApplicationService(env).prepareSignupApplication(body.application?.answers ?? {});
-  if (!prepared) {
-    return undefined; // the season has no application form
-  }
-  if (!body.application) {
-    throw new HttpError(400, "This season's signup needs a league application");
-  }
-  if (body.application.formId !== prepared.form.id || body.application.formUpdatedAt !== prepared.form.updatedAt) {
-    throw new HttpError(409, 'The application questions changed while you were filling them in; reload the page');
-  }
-  return prepared;
 }
 
 /** Each player's ELO from their players row, if they have one. */
