@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, from } from 'rxjs';
+import { Observable, from, throwError } from 'rxjs';
 import { NhostService } from './nhost.service';
 import { LeagueApplicationAnswers, errorMessage } from './league-application.service';
 
@@ -108,7 +108,8 @@ export class LeagueSignupService {
   submit(payload: SignupPayload): Observable<string | null> {
     const token = this.nhost.auth.getAccessToken();
     if (!token) {
-      throw new Error('Sign in with Discord before submitting');
+      // An Observable error, not a throw: the caller's error handler resets "Submitting…".
+      return throwError(() => new Error('Your sign-in has expired. Sign in with Discord again, then submit.'));
     }
 
     return from(
@@ -119,13 +120,17 @@ export class LeagueSignupService {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(payload),
-      }).then(async res => {
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) {
-          throw new Error(errorMessage(data, `Signup submission failed (${res.status})`));
-        }
-        return typeof data.teamId === 'string' ? data.teamId : null;
-      }),
+      })
+        .catch(() => {
+          throw new Error('Could not reach the server. Check your connection and try again.');
+        })
+        .then(async res => {
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            throw new Error(errorMessage(data, `Signup submission failed (${res.status})`));
+          }
+          return typeof data.teamId === 'string' ? data.teamId : null;
+        }),
     );
   }
 }

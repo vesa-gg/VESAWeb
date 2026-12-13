@@ -33,7 +33,11 @@ import { LeagueMember, LeagueMembersService } from '../../services/league-member
                 <span class="result-username">&#64;{{ m.username }}</span>
               </div>
             } @empty {
-              <div class="search-empty">No League Discord members match. Every player must join the server first.</div>
+              @if (searchError) {
+                <div class="search-empty search-error" role="alert">{{ searchError }}</div>
+              } @else {
+                <div class="search-empty">No League Discord members match. Every player must join the server first.</div>
+              }
             }
           </div>
         }
@@ -82,6 +86,7 @@ import { LeagueMember, LeagueMembersService } from '../../services/league-member
     .result-avatar { width: 22px; height: 22px; border-radius: 50%; }
     .result-name { font-size: 0.92rem; color: var(--vesa-text); flex: 1; }
     .search-empty { padding: 10px 12px; font-size: 13px; color: var(--vesa-faint); }
+    .search-error { color: var(--vesa-red); }
 
     .player-chip {
       display: flex;
@@ -139,6 +144,8 @@ export class LeagueMemberPickerComponent implements OnDestroy {
 
   query = '';
   results: LeagueMember[] = [];
+  /** Why the last search failed; null when it worked, even with no matches. */
+  searchError: string | null = null;
   dropdownVisible = false;
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -153,11 +160,20 @@ export class LeagueMemberPickerComponent implements OnDestroy {
       return;
     }
     this.searchTimer = setTimeout(() => {
-      this.leagueMembersService.search(value).subscribe(members => {
-        // Drop results for a query that has since changed.
-        if (this.query !== value) return;
-        this.results = members;
-        this.dropdownVisible = true;
+      this.leagueMembersService.search(value).subscribe({
+        next: members => {
+          // Drop results for a query that has since changed.
+          if (this.query !== value) return;
+          this.results = members;
+          this.searchError = null;
+          this.dropdownVisible = true;
+        },
+        error: (err: Error) => {
+          if (this.query !== value) return;
+          this.results = [];
+          this.searchError = err.message;
+          this.dropdownVisible = true;
+        },
       });
     }, 250);
   }
