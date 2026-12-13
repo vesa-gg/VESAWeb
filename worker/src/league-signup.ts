@@ -45,6 +45,8 @@ const DB_ERROR = /Graph ql error|^Db Error|^Changes not made/;
 const UNKNOWN_OUTCOME =
   'Something went wrong, and your team may already be signed up. Check with a League admin in Discord before submitting again.';
 const DISCORD_ID = /^\d{17,20}$/;
+/** The unique constraint on players.overstat_id (named for the old column). */
+const OVERSTAT_TAKEN = /players_overstat_link_key/;
 
 interface SignupBody {
   teamName: string;
@@ -103,6 +105,11 @@ export async function handleLeagueSignup(request: Request, env: Env): Promise<Re
     // user (as the bot shows them in Discord): not one of the players, bad
     // overstat link, a link that doesn't match the stored one, no open season.
     console.error(`${ROUTE} failed:`, err);
+    if (err instanceof Error && OVERSTAT_TAKEN.test(err.message)) {
+      // Core saves the players (and their links) in one mutation before the
+      // team, so nothing was signed up and the captain can fix the link.
+      return jsonResponse({ success: false, error: await overstatTakenMessage(body.players, env) }, 422);
+    }
     if (!isLeagueRuleError(err)) {
       // Core may have saved the team before failing, so don't invite a retry.
       return jsonResponse({ success: false, error: UNKNOWN_OUTCOME }, 502);
@@ -118,6 +125,62 @@ export async function handleLeagueSignup(request: Request, env: Env): Promise<Re
  */
 function isLeagueRuleError(err: unknown): err is Error {
   return err instanceof Error && err.name === 'Error' && !DB_ERROR.test(err.message);
+}
+
+/**
+ * Names the players whose Overstat link is already linked to someone else.
+ * Falls back to a general message if the lookup fails or finds nobody.
+ */
+async function overstatTakenMessage(players: SheetsPlayer[], env: Env): Promise<string> {
+  const fallback =
+    "One of the Overstat links is already linked to another player. Check each player's link, or ask a League admin in Discord.";
+  const ids = players.map((player) => overstatId(player.overstatLink));
+  const wanted = ids.filter((id): id is string => id !== null);
+  if (wanted.length === 0) {
+    return fallback;
+  }
+  try {
+    const data = await hasura<{ players: { discord_id: string; overstat_id: string }[] }>(
+      `query OverstatOwners($ids: [String!]!) {
+        players(where: { overstat_id: { _in: $ids } }) {
+          discord_id
+          overstat_id
+        }
+      }`,
+      { ids: wanted },
+      env,
+    );
+    const taken = players
+      .map((player, i) => ({ number: i + 1, player, id: ids[i] }))
+      .filter(({ player, id }) =>
+        data.players.some((owner) => owner.overstat_id === id && owner.discord_id !== player.discordId),
+      );
+    if (taken.length === 0) {
+      return fallback;
+    }
+    const who = taken.map(({ number, player }) => `${player.name || `Player ${number}`}'s`).join(' and ');
+    return `${who} Overstat link is already linked to another player. Check the link, or ask a League admin in Discord if it really is theirs.`;
+  } catch (lookupErr) {
+    console.error(`${ROUTE} overstat owner lookup failed:`, lookupErr);
+    return fallback;
+  }
+}
+
+/** The player ID in an overstat.gg/player/<id> link, as core reads it. */
+function overstatId(link: string | undefined): string | null {
+  if (!link) {
+    return null;
+  }
+  try {
+    const url = new URL(link.trim());
+    const [kind, rest] = url.pathname.slice(1).split('/');
+    if (url.hostname !== 'overstat.gg' || kind !== 'player') {
+      return null;
+    }
+    return /[0-9]+/.exec(rest ?? '')?.[0] ?? null;
+  } catch {
+    return null;
+  }
 }
 
 async function openSignup(env: Env): Promise<Response> {
