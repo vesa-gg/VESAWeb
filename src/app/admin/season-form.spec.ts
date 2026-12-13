@@ -2,6 +2,7 @@ import {
   describeChanges,
   etDay,
   etMidnightIso,
+  hasSeasonChanges,
   seasonToForm,
   spreadsheetId,
   suggestNextName,
@@ -162,10 +163,33 @@ describe('toSeasonUpdateRequest', () => {
     const season: SeasonRecord = { ...S15, signupEndDate: '2026-08-07T03:59:00+00:00' };
     const form = { ...seasonToForm(season), startDate: '2026-08-11' };
     const request = toSeasonUpdateRequest(form, season);
-    expect(request.season).toBe('S15');
-    expect(request.signupStartDate).toBe(S15.signupStartDate);
-    expect(request.signupEndDate).toBe('2026-08-07T03:59:00+00:00');
-    expect(request.startDate).toBe('2026-08-11T04:00:00.000Z');
+    expect(request).toEqual({ season: 'S15', startDate: '2026-08-11T04:00:00.000Z' });
+  });
+
+  it('sends only the edited name, links and form', () => {
+    const season: SeasonRecord = { ...S15, applicationFormId: '6a1f3c2e-8d4b-4f7a-9c1e-2b5d7e9f0a13' };
+    const form = {
+      ...seasonToForm(season),
+      name: ' S15b ',
+      rosters: 'https://docs.google.com/spreadsheets/d/S15newrosters_0123456789ab/edit#gid=0',
+      applicationFormId: '',
+    };
+    expect(toSeasonUpdateRequest(form, season)).toEqual({
+      season: 'S15',
+      name: 'S15b',
+      spreadsheets: { rosters: 'https://docs.google.com/spreadsheets/d/S15newrosters_0123456789ab/edit#gid=0' },
+      applicationFormId: null,
+    });
+  });
+
+  it('sends nothing to change when the form is as stored, even with a re-pasted link', () => {
+    const form = {
+      ...seasonToForm(S15),
+      signups: `https://docs.google.com/spreadsheets/u/1/d/${S15.signupSheet.spreadsheetId}/edit`,
+    };
+    const request = toSeasonUpdateRequest(form, S15);
+    expect(request).toEqual({ season: 'S15' });
+    expect(hasSeasonChanges(request)).toBe(false);
   });
 });
 

@@ -1,10 +1,23 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, Output, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  Output,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import { LeagueMember, LeagueMembersService } from '../../services/league-members.service';
 
 /**
  * Picks one League Discord member: a search box with a dropdown of matches,
  * then the picked member as a chip with a Change button. Emits the picked
  * member, or null when it's cleared.
+ *
+ * The search box is an ARIA combobox: arrow keys move through the matches,
+ * Enter picks the highlighted one and Escape closes the list.
  */
 @Component({
   selector: 'app-league-member-picker',
@@ -15,19 +28,27 @@ import { LeagueMember, LeagueMembersService } from '../../services/league-member
         <img [src]="picked.avatarUrl" class="chip-avatar" alt="" />
         <span class="chip-name">{{ picked.displayName }}</span>
         <span class="chip-username">&#64;{{ picked.username }}</span>
-        <button type="button" class="chip-clear" (click)="clear()">Change</button>
+        <button #changeButton type="button" class="chip-clear" (click)="clear()"
+          [attr.aria-label]="'Change ' + picked.displayName">Change</button>
       </div>
     } @else {
       <div class="autocomplete-wrap">
-        <input [id]="inputId" type="text" [value]="query"
+        <input #searchInput [id]="inputId" type="text" [value]="query"
           placeholder="Discord username, League server nickname, or user ID" class="input" autocomplete="off"
+          role="combobox" aria-autocomplete="list"
+          [attr.aria-expanded]="dropdownVisible && results.length > 0"
+          [attr.aria-controls]="listboxId"
+          [attr.aria-activedescendant]="dropdownVisible && activeIndex >= 0 ? optionId(activeIndex) : null"
           (input)="onInput($any($event.target).value)"
+          (keydown)="onKeydown($event)"
           (blur)="scheduleHide()"
           (focus)="dropdownVisible = results.length > 0" />
         @if (dropdownVisible) {
-          <div class="search-dropdown">
-            @for (m of results; track m.discordId) {
-              <div class="search-result" (mousedown)="pick(m)">
+          <div class="search-dropdown" [id]="listboxId" role="listbox" aria-label="League Discord members">
+            @for (m of results; track m.discordId; let i = $index) {
+              <div class="search-result" role="option" [id]="optionId(i)"
+                [class.active]="i === activeIndex" [attr.aria-selected]="i === activeIndex"
+                (mousedown)="$event.preventDefault(); pick(m)" (mouseenter)="activeIndex = i">
                 <img [src]="m.avatarUrl" class="result-avatar" alt="" />
                 <span class="result-name">{{ m.displayName }}</span>
                 <span class="result-username">&#64;{{ m.username }}</span>
@@ -36,7 +57,7 @@ import { LeagueMember, LeagueMembersService } from '../../services/league-member
               @if (searchError) {
                 <div class="search-empty search-error" role="alert">{{ searchError }}</div>
               } @else {
-                <div class="search-empty">
+                <div class="search-empty" role="status">
                   No League Discord member matches. Search finds Discord usernames (the &#64;name) and League server
                   nicknames, not display names, so try one of those or paste their Discord user ID. Every player must
                   have joined the League Discord.
@@ -86,7 +107,7 @@ import { LeagueMember, LeagueMembersService } from '../../services/league-member
       border-bottom: 1px solid var(--vesa-line);
     }
     .search-result:last-child { border-bottom: none; }
-    .search-result:hover { background: var(--vesa-blue-dim); }
+    .search-result:hover, .search-result.active { background: var(--vesa-blue-dim); }
     .result-avatar { width: 22px; height: 22px; border-radius: 50%; }
     .result-name { font-size: 0.92rem; color: var(--vesa-text); flex: 1; }
     .search-empty { padding: 10px 12px; font-size: 13px; color: var(--vesa-faint); }
@@ -151,6 +172,14 @@ export class LeagueMemberPickerComponent implements OnDestroy {
   /** Why the last search failed; null when it worked, even with no matches. */
   searchError: string | null = null;
   dropdownVisible = false;
+  /** The highlighted match for keyboard picking; -1 when none is. */
+  activeIndex = -1;
+
+  private static nextId = 0;
+  readonly listboxId = `league-member-results-${LeagueMemberPickerComponent.nextId++}`;
+
+  @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('changeButton') private changeButton?: ElementRef<HTMLButtonElement>;
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private hideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -160,6 +189,7 @@ export class LeagueMemberPickerComponent implements OnDestroy {
     this.query = value;
     if (value.trim().length < 2) {
       this.results = [];
+      this.activeIndex = -1;
       this.dropdownVisible = false;
       return;
     }
@@ -169,17 +199,60 @@ export class LeagueMemberPickerComponent implements OnDestroy {
           // Drop results for a query that has since changed.
           if (this.query !== value) return;
           this.results = members;
+          this.activeIndex = members.length > 0 ? 0 : -1;
           this.searchError = null;
           this.dropdownVisible = true;
         },
         error: (err: Error) => {
           if (this.query !== value) return;
           this.results = [];
+          this.activeIndex = -1;
           this.searchError = err.message;
           this.dropdownVisible = true;
         },
       });
     }, 250);
+  }
+
+  optionId(index: number): string {
+    return `${this.listboxId}-${index}`;
+  }
+
+  onKeydown(event: KeyboardEvent) {
+    const count = this.results.length;
+    switch (event.key) {
+      case 'ArrowDown':
+        if (count === 0) return;
+        event.preventDefault();
+        this.dropdownVisible = true;
+        this.activeIndex = (this.activeIndex + 1) % count;
+        this.scrollActiveIntoView();
+        break;
+      case 'ArrowUp':
+        if (count === 0) return;
+        event.preventDefault();
+        this.dropdownVisible = true;
+        this.activeIndex = this.activeIndex <= 0 ? count - 1 : this.activeIndex - 1;
+        this.scrollActiveIntoView();
+        break;
+      case 'Enter': {
+        const member = this.dropdownVisible ? this.results[this.activeIndex] : undefined;
+        // Enter with no match highlighted must not submit the signup form.
+        event.preventDefault();
+        if (member) this.pick(member);
+        break;
+      }
+      case 'Escape':
+        if (this.dropdownVisible) {
+          event.preventDefault();
+          this.dropdownVisible = false;
+        }
+        break;
+    }
+  }
+
+  private scrollActiveIntoView() {
+    setTimeout(() => document.getElementById(this.optionId(this.activeIndex))?.scrollIntoView({ block: 'nearest' }));
   }
 
   /** Hide on blur, a moment later so a click on a result still lands. */
@@ -191,12 +264,16 @@ export class LeagueMemberPickerComponent implements OnDestroy {
     if (this.hideTimer !== null) clearTimeout(this.hideTimer);
     this.dropdownVisible = false;
     this.results = [];
+    this.activeIndex = -1;
     this.memberChange.emit(member);
+    // Keep focus in the picker: the chip's Change button replaces the input.
+    setTimeout(() => this.changeButton?.nativeElement.focus());
   }
 
   clear() {
     this.query = '';
     this.memberChange.emit(null);
+    setTimeout(() => this.searchInput?.nativeElement.focus());
   }
 
   ngOnDestroy() {

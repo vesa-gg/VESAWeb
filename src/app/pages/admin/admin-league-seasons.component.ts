@@ -13,6 +13,7 @@ import {
   SPREADSHEET_FIELDS,
   SPREADSHEET_LABELS,
   describeChanges,
+  hasSeasonChanges,
   etDay,
   seasonToForm,
   sheetUrl,
@@ -313,9 +314,13 @@ export class AdminLeagueSeasonsComponent implements OnInit {
       this.form.update((f) => ({ ...f, name: this.suggestedName() }));
     }
     this.touched.set(true);
-    if (this.problems().length === 0) {
-      this.confirming.set(true);
+    if (this.problems().length > 0) return;
+    const editing = this.editing();
+    if (editing && !hasSeasonChanges(toSeasonUpdateRequest(this.form(), editing))) {
+      this.error.set(`Nothing changed. Edit a field of ${editing.name} before saving.`);
+      return;
     }
+    this.confirming.set(true);
   }
 
   async submit(): Promise<void> {

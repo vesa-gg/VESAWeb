@@ -56,9 +56,14 @@ export interface SeasonRequest {
   applicationFormId: string | null;
 }
 
-/** What PATCH /api/admin/league/seasons takes: the season to edit, by its current name, and its new values. */
-export interface SeasonUpdateRequest extends SeasonRequest {
+/**
+ * What PATCH /api/admin/league/seasons takes: the season to edit, by its
+ * current name, and only the fields the admin changed. A field left out keeps
+ * its current value, so another admin's edits to other fields survive.
+ */
+export interface SeasonUpdateRequest extends Partial<Omit<SeasonRequest, 'spreadsheets'>> {
   season: string;
+  spreadsheets?: Partial<Record<SpreadsheetField, string>>;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -211,16 +216,37 @@ export function describeChanges(changed: string[]): string {
 }
 
 /**
- * The edit request for `season`. A date whose day wasn't changed is sent as
- * stored, so a deadline at 23:59 doesn't snap to midnight; a changed day
- * means midnight ET, like a new season.
+ * The edit request for `season`: only the fields the form changed from it.
+ * An unchanged date is left out, so a deadline at 23:59 doesn't snap to
+ * midnight; a changed day means midnight ET, like a new season. Two admins
+ * editing the same field is still last save wins.
  */
 export function toSeasonUpdateRequest(form: SeasonForm, season: SeasonRecord): SeasonUpdateRequest {
-  const request = toSeasonRequest(form);
+  const full = toSeasonRequest(form);
+  const request: SeasonUpdateRequest = { season: season.name };
+  if (full.name !== season.name) request.name = full.name;
   for (const field of DATE_FIELDS) {
-    if (form[field] === etDay(season[field])) request[field] = season[field];
+    if (form[field] !== etDay(season[field])) request[field] = full[field];
   }
-  return { ...request, season: season.name };
+  const stored: Record<SpreadsheetField, string> = {
+    signups: season.signupSheet.spreadsheetId,
+    subLog: season.subSheet.spreadsheetId,
+    rosters: season.rosterSheet.spreadsheetId,
+  };
+  for (const field of SPREADSHEET_FIELDS) {
+    if (spreadsheetId(form[field]) !== stored[field]) {
+      (request.spreadsheets ??= {})[field] = full.spreadsheets[field];
+    }
+  }
+  if ((full.applicationFormId?.toLowerCase() ?? null) !== (season.applicationFormId?.toLowerCase() ?? null)) {
+    request.applicationFormId = full.applicationFormId;
+  }
+  return request;
+}
+
+/** Whether an edit request changes anything. */
+export function hasSeasonChanges(request: SeasonUpdateRequest): boolean {
+  return Object.keys(request).some((key) => key !== 'season');
 }
 
 /** A season as the form shows it, for editing. */

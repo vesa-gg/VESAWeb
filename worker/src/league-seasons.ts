@@ -25,8 +25,9 @@ import { resolveCaller } from './me';
 //                                     signupEndDate, startDate,   (ISO strings)
 //                                     spreadsheets: { signups, subLog, rosters } }  (links)
 //                                   -> 201 CreatedSeason (manage_seasons)
-//   PATCH /api/admin/league/seasons { season: "<current name>", and the same
-//                                     fields as POST; applicationFormId too }
+//   PATCH /api/admin/league/seasons { season: "<current name>", and any of
+//                                     POST's fields; applicationFormId too.
+//                                     Fields left out keep their value. }
 //                                   -> 200 UpdatedSeason (manage_seasons)
 //
 //   Authorization: Bearer <Nhost access token>
@@ -169,57 +170,80 @@ function parseFormId(payload: Record<string, unknown>): string | null | undefine
   return value.trim() || null;
 }
 
+/**
+ * PATCH sends only the fields the admin edited; a field left out keeps its
+ * current value (core reads it from the season), so two admins editing
+ * different fields don't overwrite each other.
+ */
 async function parseUpdate(request: Request): Promise<{ season: string; changes: SeasonChanges }> {
   const payload = await readJson(request);
   const season = payload['season'];
   if (typeof season !== 'string' || !season.trim()) {
     throw new HttpError(400, 'season (the name of the season to edit) is required');
   }
-  const input = parseFields(payload);
-  return {
-    season: season.trim(),
-    changes: {
-      name: input.name,
-      dates: {
-        signupStartDate: input.signupStartDate,
-        signupPrioEndDate: input.signupPrioEndDate,
-        signupEndDate: input.signupEndDate,
-        startDate: input.startDate,
-      },
-      spreadsheets: input.spreadsheets,
-      applicationFormId: input.applicationFormId,
-    },
-  };
+  const changes: SeasonChanges = {};
+  if (payload['name'] !== undefined) {
+    const name = payload['name'];
+    if (typeof name !== 'string' || !name.trim()) {
+      throw new HttpError(400, 'Season name must not be blank');
+    }
+    changes.name = name.trim();
+  }
+  for (const field of DATE_FIELDS) {
+    if (payload[field] === undefined) continue;
+    (changes.dates ??= {})[field] = parseDate(payload, field);
+  }
+  const links = payload['spreadsheets'];
+  if (links !== undefined) {
+    if (!links || typeof links !== 'object' || Array.isArray(links)) {
+      throw new HttpError(400, 'spreadsheets must be an object');
+    }
+    for (const key of SPREADSHEET_KEYS) {
+      const link = (links as Record<string, unknown>)[key];
+      if (link === undefined) continue;
+      (changes.spreadsheets ??= {})[key] = parseLink(link, key);
+    }
+  }
+  const applicationFormId = parseFormId(payload);
+  if (applicationFormId !== undefined) changes.applicationFormId = applicationFormId;
+  return { season: season.trim(), changes };
 }
 
 async function parseInput(request: Request): Promise<CreateSeasonInput> {
   return parseFields(await readJson(request));
 }
 
-/** The fields POST and PATCH share; PATCH sends every one, and core skips the unchanged ones. */
+/** The fields POST takes, all required. */
 function parseFields(payload: Record<string, unknown>): CreateSeasonInput {
   if (typeof payload?.name !== 'string' || !payload.name.trim()) {
     throw new HttpError(400, 'Season name is required');
   }
   const dates = {} as Record<(typeof DATE_FIELDS)[number], Date>;
   for (const field of DATE_FIELDS) {
-    const value = payload[field];
-    const date = typeof value === 'string' ? new Date(value) : null;
-    if (!date || isNaN(date.getTime())) {
-      throw new HttpError(400, `${field} must be an ISO date`);
-    }
-    dates[field] = date;
+    dates[field] = parseDate(payload, field);
   }
   const links = payload['spreadsheets'] as Record<string, unknown> | undefined;
   const spreadsheets = {} as Record<SeasonSpreadsheetKey, string>;
   for (const key of SPREADSHEET_KEYS) {
-    const link = links?.[key];
-    if (typeof link !== 'string' || !link.trim()) {
-      throw new HttpError(400, `spreadsheets.${key} must be a Google Sheets link`);
-    }
-    spreadsheets[key] = link.trim();
+    spreadsheets[key] = parseLink(links?.[key], key);
   }
   return { name: payload.name.trim(), ...dates, spreadsheets, applicationFormId: parseFormId(payload) };
+}
+
+function parseDate(payload: Record<string, unknown>, field: (typeof DATE_FIELDS)[number]): Date {
+  const value = payload[field];
+  const date = typeof value === 'string' ? new Date(value) : null;
+  if (!date || isNaN(date.getTime())) {
+    throw new HttpError(400, `${field} must be an ISO date`);
+  }
+  return date;
+}
+
+function parseLink(link: unknown, key: SeasonSpreadsheetKey): string {
+  if (typeof link !== 'string' || !link.trim()) {
+    throw new HttpError(400, `spreadsheets.${key} must be a Google Sheets link`);
+  }
+  return link.trim();
 }
 
 function nhostDb(env: Env): NhostDb {
