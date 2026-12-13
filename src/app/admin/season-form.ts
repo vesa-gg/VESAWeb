@@ -210,6 +210,19 @@ export function describeChanges(changed: string[]): string {
   return changed.map((field) => CHANGED_LABELS[field] ?? field).join(', ');
 }
 
+/**
+ * The edit request for `season`. A date whose day wasn't changed is sent as
+ * stored, so a deadline at 23:59 doesn't snap to midnight; a changed day
+ * means midnight ET, like a new season.
+ */
+export function toSeasonUpdateRequest(form: SeasonForm, season: SeasonRecord): SeasonUpdateRequest {
+  const request = toSeasonRequest(form);
+  for (const field of DATE_FIELDS) {
+    if (form[field] === etDay(season[field])) request[field] = season[field];
+  }
+  return { ...request, season: season.name };
+}
+
 /** A season as the form shows it, for editing. */
 export function seasonToForm(season: SeasonRecord): SeasonForm {
   return {

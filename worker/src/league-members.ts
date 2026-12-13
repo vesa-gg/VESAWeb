@@ -78,6 +78,39 @@ async function searchMembers(request: Request, query: string, env: Env): Promise
   }
 }
 
+/**
+ * A League Discord member by ID, with their name as the bot sees it
+ * (discord.js `user.displayName`: global name, else username); null when they
+ * aren't in the server. Throws HttpError when Discord can't be asked.
+ */
+export async function leagueMemberName(discordId: string, env: Env): Promise<string | null> {
+  if (!env.DISCORD_BOT_TOKEN || !env.LEAGUE_GUILD_ID) {
+    throw new HttpError(503, 'League Discord checks are not configured on this environment');
+  }
+  let response: Response;
+  try {
+    response = await fetch(`${DISCORD_API}/guilds/${env.LEAGUE_GUILD_ID}/members/${discordId}`, {
+      headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    });
+  } catch (err) {
+    throw new HttpError(502, `Discord is unreachable: ${err}`);
+  }
+  if (response.status === 404) {
+    return null;
+  }
+  if (response.status === 429) {
+    throw new HttpError(503, 'Discord is rate limiting member checks; try again in a moment');
+  }
+  if (!response.ok) {
+    throw new HttpError(502, `Discord member lookup failed: ${response.status} ${await response.text()}`);
+  }
+  const member = (await response.json()) as DiscordGuildMember;
+  if (!member.user || member.user.bot) {
+    return null;
+  }
+  return member.user.global_name || member.user.username;
+}
+
 function toLeagueMember(member: DiscordGuildMember, guildId: string): LeagueMember {
   const user = member.user!;
   return {

@@ -12,6 +12,7 @@ import { HttpError, hasura, signedInDiscordUser } from './auth';
 import { leagueApplicationService, leagueService, leagueSignupsEnabled } from './core-services';
 import { errorResponse, jsonResponse } from './http';
 import { applicationErrorResponse } from './league-application';
+import { leagueMemberName } from './league-members';
 
 // GET /api/league-signup -> whether signups are open, and the application form
 //   { open: false } when no season is open for signups, or this environment
@@ -23,7 +24,7 @@ import { applicationErrorResponse } from './league-application';
 //
 //   Authorization: Bearer <Nhost access token>
 //   { teamName, compExperience, daysUnableToPlay, additionalComments,
-//     players: [{ discordUsername, discordId, rank, vesaDivision,
+//     players: [{ discordId, rank, vesaDivision,
 //                 previousTeamName, overstatLink, platform }] x3,
 //     application: { formId, formUpdatedAt, answers } }
 //
@@ -31,8 +32,9 @@ import { applicationErrorResponse } from './league-application';
 // does, but writing Nhost first and mirroring to the active season's signup
 // sheet (see core-services.ts). Core checks that the signed-in caller is one
 // of the three players, resolves overstat links, and validates the
-// application against the season's form. ELO is read from Nhost, not taken
-// from the browser.
+// application against the season's form. Every player must be in the League
+// Discord, and their names come from Discord, not the browser; ELO is read
+// from Nhost.
 export const LEAGUE_SIGNUP_PATH = '/api/league-signup';
 
 const ROUTE = LEAGUE_SIGNUP_PATH;
@@ -72,6 +74,7 @@ export async function handleLeagueSignup(request: Request, env: Env): Promise<Re
     // Checks the form version first (409 "reload"), then the answers (400).
     // Undefined when the season has no form.
     application = await leagueApplicationService(env).prepareSignupApplication(body.application);
+    await fillNames(body.players, env);
     await fillElo(body.players, env);
   } catch (err) {
     return await withSuccessFalse(applicationErrorResponse(ROUTE, err));
@@ -115,6 +118,20 @@ async function openSignup(env: Env): Promise<Response> {
   } catch (err) {
     return errorResponse(`GET ${ROUTE}`, err);
   }
+}
+
+/**
+ * Each player's name from the League Discord, which also checks they're in it.
+ * The browser's name is never used: core saves it as the player's display name.
+ */
+async function fillNames(players: SheetsPlayer[], env: Env): Promise<void> {
+  const names = await Promise.all(players.map((player) => leagueMemberName(player.discordId, env)));
+  names.forEach((name, i) => {
+    if (name === null) {
+      throw new HttpError(400, `Player ${i + 1} isn't in the League Discord`);
+    }
+    players[i]!.name = name;
+  });
 }
 
 /** Each player's ELO from their players row, if they have one. */
@@ -188,7 +205,8 @@ function parsePlayer(raw: unknown, number: number): SheetsPlayer {
   const overstatLink = text(value, 'overstatLink', 300, false);
   const previousTeamName = text(value, 'previousTeamName', MAX_NAME, false);
   return {
-    name: text(value, 'discordUsername', MAX_NAME, true),
+    // Filled from the League Discord by fillNames.
+    name: '',
     discordId,
     ...(overstatLink && { overstatLink }),
     elo: undefined,

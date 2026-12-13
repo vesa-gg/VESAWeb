@@ -18,6 +18,7 @@ import {
   sheetUrl,
   suggestNextName,
   toSeasonRequest,
+  toSeasonUpdateRequest,
   validateSeasonForm,
   type SeasonForm,
   type SeasonRecord,
@@ -329,7 +330,7 @@ export class AdminLeagueSeasonsComponent implements OnInit {
     this.busy.set(true);
     this.error.set(null);
     const result = editing
-      ? await this.api.updateSeason({ ...request, season: editing.name })
+      ? await this.api.updateSeason(toSeasonUpdateRequest(this.form(), editing))
       : await this.api.createSeason(request);
     this.busy.set(false);
     this.confirming.set(false);

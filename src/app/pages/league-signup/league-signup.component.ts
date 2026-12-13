@@ -280,7 +280,6 @@ export class LeagueSignupComponent implements OnInit {
     this.submitting = true;
 
     const players = this.playerIndices.map((idx): SignupPlayer => ({
-      discordUsername: this.memberSelections[idx]!.displayName,
       discordId: this.memberSelections[idx]!.discordId,
       rank: this.form.players[idx].rank,
       vesaDivision: this.form.players[idx].vesaDivision,

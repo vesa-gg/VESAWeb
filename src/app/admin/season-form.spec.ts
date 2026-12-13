@@ -6,6 +6,7 @@ import {
   spreadsheetId,
   suggestNextName,
   toSeasonRequest,
+  toSeasonUpdateRequest,
   validateSeasonForm,
   type SeasonForm,
   type SeasonRecord,
@@ -153,6 +154,18 @@ describe('seasonToForm', () => {
       applicationFormId: '6a1f3c2e-8d4b-4f7a-9c1e-2b5d7e9f0a13',
     });
     expect(validateSeasonForm(form, [])).toEqual([]);
+  });
+});
+
+describe('toSeasonUpdateRequest', () => {
+  it('keeps the stored time of an unchanged date and sends midnight ET for a changed one', () => {
+    const season: SeasonRecord = { ...S15, signupEndDate: '2026-08-07T03:59:00+00:00' };
+    const form = { ...seasonToForm(season), startDate: '2026-08-11' };
+    const request = toSeasonUpdateRequest(form, season);
+    expect(request.season).toBe('S15');
+    expect(request.signupStartDate).toBe(S15.signupStartDate);
+    expect(request.signupEndDate).toBe('2026-08-07T03:59:00+00:00');
+    expect(request.startDate).toBe('2026-08-11T04:00:00.000Z');
   });
 });
 

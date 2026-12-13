@@ -50,7 +50,6 @@ export const PLATFORMS = [
 ];
 
 export interface SignupPlayer {
-  discordUsername: string;
   discordId: string;
   rank: string;
   vesaDivision: string;
