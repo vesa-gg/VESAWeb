@@ -1,7 +1,6 @@
 import type { Env } from './env';
-import { errorResponse, signedInDiscordUser } from './caller';
-import { HttpError } from './me';
-import { jsonResponse } from './http';
+import { HttpError, signedInDiscordUser } from './auth';
+import { errorResponse, jsonResponse } from './http';
 
 // GET /api/league-members?query=<name> -> up to 10 League Discord members whose
 // username or server nickname starts with `query`:

@@ -7,11 +7,10 @@ import {
   type SheetsPlayer,
 } from '@vesa-gg/core/web';
 import type { Env } from './env';
-import { errorResponse, signedInDiscordUser } from './caller';
+import { HttpError, hasura, signedInDiscordUser } from './auth';
 import { leagueApplicationService, leagueService } from './core-services';
-import { jsonResponse } from './http';
+import { errorResponse, jsonResponse } from './http';
 import { applicationErrorResponse } from './league-application';
-import { HttpError, hasura } from './me';
 
 // GET /api/league-signup -> whether signups are open, and the application form
 //   { open: false } when no season is open for signups

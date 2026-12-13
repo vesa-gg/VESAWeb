@@ -11,7 +11,7 @@ import {
   type AlertSink,
 } from '@vesa-gg/core/web';
 import type { Env } from './env';
-import { HttpError } from './me';
+import { HttpError } from './auth';
 
 // Core's services, built the way scrim-bot builds them (src/services/index.ts),
 // with one difference: the website writes Nhost first and mirrors to the
