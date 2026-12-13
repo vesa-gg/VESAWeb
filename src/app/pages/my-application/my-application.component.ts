@@ -81,7 +81,7 @@ import {
               <div class="card-foot">
                 @if (editable(item)) {
                   <span class="muted">You can edit until {{ item.application.signupEndDate | date: 'MMM d, y, h:mm a' }}.</span>
-                  <button type="button" class="btn-primary" (click)="startEdit(i)">Edit Application</button>
+                  <button type="button" class="btn-primary" (click)="startEdit(i)" [disabled]="editingIndex !== null">Edit Application</button>
                 } @else {
                   <span class="muted">
                     {{ item.application.reviewStatus === 'pending'
