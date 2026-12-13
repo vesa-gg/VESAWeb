@@ -5,7 +5,7 @@
     <h1>League Signup & Application</h1>
     <p class="sub">
       Register your team for VESA League play and tell us why you're a good fit. Provide accurate
-      rank and experience info — it directly affects division placement for all 60 players in a lobby.
+      rank and experience info — it directly affects division placement.
       If spots are full or a season is underway, your team is added to the waitlist automatically.
     </p>
   </div>
@@ -89,7 +89,7 @@
                 <label for="daysUnableToPlay">Scheduling Conflicts</label>
                 <textarea id="daysUnableToPlay" rows="2" [(ngModel)]="form.daysUnableToPlay" name="daysUnableToPlay"
                   maxlength="1000" class="input"
-                  placeholder="e.g. One player can't make Tuesdays until February; we'd sub for those weeks"></textarea>
+                  placeholder="e.g. One player can't make Wednesdays, they have basketball"></textarea>
                 <span class="field-hint">If you have a scheduling conflict, what is it, and how much does it affect your team's ability to play? Leave blank for an open schedule.</span>
               </div>
             </div>
@@ -216,7 +216,7 @@
             <div class="form-section">
               <h3>League Rules</h3>
               <p class="section-intro">
-                Answer from the <a routerLink="/league">league rules and schedule</a>.
+                Answer from the <a href="https://discord.com/channels/1292412338749837383/1353862533152243724" target="_blank" rel="noopener">league rules</a> on Discord.
               </p>
               <app-application-questions [questions]="questions" section="rules" [answers]="answers" />
             </div>
