@@ -9,6 +9,7 @@ import { NhostService } from './nhost.service';
  * (src/models/league-application.ts); keep them in step.
  */
 const API = '/api/league-application';
+const SIGNUP_API = '/api/league-signup';
 
 export type ApplicationSection = 'team' | 'rules';
 export type ApplicationReviewStatus = 'pending' | 'accepted' | 'waitlisted' | 'rejected';
@@ -55,6 +56,12 @@ export interface LeagueApplicationView {
   updatedAt: string;
   reviewStatus: ApplicationReviewStatus;
   signupEndDate: string;
+}
+
+export interface OpenLeagueSignup {
+  signupEndDate: string;
+  /** Null when the season takes signups without an application. */
+  form: LeagueApplicationForm | null;
 }
 
 export interface OwnLeagueApplication {
@@ -125,13 +132,16 @@ export function isEditable(application: LeagueApplicationView, now = new Date())
 export class LeagueApplicationService {
   private readonly nhost = inject(NhostService);
 
-  /** The form for the season whose signups are open, or null when it has none. */
-  activeForm(): Observable<LeagueApplicationForm | null> {
+  /**
+   * The season whose signups are open, with its application form (null when
+   * the season takes signups without one). Null when no season is open.
+   */
+  openSignup(): Observable<OpenLeagueSignup | null> {
     return from(
-      fetch(`${API}/form`).then(async res => {
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error(`Could not load the application (${res.status})`);
-        return (await res.json()) as LeagueApplicationForm;
+      fetch(SIGNUP_API).then(async res => {
+        if (!res.ok) throw new Error(`Could not load the signup (${res.status})`);
+        const data = (await res.json()) as { open: boolean; signupEndDate?: string; form?: LeagueApplicationForm | null };
+        return data.open ? { signupEndDate: data.signupEndDate!, form: data.form ?? null } : null;
       }),
     );
   }

@@ -13,6 +13,11 @@ import { jsonResponse } from './http';
 import { applicationErrorResponse } from './league-application';
 import { HttpError, hasura } from './me';
 
+// GET /api/league-signup -> whether signups are open, and the application form
+//   { open: false } when no season is open for signups
+//   { open: true, signupEndDate, form } where form is null when the season
+//   takes signups without an application. Public.
+//
 // POST /api/league-signup -> { success: true, timing }
 //
 //   Authorization: Bearer <Nhost access token>
@@ -44,6 +49,9 @@ interface SignupBody {
 }
 
 export async function handleLeagueSignup(request: Request, env: Env): Promise<Response> {
+  if (request.method === 'GET') {
+    return openSignup(env);
+  }
   if (request.method !== 'POST') {
     return jsonResponse({ success: false, error: 'Method not allowed' }, 405);
   }
@@ -87,6 +95,15 @@ export async function handleLeagueSignup(request: Request, env: Env): Promise<Re
     console.error(`${ROUTE} failed:`, err);
     const message = err instanceof Error ? err.message : 'Signup failed; try again shortly';
     return jsonResponse({ success: false, error: message }, 422);
+  }
+}
+
+async function openSignup(env: Env): Promise<Response> {
+  try {
+    const signup = await leagueApplicationService(env).getOpenSignup();
+    return jsonResponse(signup ? { open: true, ...signup } : { open: false });
+  } catch (err) {
+    return errorResponse(`GET ${ROUTE}`, err);
   }
 }
 

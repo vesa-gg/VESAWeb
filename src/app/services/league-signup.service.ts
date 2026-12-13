@@ -67,7 +67,8 @@ export interface SignupPayload {
   daysUnableToPlay: string;
   additionalComments: string;
   players: [SignupPlayer, SignupPlayer, SignupPlayer];
-  application: {
+  /** Only when the season has an application form. */
+  application?: {
     formId: string;
     answers: LeagueApplicationAnswers;
   };

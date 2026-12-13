@@ -17,6 +17,7 @@ import {
 } from '../../services/league-signup.service';
 import {
   ApplicationQuestion,
+  ApplicationSection,
   LeagueApplicationAnswers,
   LeagueApplicationService,
   answersToSubmit,
@@ -49,13 +50,25 @@ interface SignupForm {
 
 const DISCORD_JOINED_KEY = 'vesa-league-discord-joined';
 
+interface SignupStep {
+  label: string;
+  /** The application section this step shows; none for Team & Roster. */
+  section?: ApplicationSection;
+}
+
+const APPLICATION_STEPS: SignupStep[] = [
+  { label: 'About Your Team', section: 'team' },
+  { label: 'League Rules', section: 'rules' },
+];
+
 function emptyRosterPlayer(): RosterPlayer {
   return { rank: '', vesaDivision: '', previousTeamName: '', overstatLink: '', platform: '' };
 }
 
 /**
- * League signup with the league application. Three steps on one page: team
- * and roster, About Your Team, and League Rules. The application questions
+ * League signup with the league application. Team and roster first, then,
+ * when the season has an application form, About Your Team and League Rules.
+ * A season without a form takes the signup alone. The application questions
  * come from the season's form in Nhost (core's LeagueApplicationService, via
  * the Worker). Players are picked from League Discord members, and the
  * signed-in user must be one of them; the Worker checks both again.
@@ -116,14 +129,16 @@ function emptyRosterPlayer(): RosterPlayer {
         <!-- Form -->
         @if (discordJoined && !submitted && auth.signedIn()) {
           <div class="form-card">
-            <ol class="stepper" aria-label="Signup steps">
-              @for (label of stepLabels; track label; let i = $index) {
-                <li [class.active]="step === i + 1" [class.done]="step > i + 1"
-                  [attr.aria-current]="step === i + 1 ? 'step' : null">
-                  <span class="step-num">{{ i + 1 }}</span>{{ label }}
-                </li>
-              }
-            </ol>
+            @if (steps.length > 1) {
+              <ol class="stepper" aria-label="Signup steps">
+                @for (s of steps; track s.label; let i = $index) {
+                  <li [class.active]="step === i + 1" [class.done]="step > i + 1"
+                    [attr.aria-current]="step === i + 1 ? 'step' : null">
+                    <span class="step-num">{{ i + 1 }}</span>{{ s.label }}
+                  </li>
+                }
+              </ol>
+            }
 
             <form (ngSubmit)="onSubmit()" #signupForm="ngForm">
               <!-- Step 1: team and roster. Hidden, not removed, so the form keeps validating it. -->
@@ -284,7 +299,7 @@ function emptyRosterPlayer(): RosterPlayer {
               </div>
 
               <!-- Step 2: why the team is a good fit -->
-              @if (step === 2) {
+              @if (currentSection() === 'team') {
                 <div class="form-section">
                   <h3>About Your Team</h3>
                   <p class="section-intro">
@@ -296,7 +311,7 @@ function emptyRosterPlayer(): RosterPlayer {
               }
 
               <!-- Step 3: league rules -->
-              @if (step === 3) {
+              @if (currentSection() === 'rules') {
                 <div class="form-section">
                   <h3>League Rules</h3>
                   <p class="section-intro">
@@ -310,7 +325,7 @@ function emptyRosterPlayer(): RosterPlayer {
                 @if (step === 1) {
                   <p class="form-note">
                     Inaccurate rank or experience info affects division placement for every team in
-                    your lobby. Admins will reach out via Discord once your application is reviewed.
+                    your lobby. Admins will reach out via Discord once your {{ formId ? 'application' : 'signup' }} is reviewed.
                     Teams are waitlisted automatically if spots are full or the season is underway.
                   </p>
                 }
@@ -324,11 +339,11 @@ function emptyRosterPlayer(): RosterPlayer {
                   @if (step > 1) {
                     <button type="button" class="btn-outline" (click)="back()">Back</button>
                   }
-                  @if (step < 3) {
+                  @if (step < steps.length) {
                     <button type="button" class="btn-submit" [disabled]="!canContinue(signupForm.invalid ?? true)" (click)="next()">Next</button>
                   } @else {
                     <button type="submit" class="btn-submit" [disabled]="signupForm.invalid || !canContinue(false) || submitting">
-                      {{ submitting ? 'Submitting…' : 'Submit Application' }}
+                      {{ submitting ? 'Submitting…' : formId ? 'Submit Application' : 'Submit Signup' }}
                     </button>
                   }
                 </div>
@@ -341,15 +356,17 @@ function emptyRosterPlayer(): RosterPlayer {
         @if (submitted) {
           <div class="success-card">
             <div class="success-icon">✓</div>
-            <h2>Application Received</h2>
+            <h2>{{ formId ? 'Application' : 'Signup' }} Received</h2>
             <p>
-              We've received the application for <strong>{{ form.teamName }}</strong>.
+              We've received the {{ formId ? 'application' : 'signup' }} for <strong>{{ form.teamName }}</strong>.
               League admins will reach out via Discord once your team has been reviewed and placed.
             </p>
-            <p>
-              Any of your three players can view or edit it on
-              <a routerLink="/league/application">My Application</a> until signups close or admins review it.
-            </p>
+            @if (formId) {
+              <p>
+                Any of your three players can view or edit it on
+                <a routerLink="/league/application">My Application</a> until signups close or admins review it.
+              </p>
+            }
             <div class="success-actions">
               <a [href]="discordInviteUrl" target="_blank" rel="noopener noreferrer" class="btn-discord">
                 Join League Discord
@@ -914,13 +931,14 @@ export class LeagueSignupComponent implements OnInit {
   readonly season = CURRENT_SEASON;
   readonly playerIndices = [0, 1, 2];
   readonly discordInviteUrl = environment.discord.inviteUrl;
-  readonly stepLabels = ['Team & Roster', 'About Your Team', 'League Rules'];
-
-  step: 1 | 2 | 3 = 1;
+  /** Team & Roster, then one step per application section that has questions. */
+  steps: SignupStep[] = [{ label: 'Team & Roster' }];
+  /** 1-based index into steps. */
+  step = 1;
   formId = '';
   questions: ApplicationQuestion[] = [];
   answers: LeagueApplicationAnswers = {};
-  /** False until the season's application form has loaded or turned out not to exist. */
+  /** False until we know whether signups are open and whether the season has an application. */
   formLoaded = false;
   formError: string | null = null;
 
@@ -953,19 +971,26 @@ export class LeagueSignupComponent implements OnInit {
   ngOnInit() {
     this.discordJoined = localStorage.getItem(DISCORD_JOINED_KEY) === 'true';
     void this.auth.ready.then(() => (this.authReady = true));
-    this.leagueApplicationService.activeForm().subscribe({
-      next: form => {
-        this.formLoaded = true;
-        if (!form) {
-          this.formError = 'League applications are not open right now. Check the League Discord for when signups open.';
+    this.leagueApplicationService.openSignup().subscribe({
+      next: signup => {
+        if (!signup) {
+          this.formError = 'League signups are not open right now. Check the League Discord for when they open.';
           return;
         }
-        this.formId = form.id;
-        this.questions = form.questions;
+        this.formLoaded = true;
+        // A season without an application form takes plain signups: step 1 only.
+        if (signup.form) {
+          this.formId = signup.form.id;
+          this.questions = signup.form.questions;
+          this.steps = [
+            { label: 'Team & Roster' },
+            ...APPLICATION_STEPS.filter(s => this.questions.some(q => q.section === s.section)),
+          ];
+        }
       },
       error: err => {
-        this.formError = 'The application failed to load. Refresh the page, or reach out in Discord if it keeps failing.';
-        console.error('League application failed to load', err);
+        this.formError = 'The signup failed to load. Refresh the page, or reach out in Discord if it keeps failing.';
+        console.error('League signup failed to load', err);
       },
     });
   }
@@ -977,9 +1002,15 @@ export class LeagueSignupComponent implements OnInit {
 
   /** Whether the current step is filled in. Step 1 also relies on the form's own validation. */
   canContinue(step1Invalid: boolean): boolean {
-    if (!this.formLoaded || !this.formId) return false;
-    if (this.step === 1) return !step1Invalid && this.rosterComplete();
-    return isSectionComplete(this.questions, this.step === 2 ? 'team' : 'rules', this.answers);
+    if (!this.formLoaded) return false;
+    const section = this.currentSection();
+    if (!section) return !step1Invalid && this.rosterComplete();
+    return isSectionComplete(this.questions, section, this.answers);
+  }
+
+  /** The application section the current step shows, or null on Team & Roster. */
+  currentSection(): ApplicationSection | null {
+    return this.steps[this.step - 1]?.section ?? null;
   }
 
   next() {
@@ -989,15 +1020,15 @@ export class LeagueSignupComponent implements OnInit {
         if (this.overstatErrors[i]) return;
       }
     }
-    if (this.step < 3) {
-      this.step = (this.step + 1) as 2 | 3;
+    if (this.step < this.steps.length) {
+      this.step += 1;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
   back() {
     if (this.step > 1) {
-      this.step = (this.step - 1) as 1 | 2;
+      this.step -= 1;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
@@ -1093,7 +1124,7 @@ export class LeagueSignupComponent implements OnInit {
   onSubmit() {
     if (this.submitting) return;
     // Enter in a step-1 field submits the form; treat it as Next.
-    if (this.step < 3) {
+    if (this.step < this.steps.length) {
       if (this.canContinue(false)) this.next();
       return;
     }
@@ -1128,10 +1159,12 @@ export class LeagueSignupComponent implements OnInit {
       daysUnableToPlay: this.form.daysUnableToPlay.trim(),
       additionalComments: this.form.additionalComments.trim(),
       players,
-      application: {
-        formId: this.formId,
-        answers: answersToSubmit(this.questions, this.answers),
-      },
+      ...(this.formId && {
+        application: {
+          formId: this.formId,
+          answers: answersToSubmit(this.questions, this.answers),
+        },
+      }),
     };
 
     this.leagueSignupService.submit(payload).subscribe({

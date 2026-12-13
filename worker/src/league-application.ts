@@ -10,11 +10,11 @@ import { jsonResponse, matchPrefix } from './http';
 
 // League applications, through core's LeagueApplicationService:
 //
-//   GET /api/league-application/form           the open season's form; 404 when it has none (public)
 //   GET /api/league-application/mine           the caller's teams' applications, each with its form
 //   PUT /api/league-application/teams/{teamId} { answers } -> the updated application
 //
-// The last two need `Authorization: Bearer <Nhost access token>`. Core decides
+// Both need `Authorization: Bearer <Nhost access token>`. The open season's
+// form comes with GET /api/league-signup. Core decides
 // who may see or edit what (one of the team's three players, before signups
 // close, while the review is pending) and checks every answer against the form.
 // Scores and review notes are never returned here.
@@ -31,9 +31,6 @@ export function handleLeagueApplicationRoute(
   if (!matchPrefix(url.pathname, LEAGUE_APPLICATION_PATH)) {
     return null;
   }
-  if (url.pathname === `${ROUTE}/form`) {
-    return request.method === 'GET' ? activeForm(env) : methodNotAllowed();
-  }
   if (url.pathname === `${ROUTE}/mine`) {
     return request.method === 'GET' ? mine(request, env) : methodNotAllowed();
   }
@@ -46,18 +43,6 @@ export function handleLeagueApplicationRoute(
 
 function methodNotAllowed(): Response {
   return jsonResponse({ error: 'Method not allowed' }, 405);
-}
-
-async function activeForm(env: Env): Promise<Response> {
-  try {
-    const form = await leagueApplicationService(env).getActiveSeasonForm();
-    if (!form) {
-      return jsonResponse({ error: 'League applications are not open right now' }, 404);
-    }
-    return jsonResponse(form);
-  } catch (err) {
-    return errorResponse(`${ROUTE}/form`, err);
-  }
 }
 
 async function mine(request: Request, env: Env): Promise<Response> {
