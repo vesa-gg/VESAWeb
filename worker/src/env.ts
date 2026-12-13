@@ -14,8 +14,6 @@ export interface Env {
   LEAGUE_GUILD_ID?: string;
   /** Secret: the whole Google service-account key JSON. */
   GOOGLE_SERVICE_ACCOUNT_KEY?: string;
-  /** Var: set to turn website league signups on (Previews leave it empty). Signups go to the active season's signup_sheet in Nhost. */
-  LEAGUE_SIGNUP_SHEET_ID?: string;
-  /** Var: tab in that spreadsheet; defaults to "Discord Submittals". */
-  LEAGUE_SIGNUP_SHEET_TAB?: string;
+  /** Var: "true" turns website league signups on; anything else is off. Signups write to Nhost and the active season's signup_sheet. */
+  LEAGUE_SIGNUPS_ENABLED?: string;
 }

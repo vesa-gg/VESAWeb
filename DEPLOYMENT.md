@@ -121,10 +121,12 @@ if the sheet ever needs to change):
    Variables and Secrets, add `GOOGLE_SERVICE_ACCOUNT_KEY` with the **entire
    contents of the downloaded JSON file** as the value (not just the
    private key — the Worker reads `client_email` and `private_key` out of it).
-6. `LEAGUE_SIGNUP_SHEET_ID` is set as a non-secret var in `wrangler.jsonc`.
-   It now only switches website signups on (Previews leave it empty so they
-   can't write production signups); the sheet itself comes from the season
-   in Nhost.
+6. `LEAGUE_SIGNUPS_ENABLED` is a non-secret var in `wrangler.jsonc`: `"true"`
+   turns website signups on; with anything else the page says signups aren't
+   open. It's on for prod and dev and off for Previews. The sheet itself comes
+   from the season in Nhost. **dev.vesa.gg uses production Nhost**, so a test
+   signup there adds a real team to the active season and its signup sheet;
+   remove it from both afterwards.
 
 **Optional hardening** (not required for launch, worth doing after): add a
 Cloudflare **Rate Limiting Rule** (Security → WAF) on `POST /api/league-signup`

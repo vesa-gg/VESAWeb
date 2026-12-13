@@ -3,8 +3,8 @@
 export const environment = {
   production: false,
   nhost: {
-    subdomain: 'bsgzgiiagytbnyqsvebl',
-    region: 'us-east-1'
+    subdomain: 'local',
+    region: 'local'
   },
   discord: {
     inviteUrl: 'https://chat.vesa.gg/league'

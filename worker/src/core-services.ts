@@ -46,13 +46,22 @@ export function leagueApplicationService(env: Env): LeagueApplicationService {
 }
 
 /**
+ * Whether this environment takes website signups. Preview deployments don't,
+ * so they can't write production signups.
+ */
+export function leagueSignupsEnabled(env: Env): boolean {
+  return env.LEAGUE_SIGNUPS_ENABLED === 'true';
+}
+
+/**
  * LeagueService writing Nhost first, then the active season's signup sheet
- * (league_seasons.signup_sheet in Nhost). LEAGUE_SIGNUP_SHEET_ID is only the
- * on-switch: Preview deployments leave it empty so they can't write
- * production signups.
+ * (league_seasons.signup_sheet in Nhost).
  */
 export function leagueService(env: Env): LeagueService {
-  if (!env.GOOGLE_SERVICE_ACCOUNT_KEY || !env.LEAGUE_SIGNUP_SHEET_ID) {
+  if (!leagueSignupsEnabled(env)) {
+    throw new HttpError(503, 'League signups are turned off on this environment');
+  }
+  if (!env.GOOGLE_SERVICE_ACCOUNT_KEY) {
     throw new HttpError(503, 'League signup is not configured on this environment');
   }
   const db = nhostDb(env);

@@ -9,12 +9,13 @@ import {
 } from '@vesa-gg/core/web';
 import type { Env } from './env';
 import { HttpError, hasura, signedInDiscordUser } from './auth';
-import { leagueApplicationService, leagueService } from './core-services';
+import { leagueApplicationService, leagueService, leagueSignupsEnabled } from './core-services';
 import { errorResponse, jsonResponse } from './http';
 import { applicationErrorResponse } from './league-application';
 
 // GET /api/league-signup -> whether signups are open, and the application form
-//   { open: false } when no season is open for signups
+//   { open: false } when no season is open for signups, or this environment
+//   doesn't take them (LEAGUE_SIGNUPS_ENABLED)
 //   { open: true, signupEndDate, form } where form is null when the season
 //   takes signups without an application. Public.
 //
@@ -102,6 +103,13 @@ export async function handleLeagueSignup(request: Request, env: Env): Promise<Re
 
 async function openSignup(env: Env): Promise<Response> {
   try {
+    if (!leagueSignupsEnabled(env)) {
+      return jsonResponse({ open: false });
+    }
+    if (!env.GOOGLE_SERVICE_ACCOUNT_KEY) {
+      // POST needs it, so don't offer a form that can't be submitted.
+      throw new HttpError(503, 'League signup is not configured on this environment');
+    }
     const signup = await leagueApplicationService(env).getOpenSignup();
     return jsonResponse(signup ? { open: true, ...signup } : { open: false });
   } catch (err) {
