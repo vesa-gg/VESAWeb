@@ -1,4 +1,4 @@
-import { Component, DoCheck, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, DoCheck, OnInit, ChangeDetectionStrategy, effect, inject, untracked } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -55,8 +55,10 @@ const DISCORD_JOINED_KEY = 'vesa-league-discord-joined';
 const DRAFT_KEY = 'vesa-league-signup-draft';
 
 interface SignupDraft {
-  /** The season's signup end date: a draft only comes back for the same season. */
+  /** The season's ID: a draft only comes back for the same season. */
   season: string;
+  /** The Nhost user who wrote it: a draft only comes back for them. */
+  user: string;
   step: number;
   form: SignupForm;
   members: (LeagueMember | null)[];
@@ -152,7 +154,19 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
 
   /** Set once the open season is known, so drafts are saved and restored for it. */
   private draftSeason: string | null = null;
+  /** The signed-in user the form on screen belongs to; null while signed out. */
+  private draftUser: string | null = null;
   private savedDraft = '';
+
+  /**
+   * On a shared computer, the next person mustn't see the last one's roster
+   * and answers: signing out clears the form and this tab's draft, and a
+   * draft only comes back for the user who wrote it.
+   */
+  private readonly watchUser = effect(() => {
+    const userId = this.auth.userId();
+    untracked(() => this.onUserChange(userId));
+  });
 
   ngOnInit() {
     this.discordJoined = localStorage.getItem(DISCORD_JOINED_KEY) === 'true';
@@ -177,7 +191,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
         }
         // The season's ID, not its signup deadline, which admins can edit.
         this.draftSeason = signup.seasonId;
-        this.restoreDraft();
+        if (this.draftUser) this.restoreDraft();
       },
       error: err => {
         this.formError = 'The signup failed to load. Refresh the page, or reach out in Discord if it keeps failing.';
@@ -188,9 +202,10 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
 
   /** Saves the signup in progress whenever it changes (cheap: one small JSON string). */
   ngDoCheck() {
-    if (!this.draftSeason || this.submitted) return;
+    if (!this.draftSeason || !this.draftUser || this.submitted) return;
     const draft: SignupDraft = {
       season: this.draftSeason,
+      user: this.draftUser,
       step: this.step,
       form: this.form,
       members: this.memberSelections,
@@ -218,7 +233,14 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     } catch {
       draft = null;
     }
-    if (!draft || draft.season !== this.draftSeason || !Array.isArray(draft.form?.players)) return;
+    if (
+      !draft ||
+      draft.season !== this.draftSeason ||
+      draft.user !== this.draftUser ||
+      !Array.isArray(draft.form?.players)
+    ) {
+      return;
+    }
     this.form = {
       ...this.form,
       ...draft.form,
@@ -247,6 +269,38 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
       if (section && !isSectionComplete(this.questions, section, this.answers)) return step;
     }
     return savedStep;
+  }
+
+  private onUserChange(userId: string | null) {
+    if (userId === this.draftUser) return;
+    if (this.draftUser !== null) {
+      // Signed out, or another account: drop what the last user entered. (A
+      // null before the session is restored isn't a sign-out, so it keeps the
+      // stored draft.)
+      this.resetSignup();
+      if (userId === null) sessionStorage.removeItem(DRAFT_KEY);
+    }
+    this.draftUser = userId;
+    if (userId && this.draftSeason) this.restoreDraft();
+  }
+
+  /** Back to a blank signup on the first step. */
+  private resetSignup() {
+    this.form = {
+      teamName: '',
+      compExperience: '',
+      daysUnableToPlay: '',
+      additionalComments: '',
+      players: [emptyRosterPlayer(), emptyRosterPlayer(), emptyRosterPlayer()],
+    };
+    this.answers = {};
+    this.step = 1;
+    this.memberSelections = [null, null, null];
+    this.playerRecords = [null, null, null];
+    this.playerMeta = this.playerIndices.map(() => ({ overstatLocked: false, overstatLoading: false }));
+    this.overstatErrors = [null, null, null];
+    this.submitError = null;
+    this.savedDraft = '';
   }
 
   acknowledgeDiscordJoined() {
