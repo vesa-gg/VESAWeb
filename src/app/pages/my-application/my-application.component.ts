@@ -256,7 +256,7 @@ export class MyApplicationComponent implements OnInit {
     this.saving = true;
     this.saveError = null;
     const answers = answersToSubmit(item.form.questions, this.draft);
-    this.leagueApplicationService.update(item.application.teamId, answers).subscribe({
+    this.leagueApplicationService.update(item.application.teamId, answers, item.application.updatedAt).subscribe({
       next: application => {
         item.application = application;
         this.saving = false;

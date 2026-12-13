@@ -11,7 +11,8 @@ import { errorResponse, jsonResponse, matchPrefix } from './http';
 // League applications, through core's LeagueApplicationService:
 //
 //   GET /api/league-application/mine           the caller's teams' applications, each with its form
-//   PUT /api/league-application/teams/{teamId} { answers } -> the updated application
+//   PUT /api/league-application/teams/{teamId} { answers, updatedAt } -> the updated application
+//     (updatedAt as loaded; 409 if a teammate saved since)
 //
 // Both need `Authorization: Bearer <Nhost access token>`. The open season's
 // form comes with GET /api/league-signup. Core decides
@@ -58,15 +59,26 @@ async function mine(request: Request, env: Env): Promise<Response> {
 }
 
 async function editAnswers(request: Request, teamId: string, env: Env): Promise<Response> {
-  let body: { answers?: unknown };
+  let body: { answers?: unknown; updatedAt?: unknown };
   try {
     body = await request.json();
   } catch {
     return jsonResponse({ error: 'Invalid JSON body' }, 400);
   }
+  // The application's updatedAt as the player loaded it, passed back exactly:
+  // core refuses the edit if a teammate saved since.
+  if (typeof body?.updatedAt !== 'string' || !body.updatedAt) {
+    return jsonResponse({ error: 'updatedAt is required' }, 400);
+  }
+  const loadedUpdatedAt = body.updatedAt;
   try {
     const caller = await signedInDiscordUser(request, env);
-    const application = await leagueApplicationService(env).editTeamApplication(caller, teamId, body?.answers);
+    const application = await leagueApplicationService(env).editTeamApplication(
+      caller,
+      teamId,
+      body.answers,
+      loadedUpdatedAt,
+    );
     return jsonResponse(application);
   } catch (err) {
     return applicationErrorResponse(`${ROUTE}/teams`, err);
