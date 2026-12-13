@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, DoCheck, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -51,6 +51,17 @@ interface SignupForm {
 }
 
 const DISCORD_JOINED_KEY = 'vesa-league-discord-joined';
+/** The signup in progress, kept for this tab so a reload doesn't lose it. */
+const DRAFT_KEY = 'vesa-league-signup-draft';
+
+interface SignupDraft {
+  /** The season's signup end date: a draft only comes back for the same season. */
+  season: string;
+  step: number;
+  form: SignupForm;
+  members: (LeagueMember | null)[];
+  answers: LeagueApplicationAnswers;
+}
 
 interface SignupStep {
   label: string;
@@ -82,7 +93,7 @@ function emptyRosterPlayer(): RosterPlayer {
     styleUrl: './league-signup.component.css',
     changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class LeagueSignupComponent implements OnInit {
+export class LeagueSignupComponent implements OnInit, DoCheck {
   readonly auth = inject(AuthService);
   private readonly nhostService = inject(NhostService);
   private readonly leagueSignupService = inject(LeagueSignupService);
@@ -139,6 +150,10 @@ export class LeagueSignupComponent implements OnInit {
   /** The players-table row for each picked member, if they have one. */
   playerRecords: (Player | null)[] = [null, null, null];
 
+  /** Set once the open season is known, so drafts are saved and restored for it. */
+  private draftSeason: string | null = null;
+  private savedDraft = '';
+
   ngOnInit() {
     this.discordJoined = localStorage.getItem(DISCORD_JOINED_KEY) === 'true';
     void this.auth.ready.then(() => (this.authReady = true));
@@ -160,11 +175,61 @@ export class LeagueSignupComponent implements OnInit {
             ...APPLICATION_STEPS.filter(s => this.questions.some(q => q.section === s.section)),
           ];
         }
+        this.draftSeason = signup.signupEndDate;
+        this.restoreDraft();
       },
       error: err => {
         this.formError = 'The signup failed to load. Refresh the page, or reach out in Discord if it keeps failing.';
         console.error('League signup failed to load', err);
       },
+    });
+  }
+
+  /** Saves the signup in progress whenever it changes (cheap: one small JSON string). */
+  ngDoCheck() {
+    if (!this.draftSeason || this.submitted) return;
+    const draft: SignupDraft = {
+      season: this.draftSeason,
+      step: this.step,
+      form: this.form,
+      members: this.memberSelections,
+      answers: this.answers,
+    };
+    const json = JSON.stringify(draft);
+    if (json === this.savedDraft) return;
+    this.savedDraft = json;
+    try {
+      sessionStorage.setItem(DRAFT_KEY, json);
+    } catch {
+      // Storage full or blocked: the signup still works, it just won't survive a reload.
+    }
+  }
+
+  /**
+   * Brings back this tab's draft for the same season, e.g. after reloading on
+   * "the questions changed". Answers to questions that no longer exist are
+   * kept but never shown or sent (answersToSubmit).
+   */
+  private restoreDraft() {
+    let draft: SignupDraft | null = null;
+    try {
+      draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null') as SignupDraft | null;
+    } catch {
+      draft = null;
+    }
+    if (!draft || draft.season !== this.draftSeason || !Array.isArray(draft.form?.players)) return;
+    this.form = {
+      ...this.form,
+      ...draft.form,
+      players: this.playerIndices.map(i => ({ ...emptyRosterPlayer(), ...draft!.form.players[i] })),
+    };
+    this.answers = draft.answers ?? {};
+    this.step = Math.min(Math.max(1, draft.step || 1), this.steps.length);
+    this.playerIndices.forEach(i => {
+      const member = draft!.members?.[i] ?? null;
+      this.memberSelections[i] = member;
+      // Locks the Overstat link again if the player already has one on record.
+      if (member) this.lookupPlayer(i, member.discordId);
     });
   }
 
@@ -310,6 +375,7 @@ export class LeagueSignupComponent implements OnInit {
         this.submitting = false;
         this.submitted = true;
         this.teamId = teamId;
+        sessionStorage.removeItem(DRAFT_KEY);
       },
       error: (err: Error) => {
         this.submitting = false;

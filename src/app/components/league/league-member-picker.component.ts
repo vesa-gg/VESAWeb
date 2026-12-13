@@ -20,7 +20,7 @@ import { LeagueMember, LeagueMembersService } from '../../services/league-member
     } @else {
       <div class="autocomplete-wrap">
         <input [id]="inputId" type="text" [value]="query"
-          placeholder="Search the League Discord by name…" class="input" autocomplete="off"
+          placeholder="Discord username, League server nickname, or user ID" class="input" autocomplete="off"
           (input)="onInput($any($event.target).value)"
           (blur)="scheduleHide()"
           (focus)="dropdownVisible = results.length > 0" />
@@ -36,7 +36,11 @@ import { LeagueMember, LeagueMembersService } from '../../services/league-member
               @if (searchError) {
                 <div class="search-empty search-error" role="alert">{{ searchError }}</div>
               } @else {
-                <div class="search-empty">No League Discord members match. Every player must join the server first.</div>
+                <div class="search-empty">
+                  No League Discord member matches. Search finds Discord usernames (the &#64;name) and League server
+                  nicknames, not display names, so try one of those or paste their Discord user ID. Every player must
+                  have joined the League Discord.
+                </div>
               }
             }
           </div>

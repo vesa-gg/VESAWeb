@@ -5,6 +5,8 @@ import { errorResponse, jsonResponse } from './http';
 // GET /api/league-members?query=<name> -> up to 10 League Discord members whose
 // username or server nickname starts with `query`:
 //   [{ discordId, displayName, username, avatarUrl }]
+// Discord's search doesn't match global display names, so a query that is a
+// Discord user ID looks that member up directly instead.
 //
 // For the league signup's player picker, so every player on a team is a
 // League Discord member with a known Discord ID. Signed-in callers only, so
@@ -16,6 +18,7 @@ const DISCORD_API = 'https://discord.com/api/v10';
 const MIN_QUERY = 2;
 const MAX_QUERY = 32;
 const LIMIT = 10;
+const DISCORD_ID = /^\d{17,20}$/;
 
 export interface LeagueMember {
   discordId: string;
@@ -50,6 +53,13 @@ async function searchMembers(request: Request, query: string, env: Env): Promise
     await signedInDiscordUser(request, env);
     if (!env.DISCORD_BOT_TOKEN || !env.LEAGUE_GUILD_ID) {
       throw new HttpError(503, 'Member search is not configured on this environment');
+    }
+    if (DISCORD_ID.test(query)) {
+      const member = await fetchMember(query, env);
+      const members = member ? [toLeagueMember(member, env.LEAGUE_GUILD_ID)] : [];
+      return new Response(JSON.stringify(members), {
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+      });
     }
     const search = new URL(`${DISCORD_API}/guilds/${env.LEAGUE_GUILD_ID}/members/search`);
     search.searchParams.set('query', query);
@@ -87,6 +97,12 @@ export async function leagueMemberName(discordId: string, env: Env): Promise<str
   if (!env.DISCORD_BOT_TOKEN || !env.LEAGUE_GUILD_ID) {
     throw new HttpError(503, 'League Discord checks are not configured on this environment');
   }
+  const member = await fetchMember(discordId, env);
+  return member ? member.user!.global_name || member.user!.username : null;
+}
+
+/** A League Discord member (not a bot) by ID, or null when they aren't in the server. */
+async function fetchMember(discordId: string, env: Env): Promise<DiscordGuildMember | null> {
   let response: Response;
   try {
     response = await fetch(`${DISCORD_API}/guilds/${env.LEAGUE_GUILD_ID}/members/${discordId}`, {
@@ -105,10 +121,7 @@ export async function leagueMemberName(discordId: string, env: Env): Promise<str
     throw new HttpError(502, `Discord member lookup failed: ${response.status} ${await response.text()}`);
   }
   const member = (await response.json()) as DiscordGuildMember;
-  if (!member.user || member.user.bot) {
-    return null;
-  }
-  return member.user.global_name || member.user.username;
+  return member.user && !member.user.bot ? member : null;
 }
 
 function toLeagueMember(member: DiscordGuildMember, guildId: string): LeagueMember {
