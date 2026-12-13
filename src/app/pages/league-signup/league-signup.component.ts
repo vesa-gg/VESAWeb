@@ -115,8 +115,16 @@ function emptyRosterPlayer(): RosterPlayer {
           </div>
         }
 
+        <!-- Signups closed, or the signup failed to load: nothing to fill in -->
+        @if (discordJoined && !submitted && formError) {
+          <div class="discord-gate">
+            <h2>{{ signupsClosed ? 'Signups Are Closed' : 'Signup Unavailable' }}</h2>
+            <p>{{ formError }}</p>
+          </div>
+        }
+
         <!-- Sign-in gate: only signed-in users can apply -->
-        @if (discordJoined && !submitted && authReady && !auth.signedIn()) {
+        @if (discordJoined && !submitted && !formError && authReady && !auth.signedIn()) {
           <div class="discord-gate">
             <h2>Sign In to Apply</h2>
             <p>
@@ -128,7 +136,7 @@ function emptyRosterPlayer(): RosterPlayer {
         }
 
         <!-- Form -->
-        @if (discordJoined && !submitted && auth.signedIn()) {
+        @if (discordJoined && !submitted && !formError && auth.signedIn()) {
           <div class="form-card">
             @if (steps.length > 1) {
               <ol class="stepper" aria-label="Signup steps">
@@ -329,9 +337,6 @@ function emptyRosterPlayer(): RosterPlayer {
                     your lobby. Admins will reach out via Discord once your {{ formId ? 'application' : 'signup' }} is reviewed.
                     Teams are waitlisted automatically if spots are full or the season is underway.
                   </p>
-                }
-                @if (formError) {
-                  <p class="error-banner">{{ formError }}</p>
                 }
                 @if (submitError) {
                   <p class="error-banner">{{ submitError }}</p>
@@ -944,7 +949,10 @@ export class LeagueSignupComponent implements OnInit {
   answers: LeagueApplicationAnswers = {};
   /** False until we know whether signups are open and whether the season has an application. */
   formLoaded = false;
+  /** Set when the signup can't be filled in at all; replaces the form. */
   formError: string | null = null;
+  /** No season has signups open (as opposed to the signup failing to load). */
+  signupsClosed = false;
 
   form: SignupForm = {
     teamName: '',
@@ -978,6 +986,7 @@ export class LeagueSignupComponent implements OnInit {
     this.leagueApplicationService.openSignup().subscribe({
       next: signup => {
         if (!signup) {
+          this.signupsClosed = true;
           this.formError = 'League signups are not open right now. Check the League Discord for when they open.';
           return;
         }
