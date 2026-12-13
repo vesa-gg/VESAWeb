@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { ChipComponent } from '../../components/ui';
 import { AdminSessionService } from '../../admin/admin-session.service';
 import {
@@ -58,7 +58,9 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
     <div class="panel-block">
       <div class="panel-head">
         <h3>{{ editing() ? 'Edit ' + editing()!.name : 'New season' }}</h3>
-        <span class="hint">{{ load()?.source === 'live' ? 'Live' : 'Preview · sample seasons' }}</span>
+        @if (!liveOnly) {
+          <span class="hint">{{ load()?.source === 'live' ? 'Live' : 'Preview · sample seasons' }}</span>
+        }
       </div>
       <div class="panel-body">
         <p class="note">
@@ -74,7 +76,11 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
 
         @if (load(); as l) {
           @if (l.source === 'sample') {
-            <div class="banner warn" role="status">Showing sample seasons: {{ l.reason }}. Creating a season needs the live site.</div>
+            @if (liveOnly) {
+              <div class="banner error" role="alert">Seasons failed to load: {{ l.reason }}.</div>
+            } @else {
+              <div class="banner warn" role="status">Showing sample seasons: {{ l.reason }}. Creating a season needs the live site.</div>
+            }
           }
           @if (createDisabledReason(); as reason) {
             <div class="banner warn" role="status">{{ reason }}.</div>
@@ -179,7 +185,7 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
         </form>
       </div>
 
-      @if (load(); as l) {
+      @if (shownLoad(); as l) {
         <table class="admin-table">
           <thead>
             <tr>
@@ -248,6 +254,11 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
 export class AdminLeagueSeasonsComponent implements OnInit {
   /** Emits what would have been saved, for the preview notice. */
   @Output() preview = new EventEmitter<string>();
+  /**
+   * On the live /admin/seasons page: never fall back to sample seasons or the
+   * preview accounts. A failed load shows its error and nothing can be saved.
+   */
+  @Input() liveOnly = false;
 
   private readonly api = inject(LeagueSeasonApiService);
   private readonly session = inject(AdminSessionService);
@@ -280,11 +291,19 @@ export class AdminLeagueSeasonsComponent implements OnInit {
     const l = this.load();
     if (!l) return null;
     if (l.source === 'live') return l.createDisabledReason;
+    if (this.liveOnly) return null; // the load error banner says why
     // Preview: the sample account's permissions stand in for the Worker's answer.
     const id = this.session.session()?.discordId;
     return id && PREVIEW_SEASON_CREATORS.includes(id) ? null : NOT_SEASON_MANAGER;
   });
-  readonly canCreate = computed(() => !!this.load() && !this.createDisabledReason() && !this.busy());
+  readonly canCreate = computed(
+    () => !!this.load() && !(this.liveOnly && this.load()!.source !== 'live') && !this.createDisabledReason() && !this.busy(),
+  );
+  /** The seasons to list: none on the live page when they failed to load. */
+  readonly shownLoad = computed(() => {
+    const l = this.load();
+    return l && !(this.liveOnly && l.source !== 'live') ? l : null;
+  });
 
   async ngOnInit(): Promise<void> {
     await this.refresh();

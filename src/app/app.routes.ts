@@ -15,6 +15,7 @@ import { PlayerProfileComponent } from './pages/player-profile/player.profile.co
 import { TeamProfileComponent } from './pages/team-profile/team-profile.component';
 import { VtsComponent } from './pages/vts/vts.component';
 import { AdminComponent } from './pages/admin/admin.component';
+import { AdminSeasonsComponent } from './pages/admin-seasons/admin-seasons.component';
 import { AuthCallbackComponent } from './pages/auth/auth-callback.component';
 import { MyApplicationComponent } from './pages/my-application/my-application.component';
 
@@ -83,6 +84,8 @@ export const routes: Routes = [
   { path: 'league/:id', component: DivisionComponent },
   { path: 'match/:id', component: MatchComponent },
   { path: 'vts', component: VtsComponent, canActivate: [vtsPageGuard] },
+  // Live season setup; the rest of /admin is still a preview.
+  { path: 'admin/seasons', component: AdminSeasonsComponent, canActivate: [discordLoginGuard] },
   { path: 'admin', component: AdminComponent, canActivate: [adminPreviewGuard] },
   { path: 'auth/callback', component: AuthCallbackComponent, canActivate: [discordLoginGuard] },
   { path: 'ratings', component: RatingsComponent, canActivate: [ratingsLeaderboardGuard] },
