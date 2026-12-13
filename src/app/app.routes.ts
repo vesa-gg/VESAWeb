@@ -62,6 +62,20 @@ const discordLoginGuard: CanActivateFn = () => {
   return inject(Router).createUrlTree(['/']);
 };
 
+const leagueApplicationPageGuard: CanActivateFn = () => {
+  if (environment.features.discordLogin && environment.features.leagueApplicationPage) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
+const adminSeasonsGuard: CanActivateFn = () => {
+  if (environment.features.discordLogin && environment.features.adminSeasons) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
 const ratingsLeaderboardGuard: CanActivateFn = () => {
   if (environment.features.ratingsLeaderboard) {
     return true;
@@ -80,12 +94,12 @@ export const routes: Routes = [
   { path: 'league', component: LeagueOverviewComponent },
   { path: 'league/current-season', component: LeagueComponent },
   { path: 'league/signup', component: LeagueSignupComponent },
-  { path: 'league/application', component: MyApplicationComponent, canActivate: [discordLoginGuard] },
+  { path: 'league/application', component: MyApplicationComponent, canActivate: [leagueApplicationPageGuard] },
   { path: 'league/:id', component: DivisionComponent },
   { path: 'match/:id', component: MatchComponent },
   { path: 'vts', component: VtsComponent, canActivate: [vtsPageGuard] },
   // Live season setup; the rest of /admin is still a preview.
-  { path: 'admin/seasons', component: AdminSeasonsComponent, canActivate: [discordLoginGuard] },
+  { path: 'admin/seasons', component: AdminSeasonsComponent, canActivate: [adminSeasonsGuard] },
   { path: 'admin', component: AdminComponent, canActivate: [adminPreviewGuard] },
   { path: 'auth/callback', component: AuthCallbackComponent, canActivate: [discordLoginGuard] },
   { path: 'ratings', component: RatingsComponent, canActivate: [ratingsLeaderboardGuard] },

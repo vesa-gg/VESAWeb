@@ -10,7 +10,7 @@ export const environment = {
   },
   features: {
     // /players: top 100 rated players this Apex season (public/data/elo/leaderboard.json).
-    playersLeaderboard: true,
+    playersLeaderboard: false,
     // Player profile pages (/players/:id) and links to them.
     playerStats: false,
     teamProfiles: false,
@@ -20,6 +20,13 @@ export const environment = {
     leagueArchive: false,
     // Discord sign-in (Nhost Auth, "VESA Login" app). Permissions come later with /me (#78).
     discordLogin: true,
+    // Sign in / account menu in the header. Off on prod: there, sign-in is only
+    // reached from the league signup page.
+    headerSignIn: false,
+    // /league/application ("My Application": view or edit a submitted application).
+    leagueApplicationPage: false,
+    // /admin/seasons (create and edit league seasons) and its account-menu link.
+    adminSeasons: false,
     // /admin preview: mock data until Discord login (#78).
     adminPreview: false
   }

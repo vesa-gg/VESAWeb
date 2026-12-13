@@ -21,6 +21,13 @@ export const environment = {
     leagueArchive: true,
     // Discord sign-in (Nhost Auth, "VESA Login" app). Permissions come later with /me (#78).
     discordLogin: true,
+    // Sign in / account menu in the header. Off on prod: there, sign-in is only
+    // reached from the league signup page.
+    headerSignIn: true,
+    // /league/application ("My Application": view or edit a submitted application).
+    leagueApplicationPage: true,
+    // /admin/seasons (create and edit league seasons) and its account-menu link.
+    adminSeasons: true,
     // /admin preview: mock data until Discord login (#78).
     adminPreview: true
   }
