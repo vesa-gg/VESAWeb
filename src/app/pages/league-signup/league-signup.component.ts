@@ -938,6 +938,7 @@ export class LeagueSignupComponent implements OnInit {
   /** 1-based index into steps. */
   step = 1;
   formId = '';
+  formUpdatedAt = '';
   questions: ApplicationQuestion[] = [];
   answers: LeagueApplicationAnswers = {};
   /** False until we know whether signups are open and whether the season has an application. */
@@ -983,6 +984,7 @@ export class LeagueSignupComponent implements OnInit {
         // A season without an application form takes plain signups: step 1 only.
         if (signup.form) {
           this.formId = signup.form.id;
+          this.formUpdatedAt = signup.form.updatedAt;
           this.questions = signup.form.questions;
           this.steps = [
             { label: 'Team & Roster' },
@@ -1164,6 +1166,7 @@ export class LeagueSignupComponent implements OnInit {
       ...(this.formId && {
         application: {
           formId: this.formId,
+          formUpdatedAt: this.formUpdatedAt,
           answers: answersToSubmit(this.questions, this.answers),
         },
       }),

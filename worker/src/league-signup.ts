@@ -23,7 +23,7 @@ import { applicationErrorResponse } from './league-application';
 //   { teamName, compExperience, daysUnableToPlay, additionalComments,
 //     players: [{ discordUsername, discordId, rank, vesaDivision,
 //                 previousTeamName, overstatLink, platform }] x3,
-//     application: { formId, answers } }
+//     application: { formId, formUpdatedAt, answers } }
 //
 // Signs a team up through core's LeagueService, as the bot's /league-signup
 // does, but writing Nhost first and mirroring to the active season's signup
@@ -44,7 +44,8 @@ interface SignupBody {
   daysUnableToPlay: string;
   additionalComments: string;
   players: [SheetsPlayer, SheetsPlayer, SheetsPlayer];
-  application?: { formId: string; answers: unknown };
+  /** formUpdatedAt is the form's updatedAt as the page loaded it. */
+  application?: { formId: string; formUpdatedAt: string; answers: unknown };
 }
 
 export async function handleLeagueSignup(request: Request, env: Env): Promise<Response> {
@@ -107,8 +108,9 @@ async function openSignup(env: Env): Promise<Response> {
 }
 
 /**
- * The season's application, checked against its form. A form id that isn't
- * the season's current form means the form changed while they filled it in.
+ * The season's application, checked against its form. A form id or updatedAt
+ * that isn't the season's current form's means the form changed while they
+ * filled it in. A form edit after this check is caught by core when it saves.
  */
 async function prepareApplication(body: SignupBody, env: Env): Promise<PreparedLeagueApplication | undefined> {
   const prepared = await leagueApplicationService(env).prepareSignupApplication(body.application?.answers ?? {});
@@ -118,7 +120,7 @@ async function prepareApplication(body: SignupBody, env: Env): Promise<PreparedL
   if (!body.application) {
     throw new HttpError(400, "This season's signup needs a league application");
   }
-  if (body.application.formId !== prepared.form.id) {
+  if (body.application.formId !== prepared.form.id || body.application.formUpdatedAt !== prepared.form.updatedAt) {
     throw new HttpError(409, 'The application questions changed while you were filling them in; reload the page');
   }
   return prepared;
@@ -158,8 +160,13 @@ function parseBody(raw: unknown): SignupBody {
     throw new HttpError(400, 'A team needs exactly three players');
   }
   const application = value['application'] as Record<string, unknown> | undefined;
-  if (application !== undefined && (typeof application !== 'object' || typeof application?.['formId'] !== 'string')) {
-    throw new HttpError(400, 'application must be { formId, answers }');
+  if (
+    application !== undefined &&
+    (typeof application !== 'object' ||
+      typeof application?.['formId'] !== 'string' ||
+      typeof application?.['formUpdatedAt'] !== 'string')
+  ) {
+    throw new HttpError(400, 'application must be { formId, formUpdatedAt, answers }');
   }
   const parsed = players.map((p, i) => parsePlayer(p, i + 1)) as [SheetsPlayer, SheetsPlayer, SheetsPlayer];
   return {
@@ -168,7 +175,13 @@ function parseBody(raw: unknown): SignupBody {
     daysUnableToPlay: text(value, 'daysUnableToPlay', MAX_TEXT, false),
     additionalComments: text(value, 'additionalComments', MAX_TEXT, false),
     players: parsed,
-    ...(application && { application: { formId: application['formId'] as string, answers: application['answers'] } }),
+    ...(application && {
+      application: {
+        formId: application['formId'] as string,
+        formUpdatedAt: application['formUpdatedAt'] as string,
+        answers: application['answers'],
+      },
+    }),
   };
 }
 

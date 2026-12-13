@@ -70,6 +70,8 @@ export interface SignupPayload {
   /** Only when the season has an application form. */
   application?: {
     formId: string;
+    /** The form's updatedAt as loaded, passed back unchanged. */
+    formUpdatedAt: string;
     answers: LeagueApplicationAnswers;
   };
 }
