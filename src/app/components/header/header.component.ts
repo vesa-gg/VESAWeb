@@ -46,7 +46,7 @@ import { AuthService, initials } from '../../auth/auth.service';
           routerLink="/league/signup"
         >Register</a>
 
-        @if (environment.features.discordLogin) {
+        @if (environment.features.discordLogin && (environment.features.headerSignIn || auth.session())) {
           @if (auth.session(); as s) {
             <div class="account">
               <button
@@ -70,7 +70,7 @@ import { AuthService, initials } from '../../auth/auth.service';
                   @if (environment.features.playerStats && s.playerId) {
                     <a role="menuitem" [routerLink]="['/players', s.playerId]" (click)="closeAccountMenu()">My profile</a>
                   }
-                  @if (auth.can('league_admin') || auth.can('manage_seasons')) {
+                  @if (environment.features.adminSeasons && (auth.can('league_admin') || auth.can('manage_seasons'))) {
                     <a role="menuitem" routerLink="/admin/seasons" (click)="closeAccountMenu()">League seasons</a>
                   }
                   @if (environment.features.adminPreview) {
@@ -116,7 +116,7 @@ import { AuthService, initials } from '../../auth/auth.service';
           routerLink="/league/signup"
           (click)="closeNav()"
         >Register</a>
-        @if (environment.features.discordLogin) {
+        @if (environment.features.discordLogin && (environment.features.headerSignIn || auth.session())) {
           @if (auth.session(); as s) {
             <div class="mobile-account">
               <span class="avatar" aria-hidden="true">{{ initialsOf(s.displayName) }}</span>
@@ -125,7 +125,7 @@ import { AuthService, initials } from '../../auth/auth.service';
             @if (environment.features.playerStats && s.playerId) {
               <a [routerLink]="['/players', s.playerId]" routerLinkActive="active" (click)="closeNav()">My profile</a>
             }
-            @if (auth.can('league_admin') || auth.can('manage_seasons')) {
+            @if (environment.features.adminSeasons && (auth.can('league_admin') || auth.can('manage_seasons'))) {
               <a routerLink="/admin/seasons" routerLinkActive="active" (click)="closeNav()">League seasons</a>
             }
             @if (environment.features.adminPreview) {

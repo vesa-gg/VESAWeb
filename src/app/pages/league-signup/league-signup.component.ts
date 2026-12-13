@@ -117,6 +117,8 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   readonly season = CURRENT_SEASON;
   readonly playerIndices = [0, 1, 2];
   readonly discordInviteUrl = environment.discord.inviteUrl;
+  /** The success message links to My Application only where that page is on. */
+  readonly showApplicationLink = environment.features.leagueApplicationPage;
   /** Team & Roster, then one step per application section that has questions. */
   steps: SignupStep[] = [{ label: 'Team & Roster' }];
   /** 1-based index into steps. */

@@ -262,7 +262,7 @@
           We've received the {{ formId ? 'application' : 'signup' }} for <strong>{{ form.teamName }}</strong>.
           League admins will reach out via Discord once your team has been reviewed and placed.
         </p>
-        @if (formId) {
+        @if (formId && showApplicationLink) {
           <p>
             Any of your three players can view or edit it on
             <a routerLink="/league/application" [queryParams]="teamId ? { team: teamId } : {}">My Application</a> until signups close or admins review it.
