@@ -140,8 +140,18 @@ export class LeagueApplicationService {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.error ?? `Request failed (${res.status})`);
+      throw new Error(errorMessage(data, `Request failed (${res.status})`));
     }
     return data as T;
   }
+}
+
+/**
+ * The Worker's error, with core's list of answer problems when there is one
+ * (e.g. "Some answers need fixing: "Main goals" needs an answer").
+ */
+export function errorMessage(data: { error?: unknown; problems?: unknown }, fallback: string): string {
+  const error = typeof data.error === 'string' ? data.error : fallback;
+  const problems = Array.isArray(data.problems) ? data.problems.filter(p => typeof p === 'string') : [];
+  return problems.length > 0 ? `${error}: ${problems.join('; ')}` : error;
 }

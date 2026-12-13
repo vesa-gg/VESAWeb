@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, from } from 'rxjs';
 import { NhostService } from './nhost.service';
-import { LeagueApplicationAnswers } from './league-application.service';
+import { LeagueApplicationAnswers, errorMessage } from './league-application.service';
 
 /**
  * Same-origin Cloudflare Worker route (worker/src/league-signup.ts). It checks
@@ -113,7 +113,7 @@ export class LeagueSignupService {
       }).then(async res => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) {
-          throw new Error(data.error ?? `Signup submission failed (${res.status})`);
+          throw new Error(errorMessage(data, `Signup submission failed (${res.status})`));
         }
         return typeof data.teamId === 'string' ? data.teamId : null;
       }),
