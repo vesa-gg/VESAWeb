@@ -20,7 +20,7 @@ import {
   template: `
     @for (q of visibleQuestions(); track q.key) {
       <div class="field-group" [class.follow-up]="q.showIf">
-        <label [attr.for]="!readonly && q.type === 'text' ? 'app-' + q.key : null" [id]="'label-' + q.key">
+        <label class="question" [attr.for]="!readonly && q.type === 'text' ? 'app-' + q.key : null" [id]="'label-' + q.key">
           {{ q.label }}
           @if (!readonly) {
             @if (q.required) {
@@ -87,7 +87,26 @@ import {
       </div>
     }
   `,
+  // Styles are scoped to this component, so the field styles the signup page
+  // defines for its own inputs don't reach these; they're repeated here.
   styles: [`
+    .field-group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1.25rem; }
+    .question { font-size: 0.95rem; line-height: 1.5; color: var(--vesa-text); }
+    .required { color: var(--vesa-red); margin-left: 2px; }
+    .field-hint { font-size: 0.76rem; color: var(--vesa-faint); line-height: 1.5; }
+    .input {
+      background: var(--vesa-raised);
+      border: 1px solid var(--vesa-line-strong);
+      border-radius: 4px;
+      padding: 0.65rem 0.9rem;
+      color: var(--vesa-text);
+      font-size: 0.93rem;
+      width: 100%;
+      box-sizing: border-box;
+      transition: border-color 0.15s, background 0.15s;
+      font-family: inherit;
+    }
+    .input:focus { outline: none; border-color: var(--vesa-blue); background: var(--vesa-blue-dim); }
     .follow-up { border-left: 2px solid var(--vesa-line); padding-left: 14px; }
     .optional {
       font-family: var(--font-mono);
