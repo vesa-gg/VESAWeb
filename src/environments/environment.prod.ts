@@ -19,7 +19,7 @@ export const environment = {
     vtsPage: false,
     leagueArchive: false,
     // Discord sign-in (Nhost Auth, "VESA Login" app). Permissions come later with /me (#78).
-    discordLogin: false,
+    discordLogin: true,
     // /admin preview: mock data until Discord login (#78).
     adminPreview: false
   }

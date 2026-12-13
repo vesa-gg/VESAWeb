@@ -91,16 +91,19 @@ flag in `environment.prod.ts`.
 
 ## League signup → Google Sheet
 
-`/api/league-signup` (`worker/src/league-signup.ts`) appends a row to the "Discord
-Submittals" tab of the league signup sheet, in the exact column order the
-Discord bot's `/league-signup` command uses — see
-`src/app/services/league-signup.service.ts` for the row-building code. This
-exists because the bot's Nhost `league_seasons` gating row isn't set up yet;
-until it is, the website is the only working signup path, so it writes
-straight to the sheet the bot would have used instead of going through an
-intermediary (Discord webhook, Apps Script, etc.) that could lose or
-desync data. The service-account credential lives only in the Worker secret
-— it never reaches the browser.
+`/api/league-signup` (`worker/src/league-signup.ts`) signs a team up through
+core's `LeagueService`, the same code as the Discord bot's `/league-signup`:
+it writes Nhost first (`league_teams`, `league_team_players` and the team's
+league application) and mirrors a row to the active season's signup sheet
+(`league_seasons.signup_sheet` in Nhost), in the bot's column order with the
+application answers after the comments. A sheet failure is logged and the
+signup still succeeds; an Nhost failure fails the signup.
+
+It needs a signed-in user (Discord login) who is one of the team's three
+players, and a `league_seasons` row whose signups are open. When that season
+has an application form (`league_seasons.application_form_id`), the
+application is required and checked against it. The service-account
+credential lives only in the Worker secret and never reaches the browser.
 
 **One-time GCP setup** (do this once; the same service account can be reused
 if the sheet ever needs to change):
@@ -118,47 +121,43 @@ if the sheet ever needs to change):
    Variables and Secrets, add `GOOGLE_SERVICE_ACCOUNT_KEY` with the **entire
    contents of the downloaded JSON file** as the value (not just the
    private key — the Worker reads `client_email` and `private_key` out of it).
-6. `LEAGUE_SIGNUP_SHEET_ID` and `LEAGUE_SIGNUP_SHEET_TAB` are already set as
-   non-secret `vars` in `wrangler.jsonc`. Only change them if the target
-   sheet or tab name changes.
+6. `LEAGUE_SIGNUPS_ENABLED` is a non-secret var in `wrangler.jsonc`: `"true"`
+   turns website signups on; with anything else the page says signups aren't
+   open. It's on for prod and dev and off for Previews. The sheet itself comes
+   from the season in Nhost. **dev.vesa.gg uses production Nhost**, so a test
+   signup there adds a real team to the active season and its signup sheet;
+   remove it from both afterwards.
 
 **Optional hardening** (not required for launch, worth doing after): add a
 Cloudflare **Rate Limiting Rule** (Security → WAF) on `POST /api/league-signup`
 — e.g. 5 requests/minute per IP — to blunt spam without any code changes,
 since the endpoint has no other abuse protection.
 
-## League season setup (/admin → League → New season)
+## League season setup (/admin → League → Seasons)
 
-`GET/POST /api/admin/league/seasons` (`worker/src/league-seasons.ts`) runs
-core's `LeagueSeasonService`. Any `league_admin` sees the seasons (core's
-migration `1796700000000_league_admin_roles` grants it to League Admin and Head
-of League Operations). Only season creators can create one: holders of a role in
-`LEAGUE_SEASON_CREATOR_ROLE_IDS` (Head of League Operations) and the users in
-`LEAGUE_SEASON_CREATOR_DISCORD_IDS`, both comma-separated vars in
-`wrangler.jsonc`. Edit those to change who can create a season. Creating a season copies the Signups,
-Sub Input Log and Rosters templates from League Ops › COPY THESE FOR NEW SEASON
-as the service account, then adds the season and its four sheet links.
+`GET/POST/PATCH /api/admin/league/seasons` (`worker/src/league-seasons.ts`)
+runs core's `LeagueSeasonService`. Any `league_admin` or `manage_seasons`
+holder sees the seasons. Only `manage_seasons` holders can create or edit one;
+core's migrations grant it to Head of League, CEO, Head of Tech and Head of
+Operations (change it in `role_permissions`, not in the Worker).
 
-Setup, once per environment:
+To create a season, an admin copies the Signups, Sub Input Log and Rosters
+templates from League Ops › COPY THESE FOR NEW SEASON, shares each copy with
+the service account (`GOOGLE_SERVICE_ACCOUNT_KEY`) as an editor, and pastes
+the three links. Core checks the service account can edit each one and that it
+has the tabs the bot uses, then adds the season and its sheet links. Editing a
+season can change its name, dates, spreadsheet links and application form.
 
-1. **Google Workspace:** League Ops must be in a **Shared Drive** with the
-   service account (`GOOGLE_SERVICE_ACCOUNT_KEY`) as **Content manager**; a
-   service account can't own files in a personal Drive. Turn on the **Drive
-   API** in the service account's Cloud project.
-2. **Var `LEAGUE_SEASON_TEMPLATE_FOLDER_ID`:** the ID of the COPY THESE FOR NEW
-   SEASON folder. Copies go to its parent folder unless
-   `LEAGUE_SEASON_DESTINATION_FOLDER_ID` is set.
-
-Without the folder ID the page lists seasons but says season setup isn't
-configured, and `POST` answers 503. Leave it unset on Preview deployments:
-they use the production Nhost project, so a season created there is real.
+Without `GOOGLE_SERVICE_ACCOUNT_KEY` the page lists seasons but says season
+setup isn't configured, and `POST`/`PATCH` answer 503. Preview deployments use
+the production Nhost project, so a season created or edited there is real.
 
 ## Worker code
 
 The Worker is TypeScript in `worker/src/` (Wrangler bundles it; no build
 step of its own). It uses `@vesa-gg/core/web`, the part of the shared core
-library that runs on Cloudflare: for example, `/api/league-signup` writes
-with core's `GoogleSheetsClient`. PR checks run `npm run worker:check`
+library that runs on Cloudflare: for example, `/api/league-signup` signs teams
+up with core's `LeagueService`. PR checks run `npm run worker:check`
 (type-check) and `npm run worker:bundle` (the same bundle Workers Builds
 deploys, as a dry run).
 
@@ -190,6 +189,12 @@ Put the Worker's secrets (`NHOST_ADMIN_SECRET`, `DISCORD_BOT_TOKEN`,
 `GOOGLE_SERVICE_ACCOUNT_KEY`) in a local `.dev.vars` file (gitignored). Without
 `npm run worker:dev`, `/api` calls fail and the site runs with no permissions
 and no Discord avatars.
+
+`npm start` uses the production Nhost project. To use a local Nhost, run
+`npm run start:local` instead, and set `NHOST_SUBDOMAIN=local` and
+`NHOST_REGION=local` in `.dev.vars` so the Worker uses it too. Keep the two in
+step: with one local and one production, sign-in tokens don't match. The local
+project is in `src/environments/nhost.local.ts`.
 
 ## Related follow-ups
 

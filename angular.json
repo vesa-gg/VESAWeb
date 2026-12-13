@@ -82,6 +82,14 @@
               "extractLicenses": false,
               "sourceMap": true
             },
+            "local": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/nhost.ts",
+                  "with": "src/environments/nhost.local.ts"
+                }
+              ]
+            },
             "testing": {
               "aot": false,
               "optimization": false,
@@ -111,6 +119,9 @@
             },
             "development": {
               "buildTarget": "angular-app:build:development"
+            },
+            "local": {
+              "buildTarget": "angular-app:build:development,local"
             }
           },
           "defaultConfiguration": "development"

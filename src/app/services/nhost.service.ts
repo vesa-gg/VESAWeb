@@ -108,6 +108,26 @@ export class NhostService {
   }
 
   /** The player row for a Discord user ID, or null if they've never played. */
+  getPlayerByDiscordId(discordId: string): Observable<Player | null> {
+    const query = `
+      query GetPlayerByDiscordId($discordId: String!) {
+        players(where: { discord_id: { _eq: $discordId } }, limit: 1) {
+          id
+          discord_id
+          display_name
+          overstat_id
+          elo
+        }
+      }
+    `;
+    return from(
+      this.nhost.graphql.request(query, { discordId }).then((response: any) => {
+        if (response.error || !response.data?.players?.length) return null;
+        return response.data.players[0] as Player;
+      })
+    );
+  }
+
   async getPlayerIdByDiscordId(discordId: string): Promise<string | null> {
     const query = `
       query GetPlayerIdByDiscordId($discordId: String!) {

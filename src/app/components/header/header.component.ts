@@ -70,6 +70,9 @@ import { AuthService, initials } from '../../auth/auth.service';
                   @if (environment.features.playerStats && s.playerId) {
                     <a role="menuitem" [routerLink]="['/players', s.playerId]" (click)="closeAccountMenu()">My profile</a>
                   }
+                  @if (auth.can('league_admin') || auth.can('manage_seasons')) {
+                    <a role="menuitem" routerLink="/admin/seasons" (click)="closeAccountMenu()">League seasons</a>
+                  }
                   @if (environment.features.adminPreview) {
                     <a role="menuitem" routerLink="/admin" (click)="closeAccountMenu()">Admin tools</a>
                   }
@@ -121,6 +124,9 @@ import { AuthService, initials } from '../../auth/auth.service';
             </div>
             @if (environment.features.playerStats && s.playerId) {
               <a [routerLink]="['/players', s.playerId]" routerLinkActive="active" (click)="closeNav()">My profile</a>
+            }
+            @if (auth.can('league_admin') || auth.can('manage_seasons')) {
+              <a routerLink="/admin/seasons" routerLinkActive="active" (click)="closeNav()">League seasons</a>
             }
             @if (environment.features.adminPreview) {
               <a routerLink="/admin" routerLinkActive="active" (click)="closeNav()">Admin tools</a>

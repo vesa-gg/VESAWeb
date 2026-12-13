@@ -1,10 +1,14 @@
-import { Injectable } from '@angular/core';
-import { Observable, from } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { Observable, from, throwError } from 'rxjs';
+import { NhostService } from './nhost.service';
+import { LeagueApplicationAnswers, errorMessage } from './league-application.service';
 
 /**
- * Same-origin Cloudflare Worker route (worker/src/league-signup.ts) that appends the row
- * to the signup sheet using a service-account credential held server-side.
- * See DEPLOYMENT.md "League signup -> Google Sheet".
+ * Same-origin Cloudflare Worker route (worker/src/league-signup.ts). It checks
+ * the signed-in user's Nhost token, validates the application with core, and
+ * writes the signup through core's league repository: Nhost first, with a copy
+ * on the signup sheet. The Worker builds the sheet row, so its column order
+ * lives in core (LeagueSheetRepository), not here.
  */
 const LEAGUE_SIGNUP_ENDPOINT = '/api/league-signup';
 
@@ -46,10 +50,11 @@ export const PLATFORMS = [
 ];
 
 export interface SignupPlayer {
-  discordUsername: string;
   discordId: string;
   rank: string;
   vesaDivision: string;
+  /** Team the player was on last VESA season; empty for new players. */
+  previousTeamName: string;
   overstatLink: string;
   platform: string;
   elo?: number;
@@ -61,6 +66,21 @@ export interface SignupPayload {
   daysUnableToPlay: string;
   additionalComments: string;
   players: [SignupPlayer, SignupPlayer, SignupPlayer];
+  /** Only when the season has an application form. */
+  application?: {
+    formId: string;
+    /** The form's updatedAt as loaded, passed back unchanged. */
+    formUpdatedAt: string;
+    answers: LeagueApplicationAnswers;
+  };
+}
+
+/**
+ * The Overstat player link for a stored overstat ID, the same link as core's
+ * getPlayerOverstatUrl (core accepts only full links, not bare IDs).
+ */
+export function overstatPlayerUrl(overstatId: string): string {
+  return `https://overstat.gg/player/${overstatId}/overview`;
 }
 
 /** Same validation as scrim-bot's OverstatService.validateLinkUrl. */
@@ -82,51 +102,35 @@ export function validateOverstatLink(link: string): string {
 
 @Injectable({ providedIn: 'root' })
 export class LeagueSignupService {
-  submit(payload: SignupPayload): Observable<void> {
-    const returningPlayers = payload.players.filter(p => p.vesaDivision !== 'None').length;
+  private readonly nhost = inject(NhostService);
 
-    // Column order matches the "Discord Submittals" sheet tab exactly (minus
-    // Timestamp, which the Worker stamps on receipt): Team Name, Scheduling,
-    // Comp Exp, Returning Players, then 7 columns per player (Discord,
-    // Discord ID, OS, Division, Rank, Platform, ELO), then comments.
-    const row = [
-      ...teamRow(payload, returningPlayers),
-      ...payload.players.flatMap(playerRow),
-      payload.additionalComments || '',
-    ];
+  /** Signs the team up. Emits the new team's id (null if the Worker didn't return one). */
+  submit(payload: SignupPayload): Observable<string | null> {
+    const token = this.nhost.auth.getAccessToken();
+    if (!token) {
+      // An Observable error, not a throw: the caller's error handler resets "Submitting…".
+      return throwError(() => new Error('Your sign-in has expired. Sign in with Discord again, then submit.'));
+    }
 
     return from(
       fetch(LEAGUE_SIGNUP_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ row }),
-      }).then(async res => {
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          throw new Error(data.error ?? `Signup submission failed (${res.status})`);
-        }
-      }),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      })
+        .catch(() => {
+          throw new Error('Could not reach the server. Check your connection and try again.');
+        })
+        .then(async res => {
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            throw new Error(errorMessage(data, `Signup submission failed (${res.status})`));
+          }
+          return typeof data.teamId === 'string' ? data.teamId : null;
+        }),
     );
   }
-}
-
-function teamRow(payload: SignupPayload, returningPlayers: number): string[] {
-  return [
-    payload.teamName,
-    payload.daysUnableToPlay || 'Open schedule',
-    payload.compExperience,
-    `${returningPlayers} returning players`,
-  ];
-}
-
-function playerRow(player: SignupPlayer): (string | number)[] {
-  return [
-    player.discordUsername,
-    player.discordId || '',
-    player.overstatLink || 'No overstat',
-    player.vesaDivision,
-    player.rank,
-    player.platform,
-    player.elo ?? 'No elo on record',
-  ];
 }

@@ -40,6 +40,13 @@ export class AuthService {
   private syncGeneration = 0;
 
   readonly session = this.sessionState.asReadonly();
+  private readonly userIdState = signal<string | null>(null);
+  /**
+   * The signed-in Nhost user's ID, null when signed out. Set at once on
+   * sign-in (unlike session().discordId, which can wait for /api/me), so
+   * per-user state such as the signup draft can be keyed by it.
+   */
+  readonly userId = this.userIdState.asReadonly();
   readonly signedIn = computed(() => this.sessionState() !== null);
   readonly isAnyAdmin = computed(() => (this.sessionState()?.permissions.length ?? 0) > 0);
 
@@ -51,7 +58,10 @@ export class AuthService {
     this.ready = this.nhost.auth
       .isAuthenticatedAsync()
       .then(() => this.syncFromNhost())
-      .catch(() => this.sessionState.set(null));
+      .catch(() => {
+        this.sessionState.set(null);
+        this.userIdState.set(null);
+      });
   }
 
   /** Start Discord sign-in, coming back to `returnTo` (a path on this site) afterwards. */
@@ -91,6 +101,7 @@ export class AuthService {
   async signOut(): Promise<void> {
     this.syncGeneration++;
     this.sessionState.set(null);
+    this.userIdState.set(null);
     try {
       await this.nhost.auth.signOut();
     } catch {
@@ -107,6 +118,7 @@ export class AuthService {
     const user = this.nhost.auth.getUser();
     const session = user ? sessionFromUser(user) : null;
     this.sessionState.set(session);
+    this.userIdState.set(user?.id ?? null);
     if (session) {
       void this.loadMe(generation, session);
     }

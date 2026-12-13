@@ -2,7 +2,7 @@
 export interface Env {
   /** The Angular build (assets binding, SPA fallback). */
   ASSETS: Fetcher;
-  /** Secret: NEWT's bot token, for /api/discord-users and /api/me role lookups. */
+  /** Secret: NEWT's bot token, for /api/discord-users, /api/league-members and /api/me role lookups. */
   DISCORD_BOT_TOKEN?: string;
   /** Var: the Nhost project (/api/me, /api/vts/signups). */
   NHOST_SUBDOMAIN?: string;
@@ -14,20 +14,6 @@ export interface Env {
   LEAGUE_GUILD_ID?: string;
   /** Secret: the whole Google service-account key JSON. */
   GOOGLE_SERVICE_ACCOUNT_KEY?: string;
-  /** Var: spreadsheet the website's league signups are appended to. */
-  LEAGUE_SIGNUP_SHEET_ID?: string;
-  /** Var: tab in that spreadsheet; defaults to "Discord Submittals". */
-  LEAGUE_SIGNUP_SHEET_TAB?: string;
-  /**
-   * Var: the "COPY THESE FOR NEW SEASON" Drive folder (/api/admin/league/seasons).
-   * Unset means season setup is off on this environment. It must be in a
-   * Shared Drive the service account is a Content manager of.
-   */
-  LEAGUE_SEASON_TEMPLATE_FOLDER_ID?: string;
-  /** Var: where new season copies go; defaults to the template folder's parent. */
-  LEAGUE_SEASON_DESTINATION_FOLDER_ID?: string;
-  /** Var: comma-separated Discord role IDs whose holders can create a season (Head of League Operations). */
-  LEAGUE_SEASON_CREATOR_ROLE_IDS?: string;
-  /** Var: comma-separated Discord user IDs who can create a season regardless of roles. */
-  LEAGUE_SEASON_CREATOR_DISCORD_IDS?: string;
+  /** Var: "true" turns website league signups on; anything else is off. Signups write to Nhost and the active season's signup_sheet. */
+  LEAGUE_SIGNUPS_ENABLED?: string;
 }
