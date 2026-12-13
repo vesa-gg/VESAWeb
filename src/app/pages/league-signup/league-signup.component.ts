@@ -13,6 +13,7 @@ import {
   SignupPlayer,
   SignupPayload,
   LeagueSignupService,
+  overstatPlayerUrl,
   validateOverstatLink,
 } from '../../services/league-signup.service';
 import {
@@ -1046,7 +1047,8 @@ export class LeagueSignupComponent implements OnInit {
         if (this.memberSelections[playerIdx]?.discordId !== discordId) return;
         this.playerRecords[playerIdx] = player;
         if (player?.overstat_id) {
-          this.form.players[playerIdx].overstatLink = player.overstat_id;
+          // The players table stores the bare ID; signup sends the full link.
+          this.form.players[playerIdx].overstatLink = overstatPlayerUrl(player.overstat_id);
           this.playerMeta[playerIdx] = { overstatLocked: true, overstatLoading: false };
         } else {
           this.playerMeta[playerIdx] = { overstatLocked: false, overstatLoading: false };
@@ -1060,10 +1062,6 @@ export class LeagueSignupComponent implements OnInit {
 
   onOverstatBlur(playerIdx: number) {
     this.overstatErrors[playerIdx] = null;
-    // A locked/LINKED value came from the players table as a bare overstat ID,
-    // not a URL - validating it as one throws, and since the URL input is
-    // hidden while locked, that error had nowhere to render.
-    if (this.playerMeta[playerIdx].overstatLocked) return;
     const link = this.form.players[playerIdx].overstatLink.trim();
     if (!link || link.toLowerCase() === 'none') return;
     try {

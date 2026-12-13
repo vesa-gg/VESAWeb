@@ -76,6 +76,14 @@ export interface SignupPayload {
   };
 }
 
+/**
+ * The Overstat player link for a stored overstat ID, the same link as core's
+ * getPlayerOverstatUrl (core accepts only full links, not bare IDs).
+ */
+export function overstatPlayerUrl(overstatId: string): string {
+  return `https://overstat.gg/player/${overstatId}/overview`;
+}
+
 /** Same validation as scrim-bot's OverstatService.validateLinkUrl. */
 export function validateOverstatLink(link: string): string {
   const url = new URL(link);
