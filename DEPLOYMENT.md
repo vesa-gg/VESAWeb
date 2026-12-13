@@ -190,6 +190,12 @@ Put the Worker's secrets (`NHOST_ADMIN_SECRET`, `DISCORD_BOT_TOKEN`,
 `npm run worker:dev`, `/api` calls fail and the site runs with no permissions
 and no Discord avatars.
 
+`npm start` uses the production Nhost project. To use a local Nhost, run
+`npm run start:local` instead, and set `NHOST_SUBDOMAIN=local` and
+`NHOST_REGION=local` in `.dev.vars` so the Worker uses it too. Keep the two in
+step: with one local and one production, sign-in tokens don't match. The local
+project is in `src/environments/nhost.local.ts`.
+
 ## Related follow-ups
 
 - Nhost dashboard: add `https://vesa.gg` to the allowed redirect URLs before

@@ -1,11 +1,11 @@
 // Dev: local `ng serve` and dev.vesa.gg (`npm run build:dev`).
-// vesa.gg uses environment.prod.ts.
+// vesa.gg uses environment.prod.ts. For a local Nhost, run
+// `npm run start:local` instead of editing this file.
+import { nhost } from './nhost';
+
 export const environment = {
   production: false,
-  nhost: {
-    subdomain: 'local',
-    region: 'local'
-  },
+  nhost,
   discord: {
     inviteUrl: 'https://chat.vesa.gg/league'
   },
