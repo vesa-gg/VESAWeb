@@ -43,6 +43,19 @@ export const REVIEW_STATUS_LABELS: Record<ApplicationReviewStatus, string> = {
 };
 
 /**
+ * A saved answer as the question stands now: text as a string; a choice only
+ * if it's still one of the options; a multi's picks that are still options.
+ * Drafts can hold answers to options since removed (or a question whose type
+ * changed), which must count as unanswered and never be sent.
+ */
+export function currentAnswer(question: ApplicationQuestion, answer: string | string[] | undefined): string | string[] {
+  if (question.type === 'text') return typeof answer === 'string' ? answer : '';
+  const options = new Set((question.options ?? []).map(option => option.value));
+  if (question.type === 'choice') return typeof answer === 'string' && options.has(answer) ? answer : '';
+  return Array.isArray(answer) ? [...new Set(answer.filter(value => options.has(value)))] : [];
+}
+
+/**
  * The questions shown for these answers, in form order. A follow-up is shown
  * only when its parent is shown and answered to match, so hiding a question
  * hides its follow-ups too, even while their stale answers stay in the draft.
@@ -54,16 +67,17 @@ export function visibleQuestions(
   questions: ApplicationQuestion[],
   answers: LeagueApplicationAnswers,
 ): ApplicationQuestion[] {
-  const shown = new Set<string>();
+  const shown = new Map<string, ApplicationQuestion>();
   return questions.filter(question => {
     const condition = question.showIf;
     if (condition) {
-      if (!shown.has(condition.questionKey)) return false;
-      const answer = answers[condition.questionKey];
+      const parent = shown.get(condition.questionKey);
+      if (!parent) return false;
+      const answer = currentAnswer(parent, answers[condition.questionKey]);
       const picked = Array.isArray(answer) ? answer : answer ? [answer] : [];
       if (!picked.some(value => condition.anyOf.includes(value))) return false;
     }
-    shown.add(question.key);
+    shown.set(question.key, question);
     return true;
   });
 }
@@ -77,28 +91,30 @@ export function isSectionComplete(
   return visibleQuestions(questions, answers)
     .filter(q => q.section === section)
     .every(q => {
-      const answer = answers[q.key];
+      const answer = currentAnswer(q, answers[q.key]);
       if (q.type === 'text') {
-        const text = typeof answer === 'string' ? answer.trim() : '';
+        const text = (answer as string).trim();
         if (q.maxLength && text.length > q.maxLength) return false;
         return !q.required || text.length > 0;
       }
-      const picked = Array.isArray(answer) ? answer : answer ? [answer] : [];
-      return !q.required || picked.length > 0;
+      return !q.required || answer.length > 0;
     });
 }
 
-/** Answers to send: shown questions only, text trimmed, empty answers left out. */
+/**
+ * Answers to send: shown questions only, text trimmed, choices no longer on
+ * the form dropped, empty answers left out.
+ */
 export function answersToSubmit(
   questions: ApplicationQuestion[],
   answers: LeagueApplicationAnswers,
 ): LeagueApplicationAnswers {
   const result: LeagueApplicationAnswers = {};
   for (const q of visibleQuestions(questions, answers)) {
-    const answer = answers[q.key];
+    const answer = currentAnswer(q, answers[q.key]);
     if (Array.isArray(answer)) {
-      if (answer.length > 0) result[q.key] = [...answer];
-    } else if (typeof answer === 'string' && answer.trim()) {
+      if (answer.length > 0) result[q.key] = answer;
+    } else if (answer.trim()) {
       result[q.key] = answer.trim();
     }
   }
