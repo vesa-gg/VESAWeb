@@ -95,7 +95,8 @@ export function validateOverstatLink(link: string): string {
 export class LeagueSignupService {
   private readonly nhost = inject(NhostService);
 
-  submit(payload: SignupPayload): Observable<void> {
+  /** Signs the team up. Emits the new team's id (null if the Worker didn't return one). */
+  submit(payload: SignupPayload): Observable<string | null> {
     const token = this.nhost.auth.getAccessToken();
     if (!token) {
       throw new Error('Sign in with Discord before submitting');
@@ -114,6 +115,7 @@ export class LeagueSignupService {
         if (!res.ok || !data.success) {
           throw new Error(data.error ?? `Signup submission failed (${res.status})`);
         }
+        return typeof data.teamId === 'string' ? data.teamId : null;
       }),
     );
   }

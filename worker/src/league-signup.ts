@@ -17,7 +17,7 @@ import { applicationErrorResponse } from './league-application';
 //   { open: true, signupEndDate, form } where form is null when the season
 //   takes signups without an application. Public.
 //
-// POST /api/league-signup -> { success: true, timing }
+// POST /api/league-signup -> { success: true, teamId, timing }
 //
 //   Authorization: Bearer <Nhost access token>
 //   { teamName, compExperience, daysUnableToPlay, additionalComments,
@@ -83,7 +83,7 @@ export async function handleLeagueSignup(request: Request, env: Env): Promise<Re
       caller,
       application,
     );
-    return jsonResponse({ success: true, timing: result?.timing ?? null });
+    return jsonResponse({ success: true, teamId: result?.teamId ?? null, timing: result?.timing ?? null });
   } catch (err) {
     if (err instanceof HttpError) {
       return errorResponse(ROUTE, err, { success: false });

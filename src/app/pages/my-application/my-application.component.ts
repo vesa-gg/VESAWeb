@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { ApplicationQuestionsComponent } from '../../components/league/application-questions.component';
 import {
@@ -54,7 +54,7 @@ import {
         }
 
         @for (item of applications; track item.application.teamId; let i = $index) {
-          <div class="card">
+          <div class="card" [class.highlight]="item.application.teamId === focusTeamId" [id]="'team-' + item.application.teamId">
             <div class="card-head">
               <div>
                 <h2>{{ item.application.teamName }}</h2>
@@ -133,6 +133,7 @@ import {
     }
     .page-body { max-width: 760px; margin: 2.5rem auto 0; padding: 0 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
     .card { background: var(--vesa-panel); border: 1px solid var(--vesa-line); border-radius: 6px; padding: 2rem; }
+    .card.highlight { border-color: var(--vesa-red); }
     .card.center { text-align: center; }
     .card h2 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 4px; }
     .card h3 {
@@ -190,6 +191,8 @@ import {
 export class MyApplicationComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly leagueApplicationService = inject(LeagueApplicationService);
+  /** ?team=<id>, e.g. from the signup success page: shown first and outlined. */
+  readonly focusTeamId = inject(ActivatedRoute).snapshot.queryParamMap.get('team');
 
   readonly statusLabels = REVIEW_STATUS_LABELS;
 
@@ -223,7 +226,11 @@ export class MyApplicationComponent implements OnInit {
     this.loadError = null;
     this.leagueApplicationService.mine().subscribe({
       next: applications => {
-        this.applications = applications;
+        // The linked team first; otherwise newest first, as the Worker sends them.
+        this.applications = [
+          ...applications.filter(a => a.application.teamId === this.focusTeamId),
+          ...applications.filter(a => a.application.teamId !== this.focusTeamId),
+        ];
         this.loading = false;
         this.loaded = true;
       },

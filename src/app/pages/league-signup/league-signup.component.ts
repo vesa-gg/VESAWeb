@@ -364,7 +364,7 @@ function emptyRosterPlayer(): RosterPlayer {
             @if (formId) {
               <p>
                 Any of your three players can view or edit it on
-                <a routerLink="/league/application">My Application</a> until signups close or admins review it.
+                <a routerLink="/league/application" [queryParams]="teamId ? { team: teamId } : {}">My Application</a> until signups close or admins review it.
               </p>
             }
             <div class="success-actions">
@@ -918,6 +918,8 @@ export class LeagueSignupComponent implements OnInit {
   private readonly leagueMembersService = inject(LeagueMembersService);
 
   submitted = false;
+  /** The new team's id, for the link to its application. */
+  teamId: string | null = null;
   submitting = false;
   submitError: string | null = null;
   discordJoined = false;
@@ -1168,9 +1170,10 @@ export class LeagueSignupComponent implements OnInit {
     };
 
     this.leagueSignupService.submit(payload).subscribe({
-      next: () => {
+      next: teamId => {
         this.submitting = false;
         this.submitted = true;
+        this.teamId = teamId;
       },
       error: (err: Error) => {
         this.submitting = false;
