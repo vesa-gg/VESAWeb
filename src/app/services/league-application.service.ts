@@ -42,13 +42,30 @@ export const REVIEW_STATUS_LABELS: Record<ApplicationReviewStatus, string> = {
   rejected: 'Not accepted',
 };
 
-/** Same rule as core's isQuestionVisible. */
-export function isQuestionVisible(question: ApplicationQuestion, answers: LeagueApplicationAnswers): boolean {
-  const condition = question.showIf;
-  if (!condition) return true;
-  const answer = answers[condition.questionKey];
-  const picked = Array.isArray(answer) ? answer : answer ? [answer] : [];
-  return picked.some(value => condition.anyOf.includes(value));
+/**
+ * The questions shown for these answers, in form order. A follow-up is shown
+ * only when its parent is shown and answered to match, so hiding a question
+ * hides its follow-ups too, even while their stale answers stay in the draft.
+ * Core's validateLeagueApplication works the same way: it checks each
+ * condition against the answers it has already kept, and a follow-up always
+ * comes after its parent.
+ */
+export function visibleQuestions(
+  questions: ApplicationQuestion[],
+  answers: LeagueApplicationAnswers,
+): ApplicationQuestion[] {
+  const shown = new Set<string>();
+  return questions.filter(question => {
+    const condition = question.showIf;
+    if (condition) {
+      if (!shown.has(condition.questionKey)) return false;
+      const answer = answers[condition.questionKey];
+      const picked = Array.isArray(answer) ? answer : answer ? [answer] : [];
+      if (!picked.some(value => condition.anyOf.includes(value))) return false;
+    }
+    shown.add(question.key);
+    return true;
+  });
 }
 
 /** Whether every shown, required question in a section has a valid answer. */
@@ -57,8 +74,8 @@ export function isSectionComplete(
   section: ApplicationSection,
   answers: LeagueApplicationAnswers,
 ): boolean {
-  return questions
-    .filter(q => q.section === section && isQuestionVisible(q, answers))
+  return visibleQuestions(questions, answers)
+    .filter(q => q.section === section)
     .every(q => {
       const answer = answers[q.key];
       if (q.type === 'text') {
@@ -77,8 +94,7 @@ export function answersToSubmit(
   answers: LeagueApplicationAnswers,
 ): LeagueApplicationAnswers {
   const result: LeagueApplicationAnswers = {};
-  for (const q of questions) {
-    if (!isQuestionVisible(q, answers)) continue;
+  for (const q of visibleQuestions(questions, answers)) {
     const answer = answers[q.key];
     if (Array.isArray(answer)) {
       if (answer.length > 0) result[q.key] = [...answer];

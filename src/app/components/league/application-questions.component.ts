@@ -4,7 +4,7 @@ import {
   ApplicationQuestion,
   ApplicationSection,
   LeagueApplicationAnswers,
-  isQuestionVisible,
+  visibleQuestions,
 } from '../../services/league-application.service';
 
 /**
@@ -154,7 +154,8 @@ export class ApplicationQuestionsComponent {
   @Output() changed = new EventEmitter<void>();
 
   visibleQuestions(): ApplicationQuestion[] {
-    return this.questions.filter(q => q.section === this.section && isQuestionVisible(q, this.answers));
+    // All sections: a follow-up's parent can be in another section.
+    return visibleQuestions(this.questions, this.answers).filter(q => q.section === this.section);
   }
 
   textAnswer(key: string): string {
