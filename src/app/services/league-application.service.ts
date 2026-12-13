@@ -32,6 +32,11 @@ export type {
   OwnLeagueApplication,
 } from '@vesa-gg/core/web';
 
+/** The open signup, with the season's ID (stable, unlike its dates, which admins can edit). */
+export interface OpenSignup extends OpenLeagueSignup {
+  seasonId: string | null;
+}
+
 const API = '/api/league-application';
 const SIGNUP_API = '/api/league-signup';
 
@@ -134,12 +139,19 @@ export class LeagueApplicationService {
    * The season whose signups are open, with its application form (null when
    * the season takes signups without one). Null when no season is open.
    */
-  openSignup(): Observable<OpenLeagueSignup | null> {
+  openSignup(): Observable<OpenSignup | null> {
     return from(
       fetch(SIGNUP_API).then(async res => {
         if (!res.ok) throw new Error(`Could not load the signup (${res.status})`);
-        const data = (await res.json()) as { open: boolean; signupEndDate?: string; form?: LeagueApplicationForm | null };
-        return data.open ? { signupEndDate: data.signupEndDate!, form: data.form ?? null } : null;
+        const data = (await res.json()) as {
+          open: boolean;
+          seasonId?: string | null;
+          signupEndDate?: string;
+          form?: LeagueApplicationForm | null;
+        };
+        return data.open
+          ? { seasonId: data.seasonId ?? null, signupEndDate: data.signupEndDate!, form: data.form ?? null }
+          : null;
       }),
     );
   }

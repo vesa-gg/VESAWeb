@@ -175,7 +175,8 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
             ...APPLICATION_STEPS.filter(s => this.questions.some(q => q.section === s.section)),
           ];
         }
-        this.draftSeason = signup.signupEndDate;
+        // The season's ID, not its signup deadline, which admins can edit.
+        this.draftSeason = signup.seasonId;
         this.restoreDraft();
       },
       error: err => {

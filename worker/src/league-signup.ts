@@ -9,7 +9,7 @@ import {
 } from '@vesa-gg/core/web';
 import type { Env } from './env';
 import { HttpError, hasura, signedInDiscordUser } from './auth';
-import { leagueApplicationService, leagueService, leagueSignupsEnabled } from './core-services';
+import { activeSeasonId, leagueApplicationService, leagueService, leagueSignupsEnabled } from './core-services';
 import { errorResponse, jsonResponse } from './http';
 import { applicationErrorResponse } from './league-application';
 import { leagueMemberName } from './league-members';
@@ -17,7 +17,7 @@ import { leagueMemberName } from './league-members';
 // GET /api/league-signup -> whether signups are open, and the application form
 //   { open: false } when no season is open for signups, or this environment
 //   doesn't take them (LEAGUE_SIGNUPS_ENABLED)
-//   { open: true, signupEndDate, form } where form is null when the season
+//   { open: true, seasonId, signupEndDate, form } where form is null when the season
 //   takes signups without an application. Public.
 //
 // POST /api/league-signup -> { success: true, teamId, timing }
@@ -192,8 +192,13 @@ async function openSignup(env: Env): Promise<Response> {
       // POST needs it, so don't offer a form that can't be submitted.
       throw new HttpError(503, 'League signup is not configured on this environment');
     }
-    const signup = await leagueApplicationService(env).getOpenSignup();
-    return jsonResponse(signup ? { open: true, ...signup } : { open: false });
+    // seasonId keys the browser's saved draft: unlike signupEndDate, admins
+    // can't change it.
+    const [signup, seasonId] = await Promise.all([
+      leagueApplicationService(env).getOpenSignup(),
+      activeSeasonId(env),
+    ]);
+    return jsonResponse(signup ? { open: true, seasonId, ...signup } : { open: false });
   } catch (err) {
     return errorResponse(`GET ${ROUTE}`, err);
   }
@@ -256,6 +261,9 @@ function parseBody(raw: unknown): SignupBody {
     throw new HttpError(400, 'application must be { formId, formUpdatedAt, answers }');
   }
   const parsed = players.map((p, i) => parsePlayer(p, i + 1)) as [SheetsPlayer, SheetsPlayer, SheetsPlayer];
+  if (new Set(parsed.map((player) => player.discordId)).size !== parsed.length) {
+    throw new HttpError(400, 'A team needs three different players');
+  }
   return {
     teamName: text(value, 'teamName', MAX_NAME, true),
     compExperience: text(value, 'compExperience', MAX_TEXT, true),
@@ -315,10 +323,15 @@ function text(value: Record<string, unknown>, key: string, max: number, required
   return trimmed;
 }
 
-/** A numeric enum's value from its key name, e.g. "LowDiamond" -> PlayerRank.LowDiamond. */
+/**
+ * A numeric enum's value from its key name, e.g. "LowDiamond" -> PlayerRank.LowDiamond.
+ * Only the enum's own names count (not inherited ones like "toString"), and
+ * only names that map to a number (not the reverse-mapped "0" -> "Name" keys).
+ */
 function enumValue<E extends Record<string, string | number>>(enumObject: E, raw: unknown, what: string): E[keyof E] {
-  if (typeof raw === 'string' && Number.isNaN(Number(raw)) && raw in enumObject) {
-    return enumObject[raw as keyof E];
+  if (typeof raw === 'string' && Object.prototype.hasOwnProperty.call(enumObject, raw)) {
+    const value = enumObject[raw as keyof E];
+    if (typeof value === 'number') return value;
   }
   throw new HttpError(400, `${what} isn't one of the options`);
 }

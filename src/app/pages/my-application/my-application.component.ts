@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, effect, inject, untracked } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
@@ -38,74 +39,76 @@ import {
           </div>
         }
 
-        @if (loadError) {
-          <p class="error-banner">{{ loadError }}</p>
-        }
-        @if (loading) {
-          <p class="muted">Loading…</p>
-        }
+        @if (auth.signedIn()) {
+          @if (loadError) {
+            <p class="error-banner">{{ loadError }}</p>
+          }
+          @if (loading) {
+            <p class="muted">Loading…</p>
+          }
 
-        @if (loaded && applications.length === 0) {
-          <div class="card center">
-            <h2>No Applications Yet</h2>
-            <p>You're not on a team that has applied. One of your players can apply from the signup page.</p>
-            <a routerLink="/league/signup" class="btn-primary">League Signup</a>
-          </div>
-        }
-
-        @for (item of applications; track item.application.teamId; let i = $index) {
-          <div class="card" [class.highlight]="item.application.teamId === focusTeamId" [id]="'team-' + item.application.teamId">
-            <div class="card-head">
-              <div>
-                <h2>{{ item.application.teamName }}</h2>
-                <p class="muted">
-                  Submitted {{ item.application.submittedAt | date: 'MMM d, y' }}
-                  @if (item.application.updatedAt !== item.application.submittedAt) {
-                    · Edited {{ item.application.updatedAt | date: 'MMM d, y, h:mm a' }}
-                  }
-                </p>
-              </div>
-              <span class="status" [attr.data-status]="item.application.reviewStatus">
-                {{ statusLabels[item.application.reviewStatus] }}
-              </span>
+          @if (loaded && applications.length === 0) {
+            <div class="card center">
+              <h2>No Applications Yet</h2>
+              <p>You're not on a team that has applied. One of your players can apply from the signup page.</p>
+              <a routerLink="/league/signup" class="btn-primary">League Signup</a>
             </div>
+          }
 
-            @if (editingIndex !== i) {
-              <h3>About Your Team</h3>
-              <app-application-questions [questions]="item.form.questions" section="team"
-                [answers]="item.application.answers" [readonly]="true" />
-              <h3>League Rules</h3>
-              <app-application-questions [questions]="item.form.questions" section="rules"
-                [answers]="item.application.answers" [readonly]="true" />
+          @for (item of applications; track item.application.teamId; let i = $index) {
+            <div class="card" [class.highlight]="item.application.teamId === focusTeamId" [id]="'team-' + item.application.teamId">
+              <div class="card-head">
+                <div>
+                  <h2>{{ item.application.teamName }}</h2>
+                  <p class="muted">
+                    Submitted {{ item.application.submittedAt | date: 'MMM d, y' }}
+                    @if (item.application.updatedAt !== item.application.submittedAt) {
+                      · Edited {{ item.application.updatedAt | date: 'MMM d, y, h:mm a' }}
+                    }
+                  </p>
+                </div>
+                <span class="status" [attr.data-status]="item.application.reviewStatus">
+                  {{ statusLabels[item.application.reviewStatus] }}
+                </span>
+              </div>
 
-              <div class="card-foot">
-                @if (editable(item)) {
-                  <span class="muted">You can edit until {{ item.application.signupEndDate | date: 'MMM d, y, h:mm a' }}.</span>
-                  <button type="button" class="btn-primary" (click)="startEdit(i)" [disabled]="editingIndex !== null">Edit Application</button>
-                } @else {
-                  <span class="muted">
-                    {{ item.application.reviewStatus === 'pending'
-                      ? 'Signups have closed, so this application can no longer be edited.'
-                      : 'Admins have reviewed this application, so it can no longer be edited.' }}
-                  </span>
+              @if (editingIndex !== i) {
+                <h3>About Your Team</h3>
+                <app-application-questions [questions]="item.form.questions" section="team"
+                  [answers]="item.application.answers" [readonly]="true" />
+                <h3>League Rules</h3>
+                <app-application-questions [questions]="item.form.questions" section="rules"
+                  [answers]="item.application.answers" [readonly]="true" />
+
+                <div class="card-foot">
+                  @if (editable(item)) {
+                    <span class="muted">You can edit until {{ item.application.signupEndDate | date: 'MMM d, y, h:mm a' }}.</span>
+                    <button type="button" class="btn-primary" (click)="startEdit(i)" [disabled]="editingIndex !== null">Edit Application</button>
+                  } @else {
+                    <span class="muted">
+                      {{ item.application.reviewStatus === 'pending'
+                        ? 'Signups have closed, so this application can no longer be edited.'
+                        : 'Admins have reviewed this application, so it can no longer be edited.' }}
+                    </span>
+                  }
+                </div>
+              } @else {
+                <h3>About Your Team</h3>
+                <app-application-questions [questions]="item.form.questions" section="team" [answers]="draft" />
+                <h3>League Rules</h3>
+                <app-application-questions [questions]="item.form.questions" section="rules" [answers]="draft" />
+                @if (saveError) {
+                  <p class="error-banner">{{ saveError }}</p>
                 }
-              </div>
-            } @else {
-              <h3>About Your Team</h3>
-              <app-application-questions [questions]="item.form.questions" section="team" [answers]="draft" />
-              <h3>League Rules</h3>
-              <app-application-questions [questions]="item.form.questions" section="rules" [answers]="draft" />
-              @if (saveError) {
-                <p class="error-banner">{{ saveError }}</p>
+                <div class="card-foot end">
+                  <button type="button" class="btn-outline" (click)="cancelEdit()" [disabled]="saving">Cancel</button>
+                  <button type="button" class="btn-primary" (click)="save(item)" [disabled]="!canSave(item) || saving">
+                    {{ saving ? 'Saving…' : 'Save Changes' }}
+                  </button>
+                </div>
               }
-              <div class="card-foot end">
-                <button type="button" class="btn-outline" (click)="cancelEdit()" [disabled]="saving">Cancel</button>
-                <button type="button" class="btn-primary" (click)="save(item)" [disabled]="!canSave(item) || saving">
-                  {{ saving ? 'Saving…' : 'Save Changes' }}
-                </button>
-              </div>
-            }
-          </div>
+            </div>
+          }
         }
       </div>
     </div>
@@ -207,6 +210,19 @@ export class MyApplicationComponent implements OnInit {
   saveError: string | null = null;
 
   authReady = false;
+  private loadSub: Subscription | null = null;
+
+  constructor() {
+    // On a shared computer, signing out must take the team's answers and
+    // review status off the screen; signing back in loads them again.
+    effect(() => {
+      const signedIn = this.auth.signedIn();
+      untracked(() => {
+        if (!signedIn) this.clear();
+        else if (this.authReady && !this.loaded && !this.loading) this.load();
+      });
+    });
+  }
 
   ngOnInit() {
     void this.auth.ready.then(() => {
@@ -221,11 +237,27 @@ export class MyApplicationComponent implements OnInit {
     return isEditable(item.application);
   }
 
+  /** Forgets everything loaded for the signed-in player. */
+  private clear() {
+    this.loadSub?.unsubscribe();
+    this.loadSub = null;
+    this.applications = [];
+    this.loading = false;
+    this.loaded = false;
+    this.loadError = null;
+    this.editingIndex = null;
+    this.draft = {};
+    this.saving = false;
+    this.saveError = null;
+  }
+
   load() {
+    this.loadSub?.unsubscribe();
     this.loading = true;
     this.loadError = null;
-    this.leagueApplicationService.mine().subscribe({
+    this.loadSub = this.leagueApplicationService.mine().subscribe({
       next: applications => {
+        if (!this.auth.signedIn()) return;
         // The linked team first; otherwise newest first, as the Worker sends them.
         this.applications = [
           ...applications.filter(a => a.application.teamId === this.focusTeamId),

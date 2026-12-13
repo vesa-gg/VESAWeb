@@ -45,6 +45,11 @@ export function leagueApplicationService(env: Env): LeagueApplicationService {
   return new LeagueApplicationService(db, new AuthService(db));
 }
 
+/** The ID of the season whose signups are open, or null if none is. */
+export async function activeSeasonId(env: Env): Promise<string | null> {
+  return (await nhostDb(env).getActiveLeagueSeason())?.id ?? null;
+}
+
 /**
  * Whether this environment takes website signups. Preview deployments don't,
  * so they can't write production signups.
