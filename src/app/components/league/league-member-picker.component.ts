@@ -9,6 +9,7 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { LeagueMember, LeagueMembersService } from '../../services/league-members.service';
 
 /**
@@ -182,19 +183,22 @@ export class LeagueMemberPickerComponent implements OnDestroy {
   @ViewChild('changeButton') private changeButton?: ElementRef<HTMLButtonElement>;
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private searchSub: Subscription | null = null;
   private hideTimer: ReturnType<typeof setTimeout> | null = null;
 
   onInput(value: string) {
-    if (this.searchTimer !== null) clearTimeout(this.searchTimer);
+    this.cancelSearch();
     this.query = value;
-    if (value.trim().length < 2) {
-      this.results = [];
-      this.activeIndex = -1;
-      this.dropdownVisible = false;
-      return;
-    }
+    // Drop the last query's matches at once, so Enter can't pick one of them
+    // while this query's search is still on its way.
+    this.results = [];
+    this.activeIndex = -1;
+    this.searchError = null;
+    this.dropdownVisible = false;
+    if (value.trim().length < 2) return;
     this.searchTimer = setTimeout(() => {
-      this.leagueMembersService.search(value).subscribe({
+      this.searchTimer = null;
+      this.searchSub = this.leagueMembersService.search(value).subscribe({
         next: members => {
           // Drop results for a query that has since changed.
           if (this.query !== value) return;
@@ -262,6 +266,9 @@ export class LeagueMemberPickerComponent implements OnDestroy {
 
   pick(member: LeagueMember) {
     if (this.hideTimer !== null) clearTimeout(this.hideTimer);
+    // A search still running mustn't bring its matches back after Change.
+    this.cancelSearch();
+    this.query = '';
     this.dropdownVisible = false;
     this.results = [];
     this.activeIndex = -1;
@@ -276,8 +283,15 @@ export class LeagueMemberPickerComponent implements OnDestroy {
     setTimeout(() => this.searchInput?.nativeElement.focus());
   }
 
-  ngOnDestroy() {
+  private cancelSearch() {
     if (this.searchTimer !== null) clearTimeout(this.searchTimer);
+    this.searchTimer = null;
+    this.searchSub?.unsubscribe();
+    this.searchSub = null;
+  }
+
+  ngOnDestroy() {
+    this.cancelSearch();
     if (this.hideTimer !== null) clearTimeout(this.hideTimer);
   }
 }

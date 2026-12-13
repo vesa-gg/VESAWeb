@@ -224,13 +224,28 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
       players: this.playerIndices.map(i => ({ ...emptyRosterPlayer(), ...draft!.form.players[i] })),
     };
     this.answers = draft.answers ?? {};
-    this.step = Math.min(Math.max(1, draft.step || 1), this.steps.length);
+    this.step = this.firstIncompleteStep(Math.min(Math.max(1, draft.step || 1), this.steps.length));
     this.playerIndices.forEach(i => {
       const member = draft!.members?.[i] ?? null;
       this.memberSelections[i] = member;
       // Locks the Overstat link again if the player already has one on record.
       if (member) this.lookupPlayer(i, member.discordId);
     });
+  }
+
+  /**
+   * The step a restored draft reopens on: the one it was left on, or an
+   * earlier application step that's no longer complete (a required question
+   * added since). Team & Roster can't be checked here (its fields are
+   * validated by the form), but the captain got past it before, and its
+   * fields don't change with the application form.
+   */
+  private firstIncompleteStep(savedStep: number): number {
+    for (let step = 2; step < savedStep; step++) {
+      const section = this.steps[step - 1]?.section;
+      if (section && !isSectionComplete(this.questions, section, this.answers)) return step;
+    }
+    return savedStep;
   }
 
   acknowledgeDiscordJoined() {
