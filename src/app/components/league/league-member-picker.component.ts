@@ -43,7 +43,7 @@ import { LeagueMember, LeagueMembersService } from '../../services/league-member
           (input)="onInput($any($event.target).value)"
           (keydown)="onKeydown($event)"
           (blur)="focused = false; scheduleHide()"
-          (focus)="focused = true; dropdownVisible = results.length > 0 || !!searchError" />
+          (focus)="onFocus()" />
         @if (dropdownVisible) {
           <div class="search-dropdown" [id]="listboxId" role="listbox" aria-label="League Discord members">
             @for (m of results; track m.discordId; let i = $index) {
@@ -261,6 +261,14 @@ export class LeagueMemberPickerComponent implements OnDestroy {
 
   private scrollActiveIntoView() {
     setTimeout(() => document.getElementById(this.optionId(this.activeIndex))?.scrollIntoView({ block: 'nearest' }));
+  }
+
+  onFocus() {
+    this.focused = true;
+    // Back within the blur delay: keep the list instead of letting it close.
+    if (this.hideTimer !== null) clearTimeout(this.hideTimer);
+    this.hideTimer = null;
+    this.dropdownVisible = this.results.length > 0 || !!this.searchError;
   }
 
   /** Hide on blur, a moment later so a click on a result still lands. */
