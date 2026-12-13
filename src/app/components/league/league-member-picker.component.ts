@@ -42,8 +42,8 @@ import { LeagueMember, LeagueMembersService } from '../../services/league-member
           [attr.aria-activedescendant]="dropdownVisible && activeIndex >= 0 ? optionId(activeIndex) : null"
           (input)="onInput($any($event.target).value)"
           (keydown)="onKeydown($event)"
-          (blur)="scheduleHide()"
-          (focus)="dropdownVisible = results.length > 0" />
+          (blur)="focused = false; scheduleHide()"
+          (focus)="focused = true; dropdownVisible = results.length > 0 || !!searchError" />
         @if (dropdownVisible) {
           <div class="search-dropdown" [id]="listboxId" role="listbox" aria-label="League Discord members">
             @for (m of results; track m.discordId; let i = $index) {
@@ -173,6 +173,8 @@ export class LeagueMemberPickerComponent implements OnDestroy {
   /** Why the last search failed; null when it worked, even with no matches. */
   searchError: string | null = null;
   dropdownVisible = false;
+  /** Whether the search box has focus; a search that returns after blur stays closed. */
+  focused = false;
   /** The highlighted match for keyboard picking; -1 when none is. */
   activeIndex = -1;
 
@@ -205,14 +207,16 @@ export class LeagueMemberPickerComponent implements OnDestroy {
           this.results = members;
           this.activeIndex = members.length > 0 ? 0 : -1;
           this.searchError = null;
-          this.dropdownVisible = true;
+          // Only open over the form while the box has focus; focusing it
+          // again shows these results without searching again.
+          this.dropdownVisible = this.focused;
         },
         error: (err: Error) => {
           if (this.query !== value) return;
           this.results = [];
           this.activeIndex = -1;
           this.searchError = err.message;
-          this.dropdownVisible = true;
+          this.dropdownVisible = this.focused;
         },
       });
     }, 250);
