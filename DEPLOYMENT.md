@@ -131,6 +131,25 @@ Cloudflare **Rate Limiting Rule** (Security → WAF) on `POST /api/league-signup
 — e.g. 5 requests/minute per IP — to blunt spam without any code changes,
 since the endpoint has no other abuse protection.
 
+## League season setup (/admin → League → Seasons)
+
+`GET/POST/PATCH /api/admin/league/seasons` (`worker/src/league-seasons.ts`)
+runs core's `LeagueSeasonService`. Any `league_admin` or `manage_seasons`
+holder sees the seasons. Only `manage_seasons` holders can create or edit one;
+core's migrations grant it to Head of League, CEO, Head of Tech and Head of
+Operations (change it in `role_permissions`, not in the Worker).
+
+To create a season, an admin copies the Signups, Sub Input Log and Rosters
+templates from League Ops › COPY THESE FOR NEW SEASON, shares each copy with
+the service account (`GOOGLE_SERVICE_ACCOUNT_KEY`) as an editor, and pastes
+the three links. Core checks the service account can edit each one and that it
+has the tabs the bot uses, then adds the season and its sheet links. Editing a
+season can change its name, dates, spreadsheet links and application form.
+
+Without `GOOGLE_SERVICE_ACCOUNT_KEY` the page lists seasons but says season
+setup isn't configured, and `POST`/`PATCH` answer 503. Preview deployments use
+the production Nhost project, so a season created or edited there is real.
+
 ## Worker code
 
 The Worker is TypeScript in `worker/src/` (Wrangler bundles it; no build

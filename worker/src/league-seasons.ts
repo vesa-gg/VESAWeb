@@ -1,0 +1,246 @@
+import {
+  AuthService,
+  GoogleSheetsClient,
+  LeagueSeasonService,
+  NhostDb,
+  SeasonSetupError,
+  UnauthorizedError,
+  type Actor,
+  type CreateSeasonInput,
+  type CreatedSeason,
+  type LeagueSeasonRecord,
+  type SeasonChanges,
+  type SeasonSpreadsheetKey,
+  type UpdatedSeason,
+} from '@vesa-gg/core/web';
+import { HttpError } from './auth';
+import type { Env } from './env';
+import { jsonResponse } from './http';
+import { resolveCaller } from './me';
+
+// League admin page: season setup (core LeagueSeasonService).
+//
+//   GET  /api/admin/league/seasons  -> LeagueSeasonsResponse (league_admin or manage_seasons)
+//   POST /api/admin/league/seasons  { name, signupStartDate, signupPrioEndDate,
+//                                     signupEndDate, startDate,   (ISO strings)
+//                                     spreadsheets: { signups, subLog, rosters } }  (links)
+//                                   -> 201 CreatedSeason (manage_seasons)
+//   PATCH /api/admin/league/seasons { season: "<current name>", and the same
+//                                     fields as POST; applicationFormId too }
+//                                   -> 200 UpdatedSeason (manage_seasons)
+//
+//   Authorization: Bearer <Nhost access token>
+//
+// The caller is verified like /api/me; core checks the permissions itself.
+// The admin copies the season spreadsheets from the "COPY THESE FOR NEW
+// SEASON" templates by hand and pastes their links. Core checks the service
+// account (GOOGLE_SERVICE_ACCOUNT_KEY) can edit each one and that it has the
+// tabs the bot uses, then inserts the season row.
+export const LEAGUE_SEASONS_PATH = '/api/admin/league/seasons';
+
+const DATE_FIELDS = ['signupStartDate', 'signupPrioEndDate', 'signupEndDate', 'startDate'] as const;
+const SPREADSHEET_KEYS: SeasonSpreadsheetKey[] = ['signups', 'subLog', 'rosters'];
+const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
+
+export interface LeagueSeasonsResponse {
+  seasons: LeagueSeasonRecord[];
+  /** Null when the caller can create a season here; otherwise why not. */
+  createDisabledReason: string | null;
+}
+
+export function handleLeagueSeasonsRoute(
+  request: Request,
+  url: URL,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Response> | Response | null {
+  if (url.pathname !== LEAGUE_SEASONS_PATH) {
+    return null;
+  }
+  if (request.method === 'GET') {
+    return respond(url, async () => {
+      const actor = await actorFor(request, url, env, ctx);
+      const db = nhostDb(env);
+      const seasons = await seasonService(env, db).getSeasons(actor);
+      const canCreate = (await new AuthService(db).permissionsFor(actor)).has('manage_seasons');
+      const body: LeagueSeasonsResponse = {
+        seasons,
+        createDisabledReason: canCreate ? setupMissing(env) : NOT_SEASON_MANAGER,
+      };
+      return { body };
+    });
+  }
+  if (request.method === 'POST') {
+    return respond(url, async () => {
+      const actor = await actorFor(request, url, env, ctx);
+      const missing = setupMissing(env);
+      if (missing) {
+        throw new HttpError(503, missing);
+      }
+      const input = await parseInput(request);
+      const created: CreatedSeason = await seasonService(env, nhostDb(env)).createSeason(actor, input);
+      console.log(`Season ${created.name} created by ${actor.id}`);
+      return { body: created, status: 201 };
+    });
+  }
+  if (request.method === 'PATCH') {
+    return respond(url, async () => {
+      const actor = await actorFor(request, url, env, ctx);
+      const missing = setupMissing(env);
+      if (missing) {
+        throw new HttpError(503, missing);
+      }
+      const { season, changes } = await parseUpdate(request);
+      const updated: UpdatedSeason = await seasonService(env, nhostDb(env)).updateSeason(actor, season, changes);
+      if (updated.changed.length > 0) {
+        console.log(`Season ${season} edited by ${actor.id}: ${updated.changed.join(', ')}`);
+      }
+      return { body: updated };
+    });
+  }
+  return jsonResponse({ error: 'Method not allowed' }, 405);
+}
+
+async function respond(url: URL, run: () => Promise<{ body: unknown; status?: number }>): Promise<Response> {
+  try {
+    const { body, status = 200 } = await run();
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+    });
+  } catch (err) {
+    if (err instanceof UnauthorizedError) {
+      const message = err.permission === 'manage_seasons' ? NOT_SEASON_MANAGER : 'League admins only';
+      return jsonResponse({ error: message }, 403);
+    }
+    // Validation and template problems: the message is written for admins.
+    if (err instanceof SeasonSetupError) {
+      return jsonResponse({ error: err.message }, 400);
+    }
+    if (err instanceof HttpError) {
+      if (err.status >= 500) console.error(`${url.pathname} failed:`, err.message);
+      const message = err.status === 502 ? 'Could not reach Nhost or Discord' : err.message;
+      return jsonResponse({ error: message }, err.status);
+    }
+    console.error(`${url.pathname} failed:`, err);
+    return jsonResponse({ error: 'Season setup failed; see the Worker logs' }, 502);
+  }
+}
+
+async function actorFor(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Actor> {
+  const caller = await resolveCaller(request, url, env, ctx);
+  if (!caller.discordId) {
+    throw new HttpError(403, 'Link your Discord account first');
+  }
+  return {
+    id: caller.discordId,
+    displayName: caller.user.displayName ?? caller.discordId,
+    roleIds: caller.roleIds,
+  };
+}
+
+/** Why this environment can't create seasons, or null if it can. */
+function setupMissing(env: Env): string | null {
+  if (!env.GOOGLE_SERVICE_ACCOUNT_KEY) {
+    return 'Season setup is not configured on this environment';
+  }
+  return null;
+}
+
+async function readJson(request: Request): Promise<Record<string, unknown>> {
+  try {
+    const payload = (await request.json()) as unknown;
+    if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+      return payload as Record<string, unknown>;
+    }
+  } catch {
+    // Falls through to the 400 below.
+  }
+  throw new HttpError(400, 'Invalid JSON body');
+}
+
+/** The application form ID: a string, blank or null for none; left out keeps the current one. */
+function parseFormId(payload: Record<string, unknown>): string | null | undefined {
+  const value = payload['applicationFormId'];
+  if (value === undefined || value === null) return value;
+  if (typeof value !== 'string') {
+    throw new HttpError(400, 'applicationFormId must be a string or null');
+  }
+  return value.trim() || null;
+}
+
+async function parseUpdate(request: Request): Promise<{ season: string; changes: SeasonChanges }> {
+  const payload = await readJson(request);
+  const season = payload['season'];
+  if (typeof season !== 'string' || !season.trim()) {
+    throw new HttpError(400, 'season (the name of the season to edit) is required');
+  }
+  const input = parseFields(payload);
+  return {
+    season: season.trim(),
+    changes: {
+      name: input.name,
+      dates: {
+        signupStartDate: input.signupStartDate,
+        signupPrioEndDate: input.signupPrioEndDate,
+        signupEndDate: input.signupEndDate,
+        startDate: input.startDate,
+      },
+      spreadsheets: input.spreadsheets,
+      applicationFormId: input.applicationFormId,
+    },
+  };
+}
+
+async function parseInput(request: Request): Promise<CreateSeasonInput> {
+  return parseFields(await readJson(request));
+}
+
+/** The fields POST and PATCH share; PATCH sends every one, and core skips the unchanged ones. */
+function parseFields(payload: Record<string, unknown>): CreateSeasonInput {
+  if (typeof payload?.name !== 'string' || !payload.name.trim()) {
+    throw new HttpError(400, 'Season name is required');
+  }
+  const dates = {} as Record<(typeof DATE_FIELDS)[number], Date>;
+  for (const field of DATE_FIELDS) {
+    const value = payload[field];
+    const date = typeof value === 'string' ? new Date(value) : null;
+    if (!date || isNaN(date.getTime())) {
+      throw new HttpError(400, `${field} must be an ISO date`);
+    }
+    dates[field] = date;
+  }
+  const links = payload['spreadsheets'] as Record<string, unknown> | undefined;
+  const spreadsheets = {} as Record<SeasonSpreadsheetKey, string>;
+  for (const key of SPREADSHEET_KEYS) {
+    const link = links?.[key];
+    if (typeof link !== 'string' || !link.trim()) {
+      throw new HttpError(400, `spreadsheets.${key} must be a Google Sheets link`);
+    }
+    spreadsheets[key] = link.trim();
+  }
+  return { name: payload.name.trim(), ...dates, spreadsheets, applicationFormId: parseFormId(payload) };
+}
+
+function nhostDb(env: Env): NhostDb {
+  return new NhostDb(env.NHOST_ADMIN_SECRET!, env.NHOST_REGION!, env.NHOST_SUBDOMAIN!);
+}
+
+function seasonService(env: Env, db: NhostDb): LeagueSeasonService {
+  // GET works without the Google key; only POST checks the spreadsheets.
+  const key = env.GOOGLE_SERVICE_ACCOUNT_KEY ? JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_KEY) : null;
+  return new LeagueSeasonService(
+    db,
+    new AuthService(db),
+    key ? new GoogleSheetsClient(key) : unavailable<GoogleSheetsClient>(),
+  );
+}
+
+/** Stands in for a Google client when there's no key; POST is refused first. */
+function unavailable<T extends object>(): T {
+  return new Proxy({} as T, {
+    get() {
+      throw new HttpError(503, 'Season setup is not configured on this environment');
+    },
+  });
+}
