@@ -2,72 +2,38 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, from } from 'rxjs';
 import { NhostService } from './nhost.service';
 
+import type {
+  ApplicationQuestion,
+  ApplicationReviewStatus,
+  ApplicationSection,
+  LeagueApplicationAnswers,
+  LeagueApplicationForm,
+  LeagueApplicationView,
+  OpenLeagueSignup,
+  OwnLeagueApplication,
+} from '@vesa-gg/core/web';
+
 /**
  * League applications. The questions live in Nhost and are served by the
  * Worker through core's LeagueApplicationService, which also checks every
- * answer on submit and edit. These types mirror core's
- * (src/models/league-application.ts); keep them in step.
+ * answer on submit and edit. The types come from core (type-only, so nothing
+ * from core is bundled); the small rule functions below repeat core's so the
+ * page can check answers as they're typed.
  */
+export type {
+  ApplicationOption,
+  ApplicationQuestion,
+  ApplicationReviewStatus,
+  ApplicationSection,
+  LeagueApplicationAnswers,
+  LeagueApplicationForm,
+  LeagueApplicationView,
+  OpenLeagueSignup,
+  OwnLeagueApplication,
+} from '@vesa-gg/core/web';
+
 const API = '/api/league-application';
 const SIGNUP_API = '/api/league-signup';
-
-export type ApplicationSection = 'team' | 'rules';
-export type ApplicationReviewStatus = 'pending' | 'accepted' | 'waitlisted' | 'rejected';
-
-export interface ApplicationOption {
-  value: string;
-  label: string;
-}
-
-export interface ApplicationCondition {
-  questionKey: string;
-  anyOf: string[];
-}
-
-export interface ApplicationQuestion {
-  id: string;
-  position: number;
-  key: string;
-  section: ApplicationSection;
-  type: 'text' | 'choice' | 'multi';
-  label: string;
-  help?: string | null;
-  required: boolean;
-  maxLength?: number | null;
-  options?: ApplicationOption[] | null;
-  showIf?: ApplicationCondition | null;
-}
-
-export interface LeagueApplicationForm {
-  id: string;
-  name: string;
-  lockedAt: string | null;
-  questions: ApplicationQuestion[];
-}
-
-export type LeagueApplicationAnswers = Record<string, string | string[]>;
-
-export interface LeagueApplicationView {
-  teamId: string;
-  teamName: string;
-  formId: string;
-  answers: LeagueApplicationAnswers;
-  submittedAt: string;
-  updatedAt: string;
-  reviewStatus: ApplicationReviewStatus;
-  signupEndDate: string;
-}
-
-export interface OpenLeagueSignup {
-  signupEndDate: string;
-  /** Null when the season takes signups without an application. */
-  form: LeagueApplicationForm | null;
-}
-
-export interface OwnLeagueApplication {
-  application: LeagueApplicationView;
-  form: LeagueApplicationForm;
-}
 
 export const REVIEW_STATUS_LABELS: Record<ApplicationReviewStatus, string> = {
   pending: 'Pending review',
