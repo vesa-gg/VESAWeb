@@ -8,6 +8,7 @@ import { handleDiscordUserRoute } from './discord-users';
 import { handleLeagueApplicationRoute } from './league-application';
 import { handleLeagueMembersRoute } from './league-members';
 import { handleLeagueSeasonsRoute } from './league-seasons';
+import { handleLeagueTeamsRoute } from './league-teams';
 import { handleLeagueSignup, LEAGUE_SIGNUP_PATH } from './league-signup';
 import { handleMeRoute } from './me';
 import { proxyHuggingFace } from './proxies';
@@ -29,6 +30,11 @@ export default {
     const leagueApplication = handleLeagueApplicationRoute(request, url, env);
     if (leagueApplication) {
       return leagueApplication;
+    }
+
+    const leagueTeams = handleLeagueTeamsRoute(request, url, env);
+    if (leagueTeams) {
+      return leagueTeams;
     }
 
     const leagueMembers = handleLeagueMembersRoute(request, url, env);

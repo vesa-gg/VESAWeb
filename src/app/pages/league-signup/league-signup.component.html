@@ -272,6 +272,9 @@
           <a [href]="discordInviteUrl" target="_blank" rel="noopener noreferrer" class="btn-discord">
             Join League Discord
           </a>
+          @if (showTeamsLink) {
+            <a routerLink="/league/teams" class="btn-outline">Signed-Up Teams</a>
+          }
           <a routerLink="/league" class="btn-outline">Back to League Overview</a>
         </div>
       </div>

@@ -123,10 +123,15 @@ if the sheet ever needs to change):
    private key — the Worker reads `client_email` and `private_key` out of it).
 6. `LEAGUE_SIGNUPS_ENABLED` is a non-secret var in `wrangler.jsonc`: `"true"`
    turns website signups on; with anything else the page says signups aren't
-   open. It's on for prod and dev and off for Previews. The sheet itself comes
-   from the season in Nhost. **dev.vesa.gg uses production Nhost**, so a test
-   signup there adds a real team to the active season and its signup sheet;
-   remove it from both afterwards.
+   open. It's on for prod and off for dev and Previews: **dev.vesa.gg and
+   Previews use production Nhost**, so a signup there would add a real team to
+   the active season and its signup sheet. Test signups against local Nhost.
+   The sheet itself comes from the season in Nhost.
+7. `LEAGUE_TEAMS_ENABLED` (also in `wrangler.jsonc`): `"true"` serves the
+   public signed-up teams list at `/api/league/teams`; anything else answers
+   404. It's on everywhere, and the page itself is the `leagueTeamsPage` flag
+   in the Angular environments. Every environment reads production Nhost, so
+   to hide the real list before a launch, set it to `"false"`.
 
 **Optional hardening** (not required for launch, worth doing after): add a
 Cloudflare **Rate Limiting Rule** (Security → WAF) on `POST /api/league-signup`
