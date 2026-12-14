@@ -23,6 +23,8 @@ export function nextCursor(res: HttpResponse<unknown>): string | null {
   }
 }
 
+import { scrimUploadSortKey } from '../models/scrim-file-date';
+
 @Injectable({ providedIn: 'root' })
 export class MatchLoaderService {
   private readonly HF_RESOLVE_URL = '/hf-resolve';
@@ -64,7 +66,7 @@ export class MatchLoaderService {
       reduce((all, res) => all.concat(res.body ?? []), [] as HFTreeEntry[]),
       map(entries => {
         const sortKey = (s: string): [string, number] => {
-          const date = s.match(/(\d{4}_\d{2}_\d{2})/)?.[1] ?? '';
+          const date = scrimUploadSortKey(s);
           const id = parseInt(s.match(/_id_(\d+)/)?.[1] ?? '0', 10);
           return [date, id];
         };
