@@ -4,7 +4,7 @@ import { RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/season';
 import { AuthService, initials } from '../../auth/auth.service';
-import { LeagueApplicationService } from '../../services/league-application.service';
+import { CurrentApplicationService } from '../../services/current-application.service';
 
 @Component({
     selector: 'app-header',
@@ -71,6 +71,9 @@ import { LeagueApplicationService } from '../../services/league-application.serv
                   @if (environment.features.playerStats && s.playerId) {
                     <a role="menuitem" [routerLink]="['/players', s.playerId]" (click)="closeAccountMenu()">My profile</a>
                   }
+                  @if (currentApplication.hasApplication()) {
+                    <a role="menuitem" routerLink="/league/application" (click)="closeAccountMenu()">My application</a>
+                  }
                   @if (environment.features.adminSeasons && (auth.can('league_admin') || auth.can('manage_seasons'))) {
                     <a role="menuitem" routerLink="/admin/seasons" (click)="closeAccountMenu()">League seasons</a>
                   }
@@ -125,6 +128,9 @@ import { LeagueApplicationService } from '../../services/league-application.serv
             </div>
             @if (environment.features.playerStats && s.playerId) {
               <a [routerLink]="['/players', s.playerId]" routerLinkActive="active" (click)="closeNav()">My profile</a>
+            }
+            @if (currentApplication.hasApplication()) {
+              <a routerLink="/league/application" routerLinkActive="active" (click)="closeNav()">My application</a>
             }
             @if (environment.features.adminSeasons && (auth.can('league_admin') || auth.can('manage_seasons'))) {
               <a routerLink="/admin/seasons" routerLinkActive="active" (click)="closeNav()">League seasons</a>
@@ -449,9 +455,11 @@ export class HeaderComponent {
   protected readonly auth = inject(AuthService);
   private readonly host = inject(ElementRef<HTMLElement>);
 
+  /** Shows "My application" while the player's team has applied to the open season. */
+  protected readonly currentApplication = inject(CurrentApplicationService);
+
   constructor() {
-    inject(LeagueApplicationService)
-      .openSignup()
+    this.currentApplication.openSignup$
       .subscribe({ next: (open) => this.signupsOpen.set(open !== null), error: () => this.signupsOpen.set(false) });
   }
   protected readonly environment = environment;

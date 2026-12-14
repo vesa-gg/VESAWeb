@@ -25,6 +25,7 @@ import {
   answersToSubmit,
   isSectionComplete,
 } from '../../services/league-application.service';
+import { CurrentApplicationService } from '../../services/current-application.service';
 import { LeagueMember } from '../../services/league-members.service';
 import { AuthService } from '../../auth/auth.service';
 import { environment } from '../../../environments/environment';
@@ -117,6 +118,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   readonly season = CURRENT_SEASON;
   readonly playerIndices = [0, 1, 2];
   readonly discordInviteUrl = environment.discord.inviteUrl;
+  private readonly currentApplication = inject(CurrentApplicationService);
   /** The success message links to My Application only where that page is on. */
   readonly showApplicationLink = environment.features.leagueApplicationPage;
   /** Links to the public list of signed-up teams where that page is on. */
@@ -458,6 +460,8 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
         this.submitted = true;
         this.teamId = teamId;
         sessionStorage.removeItem(DRAFT_KEY);
+        // Puts "My application" in the account menu.
+        this.currentApplication.refresh();
       },
       error: (err: Error) => {
         this.submitting = false;
