@@ -4,8 +4,10 @@ import { jsonResponse } from './http';
 
 // GET /api/league/teams -> LeagueTeamsResponse
 //
-// Public list of every team that signed up for the current league season,
-// oldest submission first: team name, submission time and players. The
+// Public list of every team that signed up for the current league season:
+// team name and players, in alphabetical order by team name. Submission times
+// and signup order are deliberately left out, so the list doesn't show who
+// signed up first (or when). The
 // current season is the latest one whose signups have opened, so the list
 // stays up after signups close.
 //
@@ -30,7 +32,6 @@ export interface LeagueTeamsResponse {
 
 export interface SignedUpTeam {
   teamName: string;
-  submittedAt: string;
   /** Display names, in signup slot order. */
   players: string[];
 }
@@ -41,7 +42,6 @@ interface CurrentSeasonTeams {
     name: string;
     league_teams: {
       team_name: string;
-      submitted_at: string;
       league_team_players: { player: { display_name: string } | null }[];
     }[];
   }[];
@@ -83,9 +83,9 @@ async function leagueTeams(env: Env): Promise<Response> {
 }
 
 /**
- * Selects only names and times. Keep status, the application and anything
- * players wrote in the signup (comments, experience, ranks) out of this query:
- * this route is public.
+ * Selects only names. Keep status, submission times, the application and
+ * anything players wrote in the signup (comments, experience, ranks) out of
+ * this query: this route is public.
  */
 export async function currentSeasonTeams(env: Env, now: Date = new Date()): Promise<LeagueTeamsResponse> {
   const data = await hasura<CurrentSeasonTeams>(
@@ -97,9 +97,8 @@ export async function currentSeasonTeams(env: Env, now: Date = new Date()): Prom
       ) {
         id
         name
-        league_teams(order_by: [{ submitted_at: asc }, { id: asc }]) {
+        league_teams(order_by: { team_name: asc }) {
           team_name
-          submitted_at
           league_team_players(order_by: { slot: asc }) {
             player { display_name }
           }
@@ -119,12 +118,26 @@ export function toResponse(data: CurrentSeasonTeams): LeagueTeamsResponse {
   }
   return {
     season: { name: season.name },
-    teams: season.league_teams.map((team) => ({
-      teamName: team.team_name,
-      submittedAt: team.submitted_at,
-      players: team.league_team_players
-        .map((p) => p.player?.display_name?.trim() ?? '')
-        .filter((name) => name.length > 0),
-    })),
+    teams: season.league_teams
+      .map((team) => ({
+        teamName: team.team_name.trim(),
+        players: team.league_team_players
+          .map((p) => p.player?.display_name?.trim() ?? '')
+          .filter((name) => name.length > 0),
+      }))
+      .sort(compareTeams),
   };
+}
+
+const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
+/**
+ * Alphabetical by team name, ignoring case and accents, then by players, so
+ * the order depends only on names and never on when a team signed up.
+ */
+function compareTeams(a: SignedUpTeam, b: SignedUpTeam): number {
+  return (
+    collator.compare(a.teamName, b.teamName) ||
+    collator.compare(a.players.join('\n'), b.players.join('\n'))
+  );
 }
