@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, from, throwError } from 'rxjs';
+import { Observable, from, map, throwError } from 'rxjs';
 import { NhostService } from './nhost.service';
-import { LeagueApplicationAnswers, errorMessage } from './league-application.service';
+import { LeagueApplicationAnswers, LeagueApplicationForm, errorMessage } from './league-application.service';
+import { LeagueMember } from './league-members.service';
 
 /**
  * Same-origin Cloudflare Worker route (worker/src/league-signup.ts). It checks
@@ -75,6 +76,33 @@ export interface SignupPayload {
   };
 }
 
+/** A team's signup as saved, for one of its players to edit (GET /api/league-signup/teams/{id}). */
+export interface TeamSignup {
+  teamId: string;
+  teamName: string;
+  compExperience: string;
+  daysUnableToPlay: string;
+  additionalComments: string;
+  players: (Omit<SignupPlayer, 'elo'> & {
+    /** Null when the player has left the League Discord. */
+    member: LeagueMember | null;
+    name: string;
+  })[];
+  /** The form the team answered; null for a season without one. */
+  form: LeagueApplicationForm | null;
+  answers: LeagueApplicationAnswers;
+  /** Passed back with an edit; the edit is refused if someone saved since. */
+  updatedAt: string | null;
+  /** Pending review and before the priority deadline. */
+  editable: boolean;
+}
+
+/** An edit: the signup's fields, the answers, and updatedAt as loaded. */
+export type TeamSignupEdit = Omit<SignupPayload, 'application'> & {
+  answers: LeagueApplicationAnswers;
+  updatedAt: string;
+};
+
 /**
  * The Overstat player link for a stored overstat ID, the same link as core's
  * getPlayerOverstatUrl (core accepts only full links, not bare IDs).
@@ -130,6 +158,43 @@ export class LeagueSignupService {
             throw new Error(errorMessage(data, `Signup submission failed (${res.status})`));
           }
           return typeof data.teamId === 'string' ? data.teamId : null;
+        }),
+    );
+  }
+
+  /** A team's signup, for one of its three players. */
+  getTeam(teamId: string): Observable<TeamSignup> {
+    return this.teamRequest<TeamSignup>(teamId, { method: 'GET' }, 'Your signup failed to load');
+  }
+
+  /** Saves an edited signup. Emits the new updatedAt. */
+  updateTeam(teamId: string, edit: TeamSignupEdit): Observable<string> {
+    return this.teamRequest<{ updatedAt: string }>(
+      teamId,
+      { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(edit) },
+      'Saving your changes failed',
+    ).pipe(map(data => data.updatedAt));
+  }
+
+  private teamRequest<T>(teamId: string, init: RequestInit, failure: string): Observable<T> {
+    const token = this.nhost.auth.getAccessToken();
+    if (!token) {
+      return throwError(() => new Error('Your sign-in has expired. Sign in with Discord again.'));
+    }
+    return from(
+      fetch(`${LEAGUE_SIGNUP_ENDPOINT}/teams/${encodeURIComponent(teamId)}`, {
+        ...init,
+        headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` },
+      })
+        .catch(() => {
+          throw new Error('Could not reach the server. Check your connection and try again.');
+        })
+        .then(async res => {
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.success === false) {
+            throw new Error(errorMessage(data, `${failure} (${res.status})`));
+          }
+          return data as T;
         }),
     );
   }

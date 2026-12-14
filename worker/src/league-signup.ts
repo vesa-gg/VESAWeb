@@ -1,4 +1,7 @@
 import {
+  LeagueApplicationAccessError,
+  LeagueApplicationStateError,
+  LeagueApplicationValidationError,
   Platform,
   PlayerRank,
   VesaDivision,
@@ -6,13 +9,14 @@ import {
   type PreparedLeagueApplication,
   type SheetsPlayer,
   type SignupApplicationInput,
+  type TeamSignupView,
 } from '@vesa-gg/core/web';
 import type { Env } from './env';
 import { HttpError, hasura, signedInDiscordUser } from './auth';
 import { activeSeasonId, leagueApplicationService, leagueService, leagueSignupsEnabled } from './core-services';
 import { errorResponse, jsonResponse } from './http';
 import { applicationErrorResponse } from './league-application';
-import { leagueMemberName } from './league-members';
+import { leagueMember, leagueMemberName, type LeagueMember } from './league-members';
 
 // GET /api/league-signup -> whether signups are open, and the application form
 //   { open: false } when no season is open for signups, or this environment
@@ -35,7 +39,22 @@ import { leagueMemberName } from './league-members';
 // application against the season's form. Every player must be in the League
 // Discord, and their names come from Discord, not the browser; ELO is read
 // from Nhost.
+//
+// GET /api/league-signup/teams/{teamId} -> the team's signup, for one of its
+//   three players to edit: { teamId, teamName, compExperience, daysUnableToPlay,
+//   additionalComments, players: [{ member, rank, vesaDivision, previousTeamName,
+//   overstatLink, platform }] x3, form, answers, updatedAt, editable }
+//
+// PUT /api/league-signup/teams/{teamId} -> { success: true, updatedAt }
+//   The POST body's fields, with `answers` (optional: leave out to keep the
+//   saved ones) in place of `application`, and `updatedAt` as loaded.
+//
+// Both need `Authorization: Bearer <Nhost access token>`. An edit goes through
+// core's LeagueService.editSignup, which checks every signup rule again and
+// rewrites the team's row in the signup sheet; the League Discord, name and
+// ELO checks below run for it as for a signup.
 export const LEAGUE_SIGNUP_PATH = '/api/league-signup';
+const TEAM_ROUTE = /^\/api\/league-signup\/teams\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 const ROUTE = LEAGUE_SIGNUP_PATH;
 const MAX_TEXT = 2000;
@@ -113,6 +132,138 @@ export async function handleLeagueSignup(request: Request, env: Env): Promise<Re
     if (!isLeagueRuleError(err)) {
       // Core may have saved the team before failing, so don't invite a retry.
       return jsonResponse({ success: false, error: UNKNOWN_OUTCOME }, 502);
+    }
+    return jsonResponse({ success: false, error: err.message }, 422);
+  }
+}
+
+export function handleLeagueSignupTeamRoute(
+  request: Request,
+  url: URL,
+  env: Env,
+): Promise<Response> | Response | null {
+  const team = url.pathname.match(TEAM_ROUTE);
+  if (!team) {
+    return null;
+  }
+  const teamId = team[1]!.toLowerCase();
+  if (request.method === 'GET') return getTeamSignup(request, teamId, env);
+  if (request.method === 'PUT') return editTeamSignup(request, teamId, env);
+  return jsonResponse({ error: 'Method not allowed' }, 405);
+}
+
+/** What the edit page needs; overstat links, names and Discord IDs only for the team's own players. */
+interface TeamSignupResponse {
+  teamId: string;
+  teamName: string;
+  compExperience: string;
+  daysUnableToPlay: string;
+  additionalComments: string;
+  players: {
+    /** Null when the player has left the League Discord. */
+    member: LeagueMember | null;
+    discordId: string;
+    name: string;
+    rank: string;
+    vesaDivision: string;
+    previousTeamName: string;
+    overstatLink: string;
+    platform: string;
+  }[];
+  form: NonNullable<TeamSignupView['application']>['form'] | null;
+  answers: Record<string, string | string[]>;
+  updatedAt: string | null;
+  editable: boolean;
+}
+
+async function getTeamSignup(request: Request, teamId: string, env: Env): Promise<Response> {
+  try {
+    const caller = await signedInDiscordUser(request, env);
+    const team = await leagueService(env).getTeamSignup(caller, teamId);
+    const members = await Promise.all(team.players.map((player) => leagueMember(player.discordId, env)));
+    const body: TeamSignupResponse = {
+      teamId: team.teamId,
+      teamName: team.teamName,
+      compExperience: team.teamCompKnowledge,
+      daysUnableToPlay: team.teamNoDays,
+      additionalComments: team.additionalComments,
+      players: team.players.map((player, i) => ({
+        member: members[i] ?? null,
+        discordId: player.discordId,
+        name: player.name,
+        rank: PlayerRank[player.rank],
+        vesaDivision: VesaDivision[player.previous_season_vesa_division],
+        previousTeamName: player.previous_season_team_name ?? '',
+        overstatLink: player.overstatLink ?? '',
+        platform: Platform[player.platform],
+      })),
+      form: team.application?.form ?? null,
+      answers: team.application?.answers ?? {},
+      updatedAt: team.application?.updatedAt ?? null,
+      editable: team.editable,
+    };
+    return new Response(JSON.stringify(body), {
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+    });
+  } catch (err) {
+    return applicationErrorResponse(`GET ${ROUTE}/teams`, err);
+  }
+}
+
+async function editTeamSignup(request: Request, teamId: string, env: Env): Promise<Response> {
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    return jsonResponse({ success: false, error: 'Invalid JSON body' }, 400);
+  }
+  const route = `PUT ${ROUTE}/teams`;
+  let caller: DiscordUserRef;
+  let body: SignupBody;
+  let updatedAt: string;
+  let answers: unknown;
+  try {
+    body = parseBody(raw);
+    const value = raw as Record<string, unknown>;
+    if (typeof value['updatedAt'] !== 'string' || !value['updatedAt']) {
+      throw new HttpError(400, 'updatedAt is required');
+    }
+    updatedAt = value['updatedAt'];
+    answers = value['answers'];
+    caller = await signedInDiscordUser(request, env);
+    await fillNames(body.players, env);
+    await fillElo(body.players, env);
+  } catch (err) {
+    return await withSuccessFalse(applicationErrorResponse(route, err));
+  }
+
+  try {
+    const result = await leagueService(env).editSignup(
+      teamId,
+      {
+        teamName: body.teamName,
+        teamNoDays: body.daysUnableToPlay || 'Open schedule',
+        teamCompKnowledge: body.compExperience,
+        players: body.players,
+        additionalComments: body.additionalComments,
+        ...(answers !== undefined && { answers }),
+      },
+      caller,
+      updatedAt,
+    );
+    return jsonResponse({ success: true, updatedAt: result.updatedAt });
+  } catch (err) {
+    if (err instanceof HttpError || err instanceof LeagueApplicationAccessError || err instanceof LeagueApplicationStateError || err instanceof LeagueApplicationValidationError) {
+      return await withSuccessFalse(applicationErrorResponse(route, err));
+    }
+    console.error(`${route} failed:`, err);
+    if (err instanceof Error && OVERSTAT_TAKEN.test(err.message)) {
+      return jsonResponse({ success: false, error: await overstatTakenMessage(body.players, env) }, 422);
+    }
+    if (!isLeagueRuleError(err)) {
+      // The edit is one transaction in Nhost, so a failure saved nothing; a
+      // sheet failure is reported to admins and doesn't reach here.
+      return jsonResponse({ success: false, error: 'Something went wrong saving your changes. Reload and try again, or reach out in Discord if it keeps failing.' }, 502);
     }
     return jsonResponse({ success: false, error: err.message }, 422);
   }

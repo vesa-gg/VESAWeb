@@ -1,6 +1,6 @@
 import { Component, DoCheck, OnInit, ChangeDetectionStrategy, effect, inject, untracked } from '@angular/core';
 
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { NhostService, Player } from '../../services/nhost.service';
 import { LeagueScheduleComponent } from '../../components/league/league-schedule.component';
@@ -14,6 +14,7 @@ import {
   SignupPlayer,
   SignupPayload,
   LeagueSignupService,
+  TeamSignup,
   overstatPlayerUrl,
   validateOverstatLink,
 } from '../../services/league-signup.service';
@@ -102,6 +103,16 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   private readonly leagueSignupService = inject(LeagueSignupService);
   private readonly leagueApplicationService = inject(LeagueApplicationService);
 
+  /**
+   * ?edit=<teamId> from My Application: the page edits that team's saved
+   * signup instead of making a new one. No drafts are kept while editing.
+   */
+  readonly editTeamId = environment.features.leagueSignupEdit
+    ? inject(ActivatedRoute).snapshot.queryParamMap.get('edit')
+    : null;
+  /** The loaded signup's updatedAt, passed back with the edit. */
+  private loadedUpdatedAt = '';
+
   submitted = false;
   /** The new team's id, for the link to its application. */
   teamId: string | null = null;
@@ -177,6 +188,12 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   ngOnInit() {
     this.discordJoined = localStorage.getItem(DISCORD_JOINED_KEY) === 'true';
     void this.auth.ready.then(() => (this.authReady = true));
+    if (this.editTeamId) {
+      // The team signed up already, so it's in the League Discord.
+      this.discordJoined = true;
+      // Loaded on sign-in, by onUserChange.
+      return;
+    }
     this.leagueApplicationService.openSignup().subscribe({
       next: signup => {
         if (!signup) {
@@ -287,7 +304,67 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
       if (userId === null) sessionStorage.removeItem(DRAFT_KEY);
     }
     this.draftUser = userId;
+    if (userId && this.editTeamId) this.loadTeam(this.editTeamId);
     if (userId && this.draftSeason) this.restoreDraft();
+  }
+
+  /** Fills the form with the team's saved signup, to edit it. */
+  private loadTeam(teamId: string) {
+    this.formLoaded = false;
+    this.formError = null;
+    this.leagueSignupService.getTeam(teamId).subscribe({
+      next: team => {
+        if (this.auth.userId() !== this.draftUser) return;
+        if (!team.editable || !team.updatedAt) {
+          this.formError =
+            'This signup can no longer be changed here: the priority deadline has passed, or admins have reviewed it. Reach out to a League admin in Discord to request a change.';
+          return;
+        }
+        this.fillFromTeam(team);
+      },
+      error: (err: Error) => {
+        this.formError = err.message || 'Your signup failed to load. Refresh the page, or reach out in Discord.';
+        console.error('Loading the signup to edit failed', err);
+      },
+    });
+  }
+
+  private fillFromTeam(team: TeamSignup) {
+    this.loadedUpdatedAt = team.updatedAt!;
+    this.form = {
+      teamName: team.teamName,
+      compExperience: team.compExperience,
+      // Saved as "Open schedule" when left blank.
+      daysUnableToPlay: team.daysUnableToPlay === 'Open schedule' ? '' : team.daysUnableToPlay,
+      additionalComments: team.additionalComments,
+      players: team.players.map(p => ({
+        rank: p.rank,
+        vesaDivision: p.vesaDivision,
+        previousTeamName: p.previousTeamName,
+        overstatLink: p.overstatLink,
+        platform: p.platform,
+      })),
+    };
+    if (team.form) {
+      this.formId = team.form.id;
+      this.formUpdatedAt = team.form.updatedAt;
+      this.questions = team.form.questions;
+      this.steps = [
+        { label: 'Team & Roster' },
+        ...APPLICATION_STEPS.filter(s => this.questions.some(q => q.section === s.section)),
+      ];
+    }
+    this.answers = team.answers;
+    this.step = 1;
+    this.playerIndices.forEach(i => {
+      const p = team.players[i];
+      // A player who has left the League Discord shows by name; the save
+      // will say they need to rejoin, or be replaced.
+      this.memberSelections[i] = p.member ?? { discordId: p.discordId, displayName: p.name, username: '', avatarUrl: '' };
+      // Locks the Overstat link if the player has one on record.
+      this.lookupPlayer(i, p.discordId);
+    });
+    this.formLoaded = true;
   }
 
   /** Back to a blank signup on the first step. */
@@ -427,24 +504,13 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     }
 
     this.submitting = true;
-
-    const players = this.playerIndices.map((idx): SignupPlayer => ({
-      discordId: this.memberSelections[idx]!.discordId,
-      rank: this.form.players[idx].rank,
-      vesaDivision: this.form.players[idx].vesaDivision,
-      previousTeamName:
-        this.form.players[idx].vesaDivision === 'None' ? '' : this.form.players[idx].previousTeamName.trim(),
-      overstatLink: this.form.players[idx].overstatLink.trim(),
-      platform: this.form.players[idx].platform,
-      elo: this.playerRecords[idx]?.elo,
-    })) as [SignupPlayer, SignupPlayer, SignupPlayer];
+    if (this.editTeamId) {
+      this.saveEdit(this.editTeamId);
+      return;
+    }
 
     const payload: SignupPayload = {
-      teamName: this.form.teamName.trim(),
-      compExperience: this.form.compExperience.trim(),
-      daysUnableToPlay: this.form.daysUnableToPlay.trim(),
-      additionalComments: this.form.additionalComments.trim(),
-      players,
+      ...this.signupFields(),
       ...(this.formId && {
         application: {
           formId: this.formId,
@@ -470,5 +536,48 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
         console.error('League signup submission failed', err);
       }
     });
+  }
+
+  /** Team & Roster as the Worker takes it, for a signup or an edit. */
+  private signupFields(): Omit<SignupPayload, 'application'> {
+    const players = this.playerIndices.map((idx): SignupPlayer => ({
+      discordId: this.memberSelections[idx]!.discordId,
+      rank: this.form.players[idx].rank,
+      vesaDivision: this.form.players[idx].vesaDivision,
+      previousTeamName:
+        this.form.players[idx].vesaDivision === 'None' ? '' : this.form.players[idx].previousTeamName.trim(),
+      overstatLink: this.form.players[idx].overstatLink.trim(),
+      platform: this.form.players[idx].platform,
+      elo: this.playerRecords[idx]?.elo,
+    })) as [SignupPlayer, SignupPlayer, SignupPlayer];
+    return {
+      teamName: this.form.teamName.trim(),
+      compExperience: this.form.compExperience.trim(),
+      daysUnableToPlay: this.form.daysUnableToPlay.trim(),
+      additionalComments: this.form.additionalComments.trim(),
+      players,
+    };
+  }
+
+  private saveEdit(teamId: string) {
+    this.leagueSignupService
+      .updateTeam(teamId, {
+        ...this.signupFields(),
+        answers: answersToSubmit(this.questions, this.answers),
+        updatedAt: this.loadedUpdatedAt,
+      })
+      .subscribe({
+        next: updatedAt => {
+          this.loadedUpdatedAt = updatedAt;
+          this.submitting = false;
+          this.submitted = true;
+          this.teamId = teamId;
+        },
+        error: (err: Error) => {
+          this.submitting = false;
+          this.submitError = err.message || 'Saving your changes failed. Please try again, or reach out in Discord if it keeps failing.';
+          console.error('League signup edit failed', err);
+        },
+      });
   }
 }

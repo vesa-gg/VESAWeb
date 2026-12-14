@@ -101,6 +101,18 @@ export async function leagueMemberName(discordId: string, env: Env): Promise<str
   return member ? member.user!.global_name || member.user!.username : null;
 }
 
+/**
+ * A League Discord member by ID, as member search returns them; null when
+ * they aren't in the server. Throws HttpError when Discord can't be asked.
+ */
+export async function leagueMember(discordId: string, env: Env): Promise<LeagueMember | null> {
+  if (!env.DISCORD_BOT_TOKEN || !env.LEAGUE_GUILD_ID) {
+    throw new HttpError(503, 'League Discord checks are not configured on this environment');
+  }
+  const member = await fetchMember(discordId, env);
+  return member ? toLeagueMember(member, env.LEAGUE_GUILD_ID) : null;
+}
+
 /** A League Discord member (not a bot) by ID, or null when they aren't in the server. */
 async function fetchMember(discordId: string, env: Env): Promise<DiscordGuildMember | null> {
   let response: Response;

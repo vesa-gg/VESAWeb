@@ -27,6 +27,9 @@ export const environment = {
     leagueTeamsPage: true,
     // /league/application ("My Application": view or edit a submitted application).
     leagueApplicationPage: true,
+    // Edit a submitted signup (team, roster and answers) from My Application,
+    // until the priority deadline. Needs core's LeagueService.editSignup.
+    leagueSignupEdit: false,
     // /admin/seasons (create and edit league seasons) and its account-menu link.
     adminSeasons: false,
     // VESA Ultimate Team cards: /vut gallery and the "Season rewards" section
