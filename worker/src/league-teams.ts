@@ -15,9 +15,10 @@ import { jsonResponse } from './http';
 //
 // Public and anonymous. Cached ~60s so page views don't each hit Hasura.
 //
-// Off (404) unless LEAGUE_TEAMS_ENABLED is "true", so the list stays private
-// until launch: the Angular leagueTeamsPage flag only hides the page, not
-// this route, and every environment reads production Nhost.
+// Off (404) unless LEAGUE_TEAMS_ENABLED is "true". The Angular
+// leagueTeamsPage flag only hides the page, not this route, and every
+// environment reads production Nhost, so this var is what keeps the list
+// private when it needs to be.
 export const LEAGUE_TEAMS_PATH = '/api/league/teams';
 
 const CACHE_SECONDS = 60;

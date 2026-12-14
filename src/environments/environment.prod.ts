@@ -24,7 +24,7 @@ export const environment = {
     // reached from the league signup page.
     headerSignIn: false,
     // /league/teams: public list of the current season's signed-up teams (no statuses).
-    leagueTeamsPage: false,
+    leagueTeamsPage: true,
     // /league/application ("My Application": view or edit a submitted application).
     leagueApplicationPage: false,
     // /admin/seasons (create and edit league seasons) and its account-menu link.
