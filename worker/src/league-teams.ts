@@ -13,15 +13,14 @@ import { jsonResponse } from './http';
 // says which: the query never selects league_teams.status or the application
 // (review status, score, notes), so they can't leak through this route.
 //
-// Public and anonymous. Cached ~60s so page views don't each hit Hasura.
+// Public and anonymous. Not cached, so a team sees itself right after signing
+// up; the page only gets a few hundred views per season.
 //
 // Off (404) unless LEAGUE_TEAMS_ENABLED is "true". The Angular
 // leagueTeamsPage flag only hides the page, not this route, and every
 // environment reads production Nhost, so this var is what keeps the list
 // private when it needs to be.
 export const LEAGUE_TEAMS_PATH = '/api/league/teams';
-
-const CACHE_SECONDS = 60;
 
 export interface LeagueTeamsResponse {
   /** Null when no season has opened signups yet. */
@@ -52,7 +51,6 @@ export function handleLeagueTeamsRoute(
   request: Request,
   url: URL,
   env: Env,
-  ctx: ExecutionContext,
 ): Promise<Response> | Response | null {
   if (url.pathname !== LEAGUE_TEAMS_PATH) {
     return null;
@@ -67,17 +65,10 @@ export function handleLeagueTeamsRoute(
     console.error(`${LEAGUE_TEAMS_PATH} is missing Nhost config`);
     return jsonResponse({ error: 'Signed-up teams are not available on this environment' }, 503);
   }
-  return leagueTeams(url, env, ctx);
+  return leagueTeams(env);
 }
 
-async function leagueTeams(url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
-  const cache = caches.default;
-  const cacheKey = new Request(`${url.origin}${LEAGUE_TEAMS_PATH}`);
-  const cached = await cache.match(cacheKey);
-  if (cached) {
-    return cached;
-  }
-
+async function leagueTeams(env: Env): Promise<Response> {
   let body: LeagueTeamsResponse;
   try {
     body = await currentSeasonTeams(env);
@@ -86,11 +77,9 @@ async function leagueTeams(url: URL, env: Env, ctx: ExecutionContext): Promise<R
     return jsonResponse({ error: 'Could not load signed-up teams' }, 502);
   }
 
-  const response = new Response(JSON.stringify(body), {
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${CACHE_SECONDS}` },
+  return new Response(JSON.stringify(body), {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   });
-  ctx.waitUntil(cache.put(cacheKey, response.clone()));
-  return response;
 }
 
 /**

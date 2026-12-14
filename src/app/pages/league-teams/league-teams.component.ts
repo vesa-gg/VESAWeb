@@ -43,12 +43,11 @@ interface LeagueTeamsResponse {
         } @else if (teams().length === 0) {
           <div class="card center">
             <h2>No Teams Yet</h2>
-            <p class="muted">No team has signed up for this season yet. New signups can take a minute to appear.</p>
+            <p class="muted">No team has signed up for this season yet.</p>
             <a routerLink="/league/signup" class="btn-primary">League Signup</a>
           </div>
         } @else {
           <p class="muted count">{{ teams().length }} {{ teams().length === 1 ? 'team' : 'teams' }}</p>
-          <p class="muted note">New signups can take a minute to appear.</p>
           <ol class="teams">
             @for (team of teams(); track $index; let i = $index) {
               <li class="team">
@@ -106,7 +105,6 @@ interface LeagueTeamsResponse {
     .card h2 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 4px; }
     .card .muted { margin-bottom: 1.25rem; }
     .muted { color: var(--vesa-faint); font-size: 13px; margin: 0; }
-    .note { margin-top: -0.5rem; }
     .count { font-family: var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; font-size: 11px; }
     .teams { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
     .team {

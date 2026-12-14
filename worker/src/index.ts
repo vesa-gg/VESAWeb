@@ -32,7 +32,7 @@ export default {
       return leagueApplication;
     }
 
-    const leagueTeams = handleLeagueTeamsRoute(request, url, env, ctx);
+    const leagueTeams = handleLeagueTeamsRoute(request, url, env);
     if (leagueTeams) {
       return leagueTeams;
     }
