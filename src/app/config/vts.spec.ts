@@ -76,7 +76,7 @@ describe('VTS config', () => {
   });
 
   it('has the current series data', () => {
-    expect(prizePoolUsd(VTS_EVENTS[0])).toBe(250);
+    expect(prizePoolUsd(VTS_EVENTS[0])).toBe(300);
     expect(seriesTotals(VTS_RESULTS).cashUsd).toBe(600);
     expect(seriesTotals(VTS_RESULTS).apexCoins).toBe(6700);
   });
