@@ -24,6 +24,8 @@ import {
   StatStripComponent,
   type StatItem,
 } from '../../components/ui';
+import { VutRewardsComponent } from '../../components/vut/vut-rewards.component';
+import { environment } from '../../../environments/environment';
 
 const DIVISION_NAMES: Record<number, string> = {
   1: 'Pinnacle',
@@ -79,6 +81,7 @@ interface PlayerSeasonRecord {
     ChipComponent,
     StatStripComponent,
     FormsModule,
+    VutRewardsComponent,
   ],
   template: `
     @if (loading) {
@@ -300,6 +303,17 @@ interface PlayerSeasonRecord {
             </div>
           </div>
         </div>
+        @if (vutCards) {
+          <section class="section">
+            <app-section-header index="00" title="Season Rewards" />
+            <app-vut-rewards
+              [overstatId]="player.overstat_id"
+              [playerName]="player.display_name"
+              [avatarUrl]="player.avatar_url ?? null"
+              [isOwner]="isOwnProfile"
+            />
+          </section>
+        }
         <section class="section">
           <app-section-header index="01" title="Scrim Stats" />
           @if (agg && agg.totalGames > 0) {
@@ -490,6 +504,7 @@ export class PlayerProfileComponent implements OnInit {
   initials = '';
   showAllScrims = false;
   readonly PAGE_SIZE = 6;
+  readonly vutCards = environment.features.vutCards;
 
   constructor(
     private route: ActivatedRoute,

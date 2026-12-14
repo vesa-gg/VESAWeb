@@ -29,6 +29,9 @@ export const environment = {
     leagueApplicationPage: false,
     // /admin/seasons (create and edit league seasons) and its account-menu link.
     adminSeasons: false,
+    // VESA Ultimate Team cards: /vut gallery and the "Season rewards" section
+    // on player profiles. Mock-up, built from the existing scrim/league files.
+    vutCards: false,
     // /admin preview: mock data until Discord login (#78).
     adminPreview: false
   }

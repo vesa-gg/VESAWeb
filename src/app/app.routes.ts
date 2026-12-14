@@ -84,6 +84,13 @@ const adminSeasonsGuard: CanActivateFn = () => {
   return inject(Router).createUrlTree(['/']);
 };
 
+const vutCardsGuard: CanActivateFn = () => {
+  if (environment.features.vutCards) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
 const ratingsLeaderboardGuard: CanActivateFn = () => {
   if (environment.features.ratingsLeaderboard) {
     return true;
@@ -107,6 +114,11 @@ export const routes: Routes = [
   { path: 'league/:id', component: DivisionComponent },
   { path: 'match/:id', component: MatchComponent },
   { path: 'vts', component: VtsComponent, canActivate: [vtsPageGuard] },
+  {
+    path: 'vut',
+    loadComponent: () => import('./pages/vut/vut-gallery.component').then(m => m.VutGalleryComponent),
+    canActivate: [vutCardsGuard],
+  },
   // Live season setup; the rest of /admin is still a preview.
   { path: 'admin/seasons', component: AdminSeasonsComponent, canActivate: [adminSeasonsGuard] },
   { path: 'admin', component: AdminComponent, canActivate: [adminPreviewGuard] },

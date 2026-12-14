@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-14T05:31:16.940Z",
+  "seasons": [
+    {
+      "track": "open",
+      "season": "season-28",
+      "label": "Apex Legends Season 28",
+      "final": true,
+      "cards": 611
+    },
+    {
+      "track": "open",
+      "season": "season-29",
+      "label": "Apex Legends Season 29",
+      "final": true,
+      "cards": 595
+    },
+    {
+      "track": "open",
+      "season": "season-30",
+      "label": "Apex Legends Season 30",
+      "final": true,
+      "cards": 709
+    },
+    {
+      "track": "open",
+      "season": "season-31",
+      "label": "Apex Legends Season 31: Cipher",
+      "final": false,
+      "cards": 290
+    },
+    {
+      "track": "league",
+      "season": "season-11",
+      "label": "VESA League Season 11",
+      "final": true,
+      "cards": 362
+    },
+    {
+      "track": "league",
+      "season": "season-12",
+      "label": "VESA League Season 12",
+      "final": true,
+      "cards": 432
+    },
+    {
+      "track": "league",
+      "season": "season-13",
+      "label": "VESA League Season 13",
+      "final": true,
+      "cards": 175
+    },
+    {
+      "track": "league",
+      "season": "season-14",
+      "label": "VESA League Season 14",
+      "final": true,
+      "cards": 487
+    }
+  ]
+}

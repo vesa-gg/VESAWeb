@@ -158,17 +158,40 @@ export interface LoadedSession extends SessionInput {
  * and a few filenames carry the wrong date (see sessionDate).
  */
 export async function loadScrimSessions(): Promise<LoadedSession[]> {
+  const raw = await loadRawScrimSessions();
+  const sessions: LoadedSession[] = [];
+  for (const r of raw) {
+    const session = toSessionInput(r.filename, r.json, r.date);
+    if (session) sessions.push({ ...session, filename: r.filename });
+  }
+  return sessions;
+}
+
+/** One session's file as downloaded, with its corrected date. */
+export interface RawScrimSession {
+  filename: string;
+  sessionId: string;
+  date: string;
+  json: any;
+  /** The file's games ({ stats: { games } } or { games }); empty if neither. */
+  games: any[];
+}
+
+/**
+ * Every unique scrim session file, oldest first, untransformed: for scripts
+ * that need fields the ELO input drops (survival time, legends, knocks).
+ */
+export async function loadRawScrimSessions(): Promise<RawScrimSession[]> {
   console.log('Fetching scrim file index from HuggingFace...');
   const allFiles = await fetchScrimFileList();
   console.log(`${allFiles.length} unique scrim sessions in dataset.`);
   const jsons = await downloadAll(allFiles);
-  const sessions: LoadedSession[] = [];
+  const sessions: RawScrimSession[] = [];
   for (const filename of allFiles) {
     const json = jsons.get(filename);
     if (json === undefined) continue;
-    const date = sessionDate(filename, gamesOf(json) ?? []);
-    const session = toSessionInput(filename, json, date);
-    if (session) sessions.push({ ...session, filename });
+    const games = gamesOf(json) ?? [];
+    sessions.push({ filename, sessionId: fileSessionId(filename), date: sessionDate(filename, games), json, games });
   }
   return sessions.sort((a, b) => a.date.localeCompare(b.date) || a.sessionId.localeCompare(b.sessionId));
 }
