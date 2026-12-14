@@ -564,7 +564,8 @@ export class PlayerProfileComponent implements OnInit {
           error: () => {},
         });
         const name = player.display_name ?? '';
-        if (!name) {
+        const who = { overstatId: player.overstat_id ?? null, name };
+        if (!name && !who.overstatId) {
           this.leagueLoading = false;
           return;
         }
@@ -576,7 +577,7 @@ export class PlayerProfileComponent implements OnInit {
               seasons.length
                 ? forkJoin(
                     seasons.map((s) =>
-                      this.leagueService.getPlayerLeagueHistory(name, s),
+                      this.leagueService.getPlayerLeagueHistory(who, s),
                     ),
                   )
                 : of([[]] as PlayerLeagueAppearance[][]),
