@@ -24,6 +24,8 @@ export const environment = {
     // Sign in / account menu in the header. Off on prod: there, sign-in is only
     // reached from the league signup page.
     headerSignIn: true,
+    // /league/teams: public list of the current season's signed-up teams (no statuses).
+    leagueTeamsPage: true,
     // /league/application ("My Application": view or edit a submitted application).
     leagueApplicationPage: true,
     // /admin/seasons (create and edit league seasons) and its account-menu link.

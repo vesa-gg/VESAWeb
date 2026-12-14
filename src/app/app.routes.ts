@@ -18,6 +18,7 @@ import { AdminComponent } from './pages/admin/admin.component';
 import { AdminSeasonsComponent } from './pages/admin-seasons/admin-seasons.component';
 import { AuthCallbackComponent } from './pages/auth/auth-callback.component';
 import { MyApplicationComponent } from './pages/my-application/my-application.component';
+import { LeagueTeamsComponent } from './pages/league-teams/league-teams.component';
 
 const playerStatsGuard: CanActivateFn = () => {
   if (environment.features.playerStats) {
@@ -69,6 +70,13 @@ const leagueApplicationPageGuard: CanActivateFn = () => {
   return inject(Router).createUrlTree(['/']);
 };
 
+const leagueTeamsPageGuard: CanActivateFn = () => {
+  if (environment.features.leagueTeamsPage) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
 const adminSeasonsGuard: CanActivateFn = () => {
   if (environment.features.discordLogin && environment.features.adminSeasons) {
     return true;
@@ -95,6 +103,7 @@ export const routes: Routes = [
   { path: 'league/current-season', component: LeagueComponent },
   { path: 'league/signup', component: LeagueSignupComponent },
   { path: 'league/application', component: MyApplicationComponent, canActivate: [leagueApplicationPageGuard] },
+  { path: 'league/teams', component: LeagueTeamsComponent, canActivate: [leagueTeamsPageGuard] },
   { path: 'league/:id', component: DivisionComponent },
   { path: 'match/:id', component: MatchComponent },
   { path: 'vts', component: VtsComponent, canActivate: [vtsPageGuard] },

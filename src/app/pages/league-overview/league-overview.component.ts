@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
+import { environment } from '../../../environments/environment';
 import { IconComponent, SectionHeaderComponent } from '../../components/ui';
 
 @Component({
@@ -20,6 +21,9 @@ import { IconComponent, SectionHeaderComponent } from '../../components/ui';
           </p>
           <div class="actions">
             <a routerLink="/league/signup" class="btn primary">Sign Up / Join Waitlist</a>
+            @if (showTeamsLink) {
+              <a routerLink="/league/teams" class="btn ghost">Signed-Up Teams</a>
+            }
             <a routerLink="/league/current-season" class="btn ghost">Season 14 Results</a>
           </div>
         </div>
@@ -262,4 +266,7 @@ import { IconComponent, SectionHeaderComponent } from '../../components/ui';
     }
   `]
 })
-export class LeagueOverviewComponent {}
+export class LeagueOverviewComponent {
+  /** The public list of this season's signed-up teams, where that page is on. */
+  readonly showTeamsLink = environment.features.leagueTeamsPage;
+}
