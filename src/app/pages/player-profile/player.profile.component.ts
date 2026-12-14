@@ -24,6 +24,7 @@ import {
   StatStripComponent,
   type StatItem,
 } from '../../components/ui';
+import { DiscordService } from '../../services/discord.service';
 import { VutRewardsComponent } from '../../components/vut/vut-rewards.component';
 import { environment } from '../../../environments/environment';
 
@@ -95,10 +96,10 @@ interface PlayerSeasonRecord {
     @if (!loading && player) {
       <div class="profile-container">
         <div class="profile-header">
-          @if (player.avatar_url) {
-            <img [src]="player.avatar_url" class="avatar" alt="avatar" />
+          @if (avatarUrl) {
+            <img [src]="avatarUrl" class="avatar" alt="avatar" />
           }
-          @if (!player.avatar_url) {
+          @if (!avatarUrl) {
             <div class="avatar-placeholder">
               {{ initials }}
             </div>
@@ -309,7 +310,7 @@ interface PlayerSeasonRecord {
             <app-vut-rewards
               [overstatId]="player.overstat_id"
               [playerName]="player.display_name"
-              [avatarUrl]="player.avatar_url ?? null"
+              [avatarUrl]="avatarUrl"
               [isOwner]="isOwnProfile"
             />
           </section>
@@ -512,7 +513,22 @@ export class PlayerProfileComponent implements OnInit {
     private leagueService: LeagueService,
     private auth: AuthService,
     private playerLinks: PlayerLinksService,
+    private discord: DiscordService,
   ) {}
+
+  /** Discord avatar from the Worker's lookup, once it answers. */
+  private discordAvatar: string | null = null;
+
+  /**
+   * The player's Discord avatar: your own from your sign-in session right
+   * away, anyone's from the Worker's Discord lookup. Asked at a larger size,
+   * since the VUT card shows it well above 64px.
+   */
+  get avatarUrl(): string | null {
+    const own = this.isOwnProfile ? this.auth.session()?.avatarUrl : null;
+    const url = own || this.discordAvatar || this.player?.avatar_url || null;
+    return url ? largerDiscordAvatar(url) : null;
+  }
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id')!;
@@ -528,6 +544,9 @@ export class PlayerProfileComponent implements OnInit {
         }
 
         this.playerLinks.getLinks(player.id).subscribe((l) => (this.links = l));
+        if (player.discord_id) {
+          this.discord.getUserById(player.discord_id).subscribe((d) => (this.discordAvatar = d?.avatarUrl ?? null));
+        }
         this.initials = (player.display_name ?? '').slice(0, 2).toUpperCase();
 
         this.nhost.getPlayerScrimHistory(player.id).subscribe({
@@ -875,4 +894,12 @@ export class PlayerProfileComponent implements OnInit {
       .sort((a, b) => b.count - a.count)
       .slice(0, 5);
   }
+}
+
+/** Discord CDN avatars take a size param; ask for 256 so it stays sharp on cards. */
+export function largerDiscordAvatar(url: string): string {
+  if (!url.startsWith('https://cdn.discordapp.com/avatars/')) return url;
+  const u = new URL(url);
+  u.searchParams.set('size', '256');
+  return u.toString();
 }
