@@ -2,12 +2,19 @@
   <div class="signup-header">
     <a routerLink="/league" class="back-link">← League Overview</a>
     <span class="badge">Season {{ season }}</span>
-    <h1>League Signup & Application</h1>
+    <h1>{{ editTeamId ? 'Edit Your Signup' : 'League Signup & Application' }}</h1>
+    @if (editTeamId) {
+      <p class="sub">
+        Change your team, roster or answers until the priority deadline, while admins haven't reviewed
+        your application. Every signup rule is checked again when you save.
+      </p>
+    } @else {
     <p class="sub">
       Register your team for VESA League play and tell us why you're a good fit. Provide accurate
       rank and experience info — it directly affects division placement.
       If spots are full or a season is underway, your team is added to the waitlist automatically.
     </p>
+    }
   </div>
 
   <div class="signup-body">
@@ -38,7 +45,7 @@
     <!-- Signups closed, or the signup failed to load: nothing to fill in -->
     @if (discordJoined && !submitted && formError) {
       <div class="discord-gate">
-        <h2>{{ signupsClosed ? 'Signups Are Closed' : 'Signup Unavailable' }}</h2>
+        <h2>{{ signupsClosed ? 'Signups Are Closed' : editTeamId ? 'Signup Can\'t Be Edited' : 'Signup Unavailable' }}</h2>
         <p>{{ formError }}</p>
       </div>
     }
@@ -51,7 +58,7 @@
           Sign in with Discord so admins know who submitted your team's application.
           You'll come straight back to this page.
         </p>
-        <button type="button" class="btn-submit centered" (click)="auth.signIn('/league/signup')">Sign in with Discord</button>
+        <button type="button" class="btn-submit centered" (click)="auth.signIn(editTeamId ? '/league/signup?edit=' + editTeamId : '/league/signup')">Sign in with Discord</button>
       </div>
     }
 
@@ -244,7 +251,11 @@
                 <button type="button" class="btn-submit" [disabled]="!canContinue(signupForm.invalid ?? true)" (click)="next()">Next</button>
               } @else {
                 <button type="submit" class="btn-submit" [disabled]="signupForm.invalid || !canContinue(false) || submitting">
-                  {{ submitting ? 'Submitting…' : formId ? 'Submit Application' : 'Submit Signup' }}
+                  @if (editTeamId) {
+                    {{ submitting ? 'Saving…' : 'Save Changes' }}
+                  } @else {
+                    {{ submitting ? 'Submitting…' : formId ? 'Submit Application' : 'Submit Signup' }}
+                  }
                 </button>
               }
             </div>
@@ -253,8 +264,20 @@
       </div>
     }
 
+    <!-- Saved an edit -->
+    @if (submitted && editTeamId) {
+      <div class="success-card">
+        <div class="success-icon">✓</div>
+        <h2>Changes Saved</h2>
+        <p>Your signup for <strong>{{ form.teamName }}</strong> is updated.</p>
+        <div class="success-actions">
+          <a routerLink="/league/application" [queryParams]="{ team: editTeamId }" class="btn-outline">Back to My Application</a>
+        </div>
+      </div>
+    }
+
     <!-- Success -->
-    @if (submitted) {
+    @if (submitted && !editTeamId) {
       <div class="success-card">
         <div class="success-icon">✓</div>
         <h2>{{ formId ? 'Application' : 'Signup' }} Received</h2>

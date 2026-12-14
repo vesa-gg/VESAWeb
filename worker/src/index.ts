@@ -9,7 +9,7 @@ import { handleLeagueApplicationRoute } from './league-application';
 import { handleLeagueMembersRoute } from './league-members';
 import { handleLeagueSeasonsRoute } from './league-seasons';
 import { handleLeagueTeamsRoute } from './league-teams';
-import { handleLeagueSignup, LEAGUE_SIGNUP_PATH } from './league-signup';
+import { handleLeagueSignup, handleLeagueSignupTeamRoute, LEAGUE_SIGNUP_PATH } from './league-signup';
 import { handleMeRoute } from './me';
 import { proxyHuggingFace } from './proxies';
 import { handleVtsSignupsRoute } from './vts';
@@ -25,6 +25,11 @@ export default {
 
     if (url.pathname === LEAGUE_SIGNUP_PATH) {
       return handleLeagueSignup(request, env);
+    }
+
+    const leagueSignupTeam = handleLeagueSignupTeamRoute(request, url, env);
+    if (leagueSignupTeam) {
+      return leagueSignupTeam;
     }
 
     const leagueApplication = handleLeagueApplicationRoute(request, url, env);

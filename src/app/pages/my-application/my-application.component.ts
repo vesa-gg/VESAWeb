@@ -3,6 +3,7 @@ import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
+import { environment } from '../../../environments/environment';
 import { ApplicationQuestionsComponent } from '../../components/league/application-questions.component';
 import {
   LeagueApplicationAnswers,
@@ -83,6 +84,10 @@ import {
                 <div class="card-foot">
                   @if (editable(item)) {
                     <span class="muted">You can edit until {{ item.application.signupEndDate | date: 'MMM d, y, h:mm a' }}.</span>
+                    @if (signupEdit) {
+                      <!-- Team, roster and answers; until the priority deadline (the edit page says if it has passed). -->
+                      <a class="btn-outline" routerLink="/league/signup" [queryParams]="{ edit: item.application.teamId }">Edit Team & Roster</a>
+                    }
                     <button type="button" class="btn-primary" (click)="startEdit(i)" [disabled]="editingIndex !== null">Edit Application</button>
                   } @else {
                     <span class="muted">
@@ -198,6 +203,8 @@ export class MyApplicationComponent implements OnInit {
   readonly focusTeamId = inject(ActivatedRoute).snapshot.queryParamMap.get('team');
 
   readonly statusLabels = REVIEW_STATUS_LABELS;
+  /** "Edit Team & Roster", to the signup page in edit mode. */
+  readonly signupEdit = environment.features.leagueSignupEdit;
 
   applications: OwnLeagueApplication[] = [];
   loading = false;
