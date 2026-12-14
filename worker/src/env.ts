@@ -16,4 +16,6 @@ export interface Env {
   GOOGLE_SERVICE_ACCOUNT_KEY?: string;
   /** Var: "true" turns website league signups on; anything else is off. Signups write to Nhost and the active season's signup_sheet. */
   LEAGUE_SIGNUPS_ENABLED?: string;
+  /** Var: "true" serves the public signed-up teams list (/api/league/teams); anything else answers 404. */
+  LEAGUE_TEAMS_ENABLED?: string;
 }

@@ -35,6 +35,9 @@
   // GOOGLE_SERVICE_ACCOUNT_KEY is a per-environment Worker secret, not set here.
   "vars": {
     "LEAGUE_SIGNUPS_ENABLED": "true",
+    // /api/league/teams (worker/src/league-teams.ts): the public signed-up
+    // teams list. Off until launch; turn it on with the leagueTeamsPage flag.
+    "LEAGUE_TEAMS_ENABLED": "false",
     // /api/me (worker/src/me.ts). NHOST_ADMIN_SECRET and DISCORD_BOT_TOKEN are
     // per-environment Worker secrets, not set here.
     "NHOST_SUBDOMAIN": "bsgzgiiagytbnyqsvebl",
@@ -48,6 +51,7 @@
   "previews": {
     "vars": {
       "LEAGUE_SIGNUPS_ENABLED": "false",
+      "LEAGUE_TEAMS_ENABLED": "false",
         // /api/me (worker/src/me.ts). NHOST_ADMIN_SECRET and DISCORD_BOT_TOKEN are
       // per-environment Worker secrets, not set here.
       "NHOST_SUBDOMAIN": "bsgzgiiagytbnyqsvebl",
@@ -69,6 +73,8 @@
         // On so signups can be tested here. They are real: teams go to the
         // active season in production Nhost and its signup sheet.
         "LEAGUE_SIGNUPS_ENABLED": "true",
+        // Off: this list would show production's real teams before launch.
+        "LEAGUE_TEAMS_ENABLED": "false",
         "NHOST_SUBDOMAIN": "bsgzgiiagytbnyqsvebl",
         "NHOST_REGION": "us-east-1",
         "SCRIM_GUILD_ID": "1043350338574495764",

@@ -127,6 +127,12 @@ if the sheet ever needs to change):
    from the season in Nhost. **dev.vesa.gg uses production Nhost**, so a test
    signup there adds a real team to the active season and its signup sheet;
    remove it from both afterwards.
+7. `LEAGUE_TEAMS_ENABLED` (also in `wrangler.jsonc`): `"true"` serves the
+   public signed-up teams list at `/api/league/teams`; anything else answers
+   404. It's off everywhere until launch, because every environment reads
+   production Nhost. Launch it together with the `leagueTeamsPage` flag in
+   `environment.prod.ts`. To try the page locally, put
+   `LEAGUE_TEAMS_ENABLED=true` in `.dev.vars`.
 
 **Optional hardening** (not required for launch, worth doing after): add a
 Cloudflare **Rate Limiting Rule** (Security → WAF) on `POST /api/league-signup`

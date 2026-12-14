@@ -14,6 +14,10 @@ import { jsonResponse } from './http';
 // (review status, score, notes), so they can't leak through this route.
 //
 // Public and anonymous. Cached ~60s so page views don't each hit Hasura.
+//
+// Off (404) unless LEAGUE_TEAMS_ENABLED is "true", so the list stays private
+// until launch: the Angular leagueTeamsPage flag only hides the page, not
+// this route, and every environment reads production Nhost.
 export const LEAGUE_TEAMS_PATH = '/api/league/teams';
 
 const CACHE_SECONDS = 60;
@@ -51,6 +55,9 @@ export function handleLeagueTeamsRoute(
 ): Promise<Response> | Response | null {
   if (url.pathname !== LEAGUE_TEAMS_PATH) {
     return null;
+  }
+  if (env.LEAGUE_TEAMS_ENABLED !== 'true') {
+    return jsonResponse({ error: 'Not found' }, 404);
   }
   if (request.method !== 'GET') {
     return jsonResponse({ error: 'Method not allowed' }, 405);
