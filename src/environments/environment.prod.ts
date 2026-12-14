@@ -16,7 +16,7 @@ export const environment = {
     teamProfiles: false,
     ratingsLeaderboard: false,
     leagueTwitchEmbeds: false,
-    vtsPage: false,
+    vtsPage: true,
     leagueArchive: false,
     // Discord sign-in (Nhost Auth, "VESA Login" app). Permissions come later with /me (#78).
     discordLogin: true,

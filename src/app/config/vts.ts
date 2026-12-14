@@ -63,7 +63,7 @@ export const VTS_EVENTS: VtsEvent[] = [
     name: 'VTS Cup #2',
     date: new Date('2026-12-13T00:00:00-05:00'),
     payouts: [
-      { place: 1, amountUsd: 125 },
+      { place: 1, amountUsd: 175 },
       { place: 2, amountUsd: 75 },
       { place: 3, amountUsd: 50 },
     ],
