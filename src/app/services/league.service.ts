@@ -279,8 +279,12 @@ export class LeagueService {
     };
   }
 
-  // New method to get a player's league history across all divisions for a given season for the player/id page. 
-  getPlayerLeagueHistory(playerName: string, season: string): Observable<PlayerLeagueAppearance[]> {
+  /**
+   * A player's league appearances across all divisions of a season, for the
+   * player profile. Matched by Overstat ID (stable across in-game renames);
+   * by name only for rows without an ID, or players without an Overstat ID.
+   */
+  getPlayerLeagueHistory(who: LeaguePlayerRef, season: string): Observable<PlayerLeagueAppearance[]> {
     return this.getDivisions(season).pipe(
       switchMap(divisions => {
         if (!divisions.length) return of([]);
@@ -292,7 +296,7 @@ export class LeagueService {
                 return forkJoin(
                   files.map(file =>
                     this.getMatchDay(season, div, file).pipe(
-                      map(matchDay => matchDay ? this.extractPlayerAppearances(matchDay, playerName) : []),
+                      map(matchDay => matchDay ? this.extractPlayerAppearances(matchDay, who) : []),
                       catchError(() => of([]))
                     )
                   )
@@ -306,14 +310,11 @@ export class LeagueService {
     );
   }
 
-  private extractPlayerAppearances(matchDay: LeagueMatchDay, playerName: string): PlayerLeagueAppearance[] {
-    const nameLower = playerName.toLowerCase();
+  private extractPlayerAppearances(matchDay: LeagueMatchDay, who: LeaguePlayerRef): PlayerLeagueAppearance[] {
     const appearances: PlayerLeagueAppearance[] = [];
     for (const game of matchDay.stats.games) {
       for (const team of game.teams) {
-        const p = team.player_stats.find(ps =>
-          (ps.playerName || ps.name || ps.player_name || '').toLowerCase() === nameLower
-        );
+        const p = team.player_stats.find(ps => isSamePlayer(ps, who));
         if (p) {
           appearances.push({
             season: matchDay.season,
@@ -333,4 +334,25 @@ export class LeagueService {
     return appearances;
   }
 
+}
+
+/** Who to look up in league stats: Overstat ID when linked, plus display name. */
+export interface LeaguePlayerRef {
+  overstatId?: string | null;
+  name?: string | null;
+}
+
+/**
+ * Whether a league stat row is this player. The row's Overstat playerId wins
+ * when both sides have one, since in-game names change between seasons;
+ * otherwise fall back to a case-insensitive name match.
+ */
+export function isSamePlayer(
+  row: { playerId?: string | number; player_id?: string | number; name?: string; playerName?: string; player_name?: string },
+  who: LeaguePlayerRef,
+): boolean {
+  const rowId = row.playerId ?? row.player_id;
+  if (who.overstatId && rowId != null && rowId !== '') return String(rowId) === String(who.overstatId);
+  const name = (who.name ?? '').trim().toLowerCase();
+  return !!name && (row.playerName || row.name || row.player_name || '').toLowerCase() === name;
 }
