@@ -86,9 +86,9 @@ export const VTS_RESULTS: VtsResult[] = [
     name: 'VTS Cup #2',
     date: new Date('2026-12-13T00:00:00-05:00'),
     placements: [
-      { place: 1, players: ['#LetBozohSub', 'Meadzy', 'Koryu'], prizeUsd: 175 },
-      { place: 2, players: ['awfulyoguys', 'Killua', 'b'], prizeUsd: 75 },
-      { place: 3, players: ['mysteryz', 'Zboy5z5', '0ptical'], prizeUsd: 50 },
+      { place: 1, team: '#FreedBozoh', players: ['#LetBozohSub', 'Meadzy', 'Koryu'], prizeUsd: 175 },
+      { place: 2, team: 'MRM Strike', players: ['awfulyoguys', 'Killua', 'b'], prizeUsd: 75 },
+      { place: 3, team: 'GLG', players: ['mysteryz', 'Zboy5z5', '0ptical'], prizeUsd: 50 },
     ],
     giveaways: [],
   },
