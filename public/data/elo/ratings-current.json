@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T09:23:05.961Z",
+  "generatedAt": "2026-12-14T01:37:29.263Z",
   "asOfSeason": "season-31",
   "config": {
     "initialElo": 1500,
@@ -14,9 +14,9 @@
   },
   "note": "priorElo = last rating decayed toward 1500 by ratingCarryover^seasonsAway; use for seeding/sorting inactive players.",
   "totals": {
-    "players": 4933,
-    "games": 5150,
-    "sessions": 861
+    "players": 4940,
+    "games": 5174,
+    "sessions": 865
   },
   "players": [
     {
@@ -177,20 +177,45 @@
       ]
     },
     {
-      "playerId": "217088",
-      "name": "BearXO",
-      "priorElo": 1774.57,
-      "priorEffectiveGames": 138.66,
-      "lastElo": 1774.57,
-      "lastPlayed": "2026-12-04",
+      "playerId": "1486385",
+      "name": "joaqie",
+      "priorElo": 1781.3,
+      "priorEffectiveGames": 133,
+      "lastElo": 1781.3,
+      "lastPlayed": "2026-12-11",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 338,
+      "careerGames": 588,
       "seasonsPlayed": [
         "season-23",
         "season-24",
         "season-25",
         "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "286740",
+      "name": "SlyTitan",
+      "priorElo": 1770.8,
+      "priorEffectiveGames": 23.03,
+      "lastElo": 1770.8,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 267,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
         "season-28",
         "season-29",
         "season-30",
@@ -222,23 +247,17 @@
       ]
     },
     {
-      "playerId": "1486385",
-      "name": "joaqie",
-      "priorElo": 1764.69,
-      "priorEffectiveGames": 127,
-      "lastElo": 1764.69,
-      "lastPlayed": "2026-12-09",
+      "playerId": "561963",
+      "name": "Kostenko",
+      "priorElo": 1757.31,
+      "priorEffectiveGames": 62.75,
+      "lastElo": 1757.31,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 582,
+      "careerGames": 95,
       "seasonsPlayed": [
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
         "season-28",
-        "season-29",
         "season-30",
         "season-31"
       ]
@@ -279,28 +298,6 @@
         "season-28",
         "season-29",
         "season-30"
-      ]
-    },
-    {
-      "playerId": "2935316",
-      "name": "ImSh1ny",
-      "priorElo": 1753.87,
-      "priorEffectiveGames": 57.83,
-      "lastElo": 1753.87,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 312,
-      "seasonsPlayed": [
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -386,18 +383,78 @@
       ]
     },
     {
-      "playerId": "749174",
-      "name": "Zboy5z5",
-      "priorElo": 1746.19,
-      "priorEffectiveGames": 250.69,
-      "lastElo": 1746.19,
-      "lastPlayed": "2026-12-09",
+      "playerId": "217088",
+      "name": "BearXO",
+      "priorElo": 1746.4,
+      "priorEffectiveGames": 154.66,
+      "lastElo": 1746.4,
+      "lastPlayed": "2026-12-13",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 1998,
+      "careerGames": 354,
+      "seasonsPlayed": [
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "307263",
+      "name": "seebyLIVE",
+      "priorElo": 1745.48,
+      "priorEffectiveGames": 110.55,
+      "lastElo": 1745.48,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 739,
       "seasonsPlayed": [
         "season-21",
         "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "4790209",
+      "name": "twitch.tv/cheesuper",
+      "priorElo": 1745.33,
+      "priorEffectiveGames": 46.88,
+      "lastElo": 1745.33,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 74,
+      "seasonsPlayed": [
+        "season-27",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "2935316",
+      "name": "ImSh1ny",
+      "priorElo": 1742.87,
+      "priorEffectiveGames": 63.83,
+      "lastElo": 1742.87,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 318,
+      "seasonsPlayed": [
         "season-23",
         "season-24",
         "season-25",
@@ -451,16 +508,21 @@
       ]
     },
     {
-      "playerId": "4790209",
-      "name": "twitch.tv/cheesuper",
-      "priorElo": 1734.37,
-      "priorEffectiveGames": 40.88,
-      "lastElo": 1734.37,
-      "lastPlayed": "2026-12-10",
+      "playerId": "194373",
+      "name": "Tdobzzzzzz",
+      "priorElo": 1738.05,
+      "priorEffectiveGames": 43.13,
+      "lastElo": 1738.05,
+      "lastPlayed": "2026-12-11",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 68,
+      "careerGames": 275,
       "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
         "season-27",
         "season-29",
         "season-30",
@@ -487,39 +549,25 @@
       ]
     },
     {
-      "playerId": "654965",
-      "name": "HacKz",
-      "priorElo": 1733.37,
-      "priorEffectiveGames": 209.5,
-      "lastElo": 1733.37,
-      "lastPlayed": "2026-12-04",
+      "playerId": "749175",
+      "name": "Lau",
+      "priorElo": 1731.05,
+      "priorEffectiveGames": 58.75,
+      "lastElo": 1731.05,
+      "lastPlayed": "2026-12-13",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 786,
+      "careerGames": 599,
       "seasonsPlayed": [
+        "season-21",
         "season-22",
         "season-23",
         "season-24",
         "season-25",
+        "season-26",
         "season-27",
         "season-28",
         "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "561963",
-      "name": "Kostenko",
-      "priorElo": 1733.24,
-      "priorEffectiveGames": 56.75,
-      "lastElo": 1733.24,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 89,
-      "seasonsPlayed": [
-        "season-28",
         "season-30",
         "season-31"
       ]
@@ -566,6 +614,22 @@
       ]
     },
     {
+      "playerId": "5861941",
+      "name": "Kamz",
+      "priorElo": 1730.23,
+      "priorEffectiveGames": 73.5,
+      "lastElo": 1730.23,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 145,
+      "seasonsPlayed": [
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "7260915",
       "name": "attraction",
       "priorElo": 1729.16,
@@ -577,30 +641,6 @@
       "careerGames": 18,
       "seasonsPlayed": [
         "season-30"
-      ]
-    },
-    {
-      "playerId": "2212799",
-      "name": "BrodE",
-      "priorElo": 1728.53,
-      "priorEffectiveGames": 59.14,
-      "lastElo": 1728.53,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 531,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -663,16 +703,22 @@
       ]
     },
     {
-      "playerId": "5861941",
-      "name": "Kamz",
-      "priorElo": 1724.74,
-      "priorEffectiveGames": 67.5,
-      "lastElo": 1724.74,
-      "lastPlayed": "2026-12-08",
+      "playerId": "654965",
+      "name": "HacKz",
+      "priorElo": 1724.82,
+      "priorEffectiveGames": 221.5,
+      "lastElo": 1724.82,
+      "lastPlayed": "2026-12-13",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 139,
+      "careerGames": 798,
       "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-27",
+        "season-28",
         "season-29",
         "season-30",
         "season-31"
@@ -734,6 +780,30 @@
       ]
     },
     {
+      "playerId": "2212799",
+      "name": "BrodE",
+      "priorElo": 1722.24,
+      "priorEffectiveGames": 64.14,
+      "lastElo": 1722.24,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 536,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "68096",
       "name": "wooper",
       "priorElo": 1721.9,
@@ -754,35 +824,6 @@
       ]
     },
     {
-      "playerId": "5712834",
-      "name": "Zexzi",
-      "priorElo": 1720.43,
-      "priorEffectiveGames": 12,
-      "lastElo": 1775.54,
-      "lastPlayed": "2026-10-10",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 24,
-      "seasonsPlayed": [
-        "season-30"
-      ]
-    },
-    {
-      "playerId": "629225",
-      "name": "Mbappé",
-      "priorElo": 1719.19,
-      "priorEffectiveGames": 10.5,
-      "lastElo": 1719.19,
-      "lastPlayed": "2026-12-05",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 21,
-      "seasonsPlayed": [
-        "season-28",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "36412",
       "name": "Penguin",
       "priorElo": 1717.51,
@@ -795,6 +836,21 @@
       "seasonsPlayed": [
         "season-29",
         "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "141297",
+      "name": "xRustyG_",
+      "priorElo": 1716.23,
+      "priorEffectiveGames": 12.38,
+      "lastElo": 1716.23,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 18,
+      "seasonsPlayed": [
+        "season-27",
         "season-31"
       ]
     },
@@ -886,6 +942,28 @@
       ]
     },
     {
+      "playerId": "1539784",
+      "name": "#killccfinalistcrackdaddyjack",
+      "priorElo": 1708.06,
+      "priorEffectiveGames": 99,
+      "lastElo": 1708.06,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 375,
+      "seasonsPlayed": [
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1293589",
       "name": "Ad Astra",
       "priorElo": 1707.78,
@@ -914,46 +992,18 @@
       ]
     },
     {
-      "playerId": "563210",
-      "name": "NRG_Sweet's Intern",
-      "priorElo": 1705.45,
-      "priorEffectiveGames": 9.05,
-      "lastElo": 1705.45,
-      "lastPlayed": "2026-12-08",
+      "playerId": "5060896",
+      "name": "cocoa",
+      "priorElo": 1704.52,
+      "priorEffectiveGames": 146,
+      "lastElo": 1704.52,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 107,
+      "careerGames": 250,
       "seasonsPlayed": [
-        "season-24",
-        "season-25",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "5712835",
-      "name": "Grincha_SP",
-      "priorElo": 1704.26,
-      "priorEffectiveGames": 12,
-      "lastElo": 1755.33,
-      "lastPlayed": "2026-10-10",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 24,
-      "seasonsPlayed": [
-        "season-30"
-      ]
-    },
-    {
-      "playerId": "2720789",
-      "name": "CGA | JUÐGE",
-      "priorElo": 1703.73,
-      "priorEffectiveGames": 60.75,
-      "lastElo": 1703.73,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 96,
-      "seasonsPlayed": [
+        "season-26",
+        "season-27",
         "season-28",
         "season-30",
         "season-31"
@@ -998,16 +1048,34 @@
       ]
     },
     {
-      "playerId": "5447935",
-      "name": "3nvii",
-      "priorElo": 1701.5,
-      "priorEffectiveGames": 38,
-      "lastElo": 1701.5,
-      "lastPlayed": "2026-12-10",
+      "playerId": "2720789",
+      "name": "CGA | JUÐGE",
+      "priorElo": 1702.21,
+      "priorEffectiveGames": 66.75,
+      "lastElo": 1702.21,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 48,
+      "careerGames": 102,
       "seasonsPlayed": [
+        "season-28",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "2707324",
+      "name": "Croissant",
+      "priorElo": 1701.84,
+      "priorEffectiveGames": 36.5,
+      "lastElo": 1701.84,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 88,
+      "seasonsPlayed": [
+        "season-28",
+        "season-29",
         "season-30",
         "season-31"
       ]
@@ -1024,21 +1092,6 @@
       "careerGames": 23,
       "seasonsPlayed": [
         "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "629226",
-      "name": "Aikku!",
-      "priorElo": 1699.45,
-      "priorEffectiveGames": 10.5,
-      "lastElo": 1699.45,
-      "lastPlayed": "2026-12-05",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 21,
-      "seasonsPlayed": [
-        "season-28",
         "season-31"
       ]
     },
@@ -1072,6 +1125,29 @@
         "season-23",
         "season-24",
         "season-25",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "1801610",
+      "name": "Peta Griffin",
+      "priorElo": 1696.87,
+      "priorEffectiveGames": 112.16,
+      "lastElo": 1696.87,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 484,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
         "season-29",
         "season-30",
         "season-31"
@@ -1112,6 +1188,21 @@
       ]
     },
     {
+      "playerId": "5447935",
+      "name": "3nvii",
+      "priorElo": 1693.85,
+      "priorEffectiveGames": 44,
+      "lastElo": 1693.85,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 54,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "169793",
       "name": "Lebron of Wildcard",
       "priorElo": 1693.63,
@@ -1131,24 +1222,6 @@
       ]
     },
     {
-      "playerId": "3662559",
-      "name": "Jas>",
-      "priorElo": 1692.92,
-      "priorEffectiveGames": 19.65,
-      "lastElo": 1692.92,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 254,
-      "seasonsPlayed": [
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "2669374",
       "name": "Tiger_Shrimp",
       "priorElo": 1692.59,
@@ -1162,30 +1235,6 @@
         "season-25",
         "season-27",
         "season-30"
-      ]
-    },
-    {
-      "playerId": "286740",
-      "name": "SlyTitan",
-      "priorElo": 1689.33,
-      "priorEffectiveGames": 18.03,
-      "lastElo": 1689.33,
-      "lastPlayed": "2026-11-26",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 262,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -1219,17 +1268,16 @@
       ]
     },
     {
-      "playerId": "307263",
-      "name": "seebyLIVE",
-      "priorElo": 1687.98,
-      "priorEffectiveGames": 105.55,
-      "lastElo": 1687.98,
-      "lastPlayed": "2026-12-09",
+      "playerId": "1154055",
+      "name": "Melon-thief2",
+      "priorElo": 1688.7,
+      "priorEffectiveGames": 157.89,
+      "lastElo": 1688.7,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 734,
+      "careerGames": 773,
       "seasonsPlayed": [
-        "season-21",
         "season-22",
         "season-23",
         "season-24",
@@ -1243,25 +1291,19 @@
       ]
     },
     {
-      "playerId": "1154055",
-      "name": "Melon-thief2",
-      "priorElo": 1687.98,
-      "priorEffectiveGames": 151.89,
-      "lastElo": 1687.98,
-      "lastPlayed": "2026-12-10",
+      "playerId": "4607721",
+      "name": "DST Striker",
+      "priorElo": 1688.43,
+      "priorEffectiveGames": 59.63,
+      "lastElo": 1688.43,
+      "lastPlayed": "2026-12-11",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 767,
+      "careerGames": 88,
       "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
         "season-27",
         "season-28",
         "season-29",
-        "season-30",
         "season-31"
       ]
     },
@@ -1277,6 +1319,28 @@
       "careerGames": 12,
       "seasonsPlayed": [
         "season-30"
+      ]
+    },
+    {
+      "playerId": "3385048",
+      "name": "Truth",
+      "priorElo": 1685.25,
+      "priorEffectiveGames": 301.16,
+      "lastElo": 1685.25,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 1362,
+      "seasonsPlayed": [
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -1332,23 +1396,20 @@
       ]
     },
     {
-      "playerId": "32418",
-      "name": "Slightly Average",
-      "priorElo": 1680.75,
-      "priorEffectiveGames": 195.24,
-      "lastElo": 1680.75,
-      "lastPlayed": "2026-12-04",
+      "playerId": "1166120",
+      "name": "Lucky",
+      "priorElo": 1682.14,
+      "priorEffectiveGames": 14.4,
+      "lastElo": 1682.14,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 514,
+      "careerGames": 44,
       "seasonsPlayed": [
         "season-22",
-        "season-24",
-        "season-25",
         "season-27",
         "season-28",
         "season-29",
-        "season-30",
         "season-31"
       ]
     },
@@ -1382,6 +1443,24 @@
         "season-24",
         "season-25",
         "season-26",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "5645309",
+      "name": "twitch.tv/ItsAntFPS",
+      "priorElo": 1680.29,
+      "priorEffectiveGames": 152.13,
+      "lastElo": 1680.29,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 352,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
         "season-30",
         "season-31"
       ]
@@ -1479,23 +1558,17 @@
       ]
     },
     {
-      "playerId": "194373",
-      "name": "Tdobzzzzzz",
-      "priorElo": 1676.36,
-      "priorEffectiveGames": 37.13,
-      "lastElo": 1676.36,
-      "lastPlayed": "2026-12-08",
+      "playerId": "1622646",
+      "name": ".Ur",
+      "priorElo": 1676.16,
+      "priorEffectiveGames": 42.5,
+      "lastElo": 1676.16,
+      "lastPlayed": "2026-12-11",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 269,
+      "careerGames": 95,
       "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-29",
+        "season-28",
         "season-30",
         "season-31"
       ]
@@ -1515,19 +1588,42 @@
       ]
     },
     {
-      "playerId": "5060896",
-      "name": "cocoa",
-      "priorElo": 1674.64,
-      "priorEffectiveGames": 134,
-      "lastElo": 1674.64,
-      "lastPlayed": "2026-12-10",
+      "playerId": "753379",
+      "name": "BumatNi7e",
+      "priorElo": 1675.52,
+      "priorEffectiveGames": 338.83,
+      "lastElo": 1675.52,
+      "lastPlayed": "2026-12-13",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 238,
+      "careerGames": 1979,
       "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
         "season-26",
         "season-27",
         "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "3887769",
+      "name": "Keydren",
+      "priorElo": 1674.79,
+      "priorEffectiveGames": 70.5,
+      "lastElo": 1674.79,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 155,
+      "seasonsPlayed": [
+        "season-28",
+        "season-29",
         "season-30",
         "season-31"
       ]
@@ -1600,23 +1696,6 @@
       ]
     },
     {
-      "playerId": "3887769",
-      "name": "Keydren",
-      "priorElo": 1673.1,
-      "priorEffectiveGames": 64.5,
-      "lastElo": 1673.1,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 149,
-      "seasonsPlayed": [
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "1433566",
       "name": "ZorraAssassin",
       "priorElo": 1673.08,
@@ -1640,6 +1719,38 @@
       ]
     },
     {
+      "playerId": "2758622",
+      "name": "PURsnips",
+      "priorElo": 1672.95,
+      "priorEffectiveGames": 8.25,
+      "lastElo": 1672.95,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 24,
+      "seasonsPlayed": [
+        "season-28",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "3772490",
+      "name": "Butch",
+      "priorElo": 1672.36,
+      "priorEffectiveGames": 101.75,
+      "lastElo": 1672.36,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 228,
+      "seasonsPlayed": [
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "5947860",
       "name": "DRMZ l GoonMaster",
       "priorElo": 1672.1,
@@ -1654,29 +1765,6 @@
       ]
     },
     {
-      "playerId": "1439526",
-      "name": "Wra1th",
-      "priorElo": 1670.63,
-      "priorEffectiveGames": 47.76,
-      "lastElo": 1713.29,
-      "lastPlayed": "2026-09-23",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 313,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30"
-      ]
-    },
-    {
       "playerId": "21929",
       "name": "ryatake37",
       "priorElo": 1669.96,
@@ -1687,30 +1775,6 @@
       "seasonsAway": 0,
       "careerGames": 16,
       "seasonsPlayed": [
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "749175",
-      "name": "Lau",
-      "priorElo": 1669.77,
-      "priorEffectiveGames": 53.75,
-      "lastElo": 1669.77,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 594,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
         "season-31"
       ]
     },
@@ -1778,20 +1842,6 @@
         "season-29",
         "season-30",
         "season-31"
-      ]
-    },
-    {
-      "playerId": "6006848",
-      "name": "ItsAruooo",
-      "priorElo": 1666.39,
-      "priorEffectiveGames": 12,
-      "lastElo": 1707.99,
-      "lastPlayed": "2026-10-10",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 24,
-      "seasonsPlayed": [
-        "season-30"
       ]
     },
     {
@@ -1954,6 +2004,24 @@
       ]
     },
     {
+      "playerId": "5037053",
+      "name": "CU_Digi",
+      "priorElo": 1660.59,
+      "priorEffectiveGames": 55.63,
+      "lastElo": 1660.59,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 188,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "3320830",
       "name": "@Heishi",
       "priorElo": 1660.51,
@@ -1968,30 +2036,6 @@
         "season-28",
         "season-29",
         "season-30"
-      ]
-    },
-    {
-      "playerId": "753379",
-      "name": "BumatNi7e",
-      "priorElo": 1659.86,
-      "priorEffectiveGames": 320.83,
-      "lastElo": 1659.86,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1961,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -2020,6 +2064,24 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-30"
+      ]
+    },
+    {
+      "playerId": "4264292",
+      "name": "AndrA",
+      "priorElo": 1658.32,
+      "priorEffectiveGames": 93.69,
+      "lastElo": 1658.32,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 261,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -2086,6 +2148,25 @@
       ]
     },
     {
+      "playerId": "4324442",
+      "name": "Mr J",
+      "priorElo": 1657.61,
+      "priorEffectiveGames": 138.38,
+      "lastElo": 1657.61,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 293,
+      "seasonsPlayed": [
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1266871",
       "name": "SE_Vortekx | Twitch",
       "priorElo": 1657.58,
@@ -2141,6 +2222,68 @@
       ]
     },
     {
+      "playerId": "3447073",
+      "name": "@SimplyViper",
+      "priorElo": 1657.06,
+      "priorEffectiveGames": 87.12,
+      "lastElo": 1657.06,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 535,
+      "seasonsPlayed": [
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "563210",
+      "name": "NRG_Sweet's Intern",
+      "priorElo": 1656.49,
+      "priorEffectiveGames": 15.05,
+      "lastElo": 1656.49,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 113,
+      "seasonsPlayed": [
+        "season-24",
+        "season-25",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "749174",
+      "name": "Zboy5z5",
+      "priorElo": 1656.26,
+      "priorEffectiveGames": 262.69,
+      "lastElo": 1656.26,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 2010,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "553787",
       "name": "L0cSanity",
       "priorElo": 1655.2,
@@ -2151,6 +2294,28 @@
       "seasonsAway": 0,
       "careerGames": 518,
       "seasonsPlayed": [
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "2131688",
+      "name": "smik",
+      "priorElo": 1654.61,
+      "priorEffectiveGames": 154.01,
+      "lastElo": 1654.61,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 729,
+      "seasonsPlayed": [
+        "season-23",
         "season-24",
         "season-25",
         "season-26",
@@ -2224,26 +2389,6 @@
       ]
     },
     {
-      "playerId": "563211",
-      "name": "FLCN Gilds little brother",
-      "priorElo": 1652.77,
-      "priorEffectiveGames": 21.54,
-      "lastElo": 1652.77,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 275,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "1247688",
       "name": "TheJT_shortstack",
       "priorElo": 1652.56,
@@ -2313,19 +2458,17 @@
       ]
     },
     {
-      "playerId": "3941443",
-      "name": "retro",
-      "priorElo": 1651.1,
-      "priorEffectiveGames": 78.59,
-      "lastElo": 1651.1,
-      "lastPlayed": "2026-12-10",
+      "playerId": "629226",
+      "name": "A.",
+      "priorElo": 1651.05,
+      "priorEffectiveGames": 16.5,
+      "lastElo": 1651.05,
+      "lastPlayed": "2026-12-11",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 126,
+      "careerGames": 27,
       "seasonsPlayed": [
-        "season-24",
-        "season-29",
-        "season-30",
+        "season-28",
         "season-31"
       ]
     },
@@ -2378,24 +2521,6 @@
         "season-24",
         "season-25",
         "season-30"
-      ]
-    },
-    {
-      "playerId": "5645309",
-      "name": "twitch.tv/ItsAntFPS",
-      "priorElo": 1650.23,
-      "priorEffectiveGames": 146.13,
-      "lastElo": 1650.23,
-      "lastPlayed": "2026-12-06",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 346,
-      "seasonsPlayed": [
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -2483,6 +2608,21 @@
       ]
     },
     {
+      "playerId": "5763367",
+      "name": "KoIorfuI",
+      "priorElo": 1648.67,
+      "priorEffectiveGames": 9.25,
+      "lastElo": 1648.67,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 32,
+      "seasonsPlayed": [
+        "season-28",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1968990",
       "name": "2nekosu",
       "priorElo": 1648.61,
@@ -2502,19 +2642,22 @@
       ]
     },
     {
-      "playerId": "4607721",
-      "name": "DST Striker",
-      "priorElo": 1648.58,
-      "priorEffectiveGames": 53.63,
-      "lastElo": 1648.58,
-      "lastPlayed": "2026-12-09",
+      "playerId": "2381748",
+      "name": "NickatNi7e",
+      "priorElo": 1648.4,
+      "priorEffectiveGames": 284.93,
+      "lastElo": 1648.4,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 82,
+      "careerGames": 1149,
       "seasonsPlayed": [
+        "season-22",
+        "season-26",
         "season-27",
         "season-28",
         "season-29",
+        "season-30",
         "season-31"
       ]
     },
@@ -2570,19 +2713,25 @@
       ]
     },
     {
-      "playerId": "2841602",
-      "name": "Fanshiko",
-      "priorElo": 1646.96,
-      "priorEffectiveGames": 103.48,
-      "lastElo": 1646.96,
-      "lastPlayed": "2026-12-08",
+      "playerId": "1439526",
+      "name": "Wra1thFps",
+      "priorElo": 1647.47,
+      "priorEffectiveGames": 48.76,
+      "lastElo": 1647.47,
+      "lastPlayed": "2026-12-11",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 251,
+      "careerGames": 314,
       "seasonsPlayed": [
+        "season-21",
+        "season-22",
         "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
         "season-27",
         "season-28",
+        "season-29",
         "season-30",
         "season-31"
       ]
@@ -2684,6 +2833,20 @@
       ]
     },
     {
+      "playerId": "6183371",
+      "name": "plus",
+      "priorElo": 1644.54,
+      "priorEffectiveGames": 15,
+      "lastElo": 1644.54,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 15,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "146712",
       "name": "Ducky",
       "priorElo": 1644.26,
@@ -2712,23 +2875,6 @@
       "seasonsAway": 0,
       "careerGames": 8,
       "seasonsPlayed": [
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "2707324",
-      "name": "Croissant",
-      "priorElo": 1643.88,
-      "priorEffectiveGames": 30.5,
-      "lastElo": 1643.88,
-      "lastPlayed": "2026-11-12",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 82,
-      "seasonsPlayed": [
-        "season-28",
-        "season-29",
-        "season-30",
         "season-31"
       ]
     },
@@ -2798,6 +2944,27 @@
         "season-26",
         "season-28",
         "season-29",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "32418",
+      "name": "Slightly Average",
+      "priorElo": 1642.01,
+      "priorEffectiveGames": 213.24,
+      "lastElo": 1642.01,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 532,
+      "seasonsPlayed": [
+        "season-22",
+        "season-24",
+        "season-25",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
         "season-31"
       ]
     },
@@ -2905,24 +3072,6 @@
       ]
     },
     {
-      "playerId": "4264292",
-      "name": "AndrA",
-      "priorElo": 1641.07,
-      "priorEffectiveGames": 87.69,
-      "lastElo": 1641.07,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 255,
-      "seasonsPlayed": [
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "4885418",
       "name": "notYinn",
       "priorElo": 1640.94,
@@ -2935,6 +3084,28 @@
       "seasonsPlayed": [
         "season-27",
         "season-28"
+      ]
+    },
+    {
+      "playerId": "759611",
+      "name": "9Fallen",
+      "priorElo": 1640.54,
+      "priorEffectiveGames": 61.36,
+      "lastElo": 1640.54,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 159,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-31"
       ]
     },
     {
@@ -2953,6 +3124,21 @@
         "season-28",
         "season-29",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "629225",
+      "name": "Mbappé",
+      "priorElo": 1640.06,
+      "priorEffectiveGames": 16.5,
+      "lastElo": 1640.06,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 27,
+      "seasonsPlayed": [
+        "season-28",
+        "season-31"
       ]
     },
     {
@@ -3029,26 +3215,6 @@
       ]
     },
     {
-      "playerId": "3388017",
-      "name": "SenFairo",
-      "priorElo": 1638.35,
-      "priorEffectiveGames": 198.9,
-      "lastElo": 1638.35,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 645,
-      "seasonsPlayed": [
-        "season-23",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "2729093",
       "name": "Howell",
       "priorElo": 1637.51,
@@ -3090,6 +3256,23 @@
       ]
     },
     {
+      "playerId": "53627",
+      "name": "Man Standing Emoji",
+      "priorElo": 1637.33,
+      "priorEffectiveGames": 79.78,
+      "lastElo": 1637.33,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 181,
+      "seasonsPlayed": [
+        "season-23",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "96508",
       "name": "suah",
       "priorElo": 1637.25,
@@ -3111,15 +3294,15 @@
       ]
     },
     {
-      "playerId": "6183371",
-      "name": "plus",
-      "priorElo": 1636.22,
-      "priorEffectiveGames": 9,
-      "lastElo": 1636.22,
-      "lastPlayed": "2026-12-05",
+      "playerId": "173917",
+      "name": "Xoticx.",
+      "priorElo": 1636.6,
+      "priorEffectiveGames": 15,
+      "lastElo": 1636.6,
+      "lastPlayed": "2026-12-13",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 9,
+      "careerGames": 15,
       "seasonsPlayed": [
         "season-31"
       ]
@@ -3159,6 +3342,21 @@
         "season-28",
         "season-29",
         "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "1385653",
+      "name": "всевышний",
+      "priorElo": 1635.68,
+      "priorEffectiveGames": 6.31,
+      "lastElo": 1635.68,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 11,
+      "seasonsPlayed": [
+        "season-27",
         "season-31"
       ]
     },
@@ -3252,19 +3450,20 @@
       ]
     },
     {
-      "playerId": "3772490",
-      "name": "@wShade__",
-      "priorElo": 1633.73,
-      "priorEffectiveGames": 95.75,
-      "lastElo": 1633.73,
-      "lastPlayed": "2026-12-03",
+      "playerId": "3662559",
+      "name": "Jas>",
+      "priorElo": 1633.89,
+      "priorEffectiveGames": 25.65,
+      "lastElo": 1633.89,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 222,
+      "careerGames": 260,
       "seasonsPlayed": [
-        "season-28",
-        "season-29",
-        "season-30",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
         "season-31"
       ]
     },
@@ -3279,29 +3478,6 @@
       "seasonsAway": 0,
       "careerGames": 251,
       "seasonsPlayed": [
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "1801610",
-      "name": "Peta Griffin",
-      "priorElo": 1633.41,
-      "priorEffectiveGames": 106.16,
-      "lastElo": 1633.41,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 478,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
         "season-27",
         "season-28",
         "season-29",
@@ -3489,6 +3665,23 @@
       ]
     },
     {
+      "playerId": "3941443",
+      "name": "retro",
+      "priorElo": 1631.37,
+      "priorEffectiveGames": 84.59,
+      "lastElo": 1631.37,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 132,
+      "seasonsPlayed": [
+        "season-24",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "3913146",
       "name": "0ptical",
       "priorElo": 1631.26,
@@ -3548,64 +3741,6 @@
       ]
     },
     {
-      "playerId": "3385048",
-      "name": "Truth",
-      "priorElo": 1631.12,
-      "priorEffectiveGames": 284.16,
-      "lastElo": 1631.12,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1345,
-      "seasonsPlayed": [
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "2381748",
-      "name": "NickatNi7e",
-      "priorElo": 1631.11,
-      "priorEffectiveGames": 282.93,
-      "lastElo": 1631.11,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1147,
-      "seasonsPlayed": [
-        "season-22",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "1622646",
-      "name": ".Ur",
-      "priorElo": 1630.95,
-      "priorEffectiveGames": 36.5,
-      "lastElo": 1630.95,
-      "lastPlayed": "2026-11-26",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 89,
-      "seasonsPlayed": [
-        "season-28",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "247231",
       "name": "YouForRealDiggin",
       "priorElo": 1630.68,
@@ -3620,22 +3755,6 @@
         "season-27",
         "season-29",
         "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "3005082",
-      "name": "BearWithAVibe",
-      "priorElo": 1630.66,
-      "priorEffectiveGames": 65.63,
-      "lastElo": 1630.66,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 111,
-      "seasonsPlayed": [
-        "season-27",
-        "season-28",
         "season-31"
       ]
     },
@@ -3835,28 +3954,6 @@
       ]
     },
     {
-      "playerId": "2131688",
-      "name": "smik",
-      "priorElo": 1626.82,
-      "priorEffectiveGames": 148.01,
-      "lastElo": 1626.82,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 723,
-      "seasonsPlayed": [
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "6211810",
       "name": "Sleepy puppyboy",
       "priorElo": 1626.5,
@@ -3869,6 +3966,37 @@
       "seasonsPlayed": [
         "season-29",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "324878",
+      "name": "Quattlebomber",
+      "priorElo": 1626.28,
+      "priorEffectiveGames": 73.5,
+      "lastElo": 1626.28,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 99,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "3005082",
+      "name": "BearWithAVibe",
+      "priorElo": 1626.26,
+      "priorEffectiveGames": 77.63,
+      "lastElo": 1626.26,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 123,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-31"
       ]
     },
     {
@@ -3886,6 +4014,24 @@
         "season-26",
         "season-29",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "587608",
+      "name": "WgW zerkei",
+      "priorElo": 1626,
+      "priorEffectiveGames": 27.57,
+      "lastElo": 1626,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 72,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -3937,6 +4083,23 @@
       "careerGames": 57,
       "seasonsPlayed": [
         "season-29"
+      ]
+    },
+    {
+      "playerId": "5804430",
+      "name": "Scyro",
+      "priorElo": 1625.26,
+      "priorEffectiveGames": 52.38,
+      "lastElo": 1625.26,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 124,
+      "seasonsPlayed": [
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -4043,6 +4206,42 @@
         "season-24",
         "season-25",
         "season-27"
+      ]
+    },
+    {
+      "playerId": "4163211",
+      "name": "Pollow",
+      "priorElo": 1623.48,
+      "priorEffectiveGames": 18.88,
+      "lastElo": 1623.48,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 49,
+      "seasonsPlayed": [
+        "season-28",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "563211",
+      "name": "FLCN Gilds little brother",
+      "priorElo": 1623.21,
+      "priorEffectiveGames": 27.54,
+      "lastElo": 1623.21,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 281,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-31"
       ]
     },
     {
@@ -4167,6 +4366,22 @@
       ]
     },
     {
+      "playerId": "6739521",
+      "name": "cheesy bubble",
+      "priorElo": 1621.53,
+      "priorEffectiveGames": 76.5,
+      "lastElo": 1621.53,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 157,
+      "seasonsPlayed": [
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "82178",
       "name": "spetzmyk3y",
       "priorElo": 1621.35,
@@ -4181,29 +4396,6 @@
         "season-24",
         "season-26",
         "season-27",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "1405218",
-      "name": "Shouli",
-      "priorElo": 1620.89,
-      "priorEffectiveGames": 127.09,
-      "lastElo": 1620.89,
-      "lastPlayed": "2026-12-06",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 902,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
         "season-29",
         "season-30",
         "season-31"
@@ -4253,24 +4445,6 @@
       "seasonsPlayed": [
         "season-29",
         "season-30"
-      ]
-    },
-    {
-      "playerId": "2730496",
-      "name": "meepzillas",
-      "priorElo": 1618.67,
-      "priorEffectiveGames": 34.53,
-      "lastElo": 1618.67,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 93,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -4375,23 +4549,6 @@
       ]
     },
     {
-      "playerId": "53627",
-      "name": "Chair Guy",
-      "priorElo": 1617.51,
-      "priorEffectiveGames": 73.78,
-      "lastElo": 1617.51,
-      "lastPlayed": "2026-12-03",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 175,
-      "seasonsPlayed": [
-        "season-23",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "2371823",
       "name": "BONK | Mittehhh.",
       "priorElo": 1616.98,
@@ -4423,28 +4580,6 @@
         "season-24",
         "season-25",
         "season-29"
-      ]
-    },
-    {
-      "playerId": "3447073",
-      "name": "@SimplyViper",
-      "priorElo": 1616.29,
-      "priorEffectiveGames": 81.12,
-      "lastElo": 1616.29,
-      "lastPlayed": "2026-11-29",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 529,
-      "seasonsPlayed": [
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -4487,6 +4622,39 @@
       ]
     },
     {
+      "playerId": "5712834",
+      "name": "Zexzi",
+      "priorElo": 1616.11,
+      "priorEffectiveGames": 18,
+      "lastElo": 1616.11,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 30,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "3341044",
+      "name": "TallestCollegiatePlayer",
+      "priorElo": 1616.03,
+      "priorEffectiveGames": 19.03,
+      "lastElo": 1616.03,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 63,
+      "seasonsPlayed": [
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "7206611",
       "name": "@twitch.tv/sand_frog",
       "priorElo": 1615.95,
@@ -4502,17 +4670,26 @@
       ]
     },
     {
-      "playerId": "141297",
-      "name": "xRustyG_",
-      "priorElo": 1615.82,
-      "priorEffectiveGames": 6.38,
-      "lastElo": 1615.82,
-      "lastPlayed": "2026-12-04",
+      "playerId": "138807",
+      "name": "apguapo",
+      "priorElo": 1615.71,
+      "priorEffectiveGames": 46.48,
+      "lastElo": 1615.71,
+      "lastPlayed": "2026-12-11",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 12,
+      "careerGames": 585,
       "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
         "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
         "season-31"
       ]
     },
@@ -4550,22 +4727,6 @@
       ]
     },
     {
-      "playerId": "6739521",
-      "name": "cheesy bubble",
-      "priorElo": 1615.38,
-      "priorEffectiveGames": 70.5,
-      "lastElo": 1615.38,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 151,
-      "seasonsPlayed": [
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "6612047",
       "name": "konnichiwa",
       "priorElo": 1615.13,
@@ -4600,6 +4761,24 @@
       ]
     },
     {
+      "playerId": "2730496",
+      "name": "meepzillas",
+      "priorElo": 1614.48,
+      "priorEffectiveGames": 40.53,
+      "lastElo": 1614.48,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 99,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "4521383",
       "name": "Twitch Fredstxr",
       "priorElo": 1614.34,
@@ -4611,20 +4790,6 @@
       "careerGames": 14,
       "seasonsPlayed": [
         "season-27"
-      ]
-    },
-    {
-      "playerId": "3089239",
-      "name": "Sharkbot",
-      "priorElo": 1613.92,
-      "priorEffectiveGames": 6,
-      "lastElo": 1613.92,
-      "lastPlayed": "2026-11-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 6,
-      "seasonsPlayed": [
-        "season-31"
       ]
     },
     {
@@ -4694,28 +4859,6 @@
       ]
     },
     {
-      "playerId": "759611",
-      "name": "9Fallen",
-      "priorElo": 1611.84,
-      "priorEffectiveGames": 55.36,
-      "lastElo": 1611.84,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 153,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "5164887",
       "name": "Pun D. Cakes",
       "priorElo": 1611.52,
@@ -4781,6 +4924,28 @@
         "season-28",
         "season-29",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "924937",
+      "name": "StormRay",
+      "priorElo": 1611.09,
+      "priorEffectiveGames": 165.51,
+      "lastElo": 1611.09,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 639,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -4886,6 +5051,20 @@
       ]
     },
     {
+      "playerId": "7382925",
+      "name": "Freeze",
+      "priorElo": 1610.33,
+      "priorEffectiveGames": 11,
+      "lastElo": 1610.33,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 11,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "2344386",
       "name": "Waterboyre",
       "priorElo": 1610.28,
@@ -4920,38 +5099,6 @@
         "season-27",
         "season-28",
         "season-29"
-      ]
-    },
-    {
-      "playerId": "5037053",
-      "name": "CU_Digi",
-      "priorElo": 1609.59,
-      "priorEffectiveGames": 49.63,
-      "lastElo": 1609.59,
-      "lastPlayed": "2026-12-04",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 182,
-      "seasonsPlayed": [
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "173917",
-      "name": "Xoticx.",
-      "priorElo": 1609.54,
-      "priorEffectiveGames": 9,
-      "lastElo": 1609.54,
-      "lastPlayed": "2026-12-05",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 9,
-      "seasonsPlayed": [
-        "season-31"
       ]
     },
     {
@@ -5015,28 +5162,6 @@
       ]
     },
     {
-      "playerId": "1539784",
-      "name": "stefq",
-      "priorElo": 1608.1,
-      "priorEffectiveGames": 87,
-      "lastElo": 1608.1,
-      "lastPlayed": "2026-12-04",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 363,
-      "seasonsPlayed": [
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "280",
       "name": "Dig",
       "priorElo": 1608.09,
@@ -5051,6 +5176,24 @@
         "season-23",
         "season-25",
         "season-27"
+      ]
+    },
+    {
+      "playerId": "82132",
+      "name": "TurtlFPS",
+      "priorElo": 1608.04,
+      "priorEffectiveGames": 41.19,
+      "lastElo": 1608.04,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 77,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -5100,6 +5243,23 @@
       ]
     },
     {
+      "playerId": "3906673",
+      "name": "mikey gaga",
+      "priorElo": 1607.53,
+      "priorEffectiveGames": 99.59,
+      "lastElo": 1607.53,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 162,
+      "seasonsPlayed": [
+        "season-24",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "117432",
       "name": "vizghost",
       "priorElo": 1607.5,
@@ -5121,19 +5281,23 @@
       ]
     },
     {
-      "playerId": "575489",
-      "name": "rroselia",
-      "priorElo": 1607.22,
-      "priorEffectiveGames": 95.5,
-      "lastElo": 1607.22,
-      "lastPlayed": "2026-12-10",
+      "playerId": "144890",
+      "name": "Luzer",
+      "priorElo": 1607.45,
+      "priorEffectiveGames": 28.63,
+      "lastElo": 1607.45,
+      "lastPlayed": "2026-12-13",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 211,
+      "careerGames": 219,
       "seasonsPlayed": [
-        "season-27",
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
         "season-28",
-        "season-29",
         "season-30",
         "season-31"
       ]
@@ -5187,39 +5351,6 @@
       "seasonsPlayed": [
         "season-27",
         "season-28"
-      ]
-    },
-    {
-      "playerId": "3906673",
-      "name": "mikey gaga",
-      "priorElo": 1605.94,
-      "priorEffectiveGames": 87.59,
-      "lastElo": 1605.94,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 150,
-      "seasonsPlayed": [
-        "season-24",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "6433679",
-      "name": "Mocha",
-      "priorElo": 1605.79,
-      "priorEffectiveGames": 45.75,
-      "lastElo": 1605.79,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 98,
-      "seasonsPlayed": [
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -5456,6 +5587,30 @@
       ]
     },
     {
+      "playerId": "20570",
+      "name": "ChudatNi7e",
+      "priorElo": 1603.39,
+      "priorEffectiveGames": 424.8,
+      "lastElo": 1603.39,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 2359,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "324253",
       "name": "RWBYdancin26",
       "priorElo": 1603.33,
@@ -5489,6 +5644,27 @@
         "season-25",
         "season-26",
         "season-28"
+      ]
+    },
+    {
+      "playerId": "284072",
+      "name": "WgW moooseeey",
+      "priorElo": 1603,
+      "priorEffectiveGames": 22.01,
+      "lastElo": 1603,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 67,
+      "seasonsPlayed": [
+        "season-22",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -5633,6 +5809,47 @@
         "season-27",
         "season-28",
         "season-29"
+      ]
+    },
+    {
+      "playerId": "264839",
+      "name": "MrrrAndersonnn",
+      "priorElo": 1600.76,
+      "priorEffectiveGames": 144.44,
+      "lastElo": 1600.76,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 377,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "2607948",
+      "name": "SKRA Sangre",
+      "priorElo": 1600.64,
+      "priorEffectiveGames": 201.26,
+      "lastElo": 1600.64,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 1419,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -5972,30 +6189,6 @@
       ]
     },
     {
-      "playerId": "2189329",
-      "name": "Stinkerson",
-      "priorElo": 1597.16,
-      "priorEffectiveGames": 43.69,
-      "lastElo": 1597.16,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 490,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "896302",
       "name": "Darkk!",
       "priorElo": 1597.04,
@@ -6014,24 +6207,6 @@
         "season-28",
         "season-29",
         "season-30"
-      ]
-    },
-    {
-      "playerId": "587608",
-      "name": "WgW zerkeiTTV",
-      "priorElo": 1596.88,
-      "priorEffectiveGames": 21.57,
-      "lastElo": 1596.88,
-      "lastPlayed": "2026-11-29",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 66,
-      "seasonsPlayed": [
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -6080,27 +6255,6 @@
       "seasonsPlayed": [
         "season-26",
         "season-29"
-      ]
-    },
-    {
-      "playerId": "284072",
-      "name": "WgW moooseeey",
-      "priorElo": 1596.59,
-      "priorEffectiveGames": 16.01,
-      "lastElo": 1596.59,
-      "lastPlayed": "2026-11-29",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 61,
-      "seasonsPlayed": [
-        "season-22",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -6188,23 +6342,6 @@
       ]
     },
     {
-      "playerId": "247143",
-      "name": "rayn <3",
-      "priorElo": 1595.25,
-      "priorEffectiveGames": 72.91,
-      "lastElo": 1595.25,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 188,
-      "seasonsPlayed": [
-        "season-22",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "4108003",
       "name": "Twitch_Slinkydude",
       "priorElo": 1595.18,
@@ -6220,6 +6357,29 @@
       ]
     },
     {
+      "playerId": "144914",
+      "name": "SKRA War",
+      "priorElo": 1595.14,
+      "priorEffectiveGames": 214.88,
+      "lastElo": 1595.14,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 1486,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "5845503",
       "name": "MxDolphin",
       "priorElo": 1595.06,
@@ -6231,23 +6391,6 @@
       "careerGames": 24,
       "seasonsPlayed": [
         "season-28"
-      ]
-    },
-    {
-      "playerId": "5804430",
-      "name": "Scyro",
-      "priorElo": 1594.68,
-      "priorEffectiveGames": 46.38,
-      "lastElo": 1594.68,
-      "lastPlayed": "2026-11-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 118,
-      "seasonsPlayed": [
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -6336,21 +6479,16 @@
       ]
     },
     {
-      "playerId": "4324442",
-      "name": "Mr J",
-      "priorElo": 1593.26,
-      "priorEffectiveGames": 126.38,
-      "lastElo": 1593.26,
-      "lastPlayed": "2026-12-10",
+      "playerId": "7267132",
+      "name": "etc",
+      "priorElo": 1593.11,
+      "priorEffectiveGames": 10,
+      "lastElo": 1593.11,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 281,
+      "careerGames": 10,
       "seasonsPlayed": [
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
         "season-31"
       ]
     },
@@ -6533,29 +6671,6 @@
       ]
     },
     {
-      "playerId": "753391",
-      "name": "Hova",
-      "priorElo": 1591.03,
-      "priorEffectiveGames": 29.4,
-      "lastElo": 1591.03,
-      "lastPlayed": "2026-12-02",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 249,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "290396",
       "name": "borealisapex",
       "priorElo": 1590.92,
@@ -6616,6 +6731,24 @@
         "season-22",
         "season-24",
         "season-27"
+      ]
+    },
+    {
+      "playerId": "575489",
+      "name": "rroselia",
+      "priorElo": 1590.58,
+      "priorEffectiveGames": 113.5,
+      "lastElo": 1590.58,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 229,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -6764,24 +6897,6 @@
       ]
     },
     {
-      "playerId": "264839",
-      "name": "MrrrAndersonnn",
-      "priorElo": 1589.02,
-      "priorEffectiveGames": 137.44,
-      "lastElo": 1589.02,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 370,
-      "seasonsPlayed": [
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "1850287",
       "name": "AA_OoviacC",
       "priorElo": 1588.82,
@@ -6842,48 +6957,6 @@
       ]
     },
     {
-      "playerId": "1166120",
-      "name": "Lucky",
-      "priorElo": 1588.19,
-      "priorEffectiveGames": 8.4,
-      "lastElo": 1588.19,
-      "lastPlayed": "2026-12-04",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 38,
-      "seasonsPlayed": [
-        "season-22",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "407477",
-      "name": "Lastcall",
-      "priorElo": 1588.1,
-      "priorEffectiveGames": 136.04,
-      "lastElo": 1588.1,
-      "lastPlayed": "2026-12-06",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1060,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "37707",
       "name": "Nutty_is_Nutty",
       "priorElo": 1587.84,
@@ -6913,6 +6986,23 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-29"
+      ]
+    },
+    {
+      "playerId": "247143",
+      "name": "rayn <3",
+      "priorElo": 1587.73,
+      "priorEffectiveGames": 78.91,
+      "lastElo": 1587.73,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 194,
+      "seasonsPlayed": [
+        "season-22",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -6947,6 +7037,24 @@
         "season-26",
         "season-27",
         "season-28"
+      ]
+    },
+    {
+      "playerId": "517132",
+      "name": "FearMyInternet",
+      "priorElo": 1587.31,
+      "priorEffectiveGames": 44.16,
+      "lastElo": 1587.31,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 127,
+      "seasonsPlayed": [
+        "season-22",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-31"
       ]
     },
     {
@@ -7013,24 +7121,6 @@
       ]
     },
     {
-      "playerId": "82132",
-      "name": "TurtlFPS",
-      "priorElo": 1586.58,
-      "priorEffectiveGames": 35.19,
-      "lastElo": 1586.58,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 71,
-      "seasonsPlayed": [
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "1156531",
       "name": "Swss",
       "priorElo": 1586.14,
@@ -7048,17 +7138,17 @@
       ]
     },
     {
-      "playerId": "3116170",
-      "name": "adx",
-      "priorElo": 1585.74,
-      "priorEffectiveGames": 91.94,
-      "lastElo": 1585.74,
-      "lastPlayed": "2026-12-10",
+      "playerId": "2841602",
+      "name": "Fanshiko",
+      "priorElo": 1586.01,
+      "priorEffectiveGames": 109.48,
+      "lastElo": 1586.01,
+      "lastPlayed": "2026-12-11",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 153,
+      "careerGames": 257,
       "seasonsPlayed": [
-        "season-26",
+        "season-23",
         "season-27",
         "season-28",
         "season-30",
@@ -7245,21 +7335,6 @@
         "season-28",
         "season-29",
         "season-30"
-      ]
-    },
-    {
-      "playerId": "5834246",
-      "name": "CruX apex",
-      "priorElo": 1584.43,
-      "priorEffectiveGames": 36,
-      "lastElo": 1584.43,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 38,
-      "seasonsPlayed": [
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -7704,30 +7779,6 @@
       ]
     },
     {
-      "playerId": "138807",
-      "name": "apguapo",
-      "priorElo": 1581.24,
-      "priorEffectiveGames": 42.48,
-      "lastElo": 1581.24,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 581,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "230",
       "name": "Igris",
       "priorElo": 1581.18,
@@ -7791,6 +7842,29 @@
         "season-28",
         "season-29",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "753391",
+      "name": "Hova",
+      "priorElo": 1580.49,
+      "priorEffectiveGames": 34.4,
+      "lastElo": 1580.49,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 254,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -7977,6 +8051,23 @@
       "careerGames": 4,
       "seasonsPlayed": [
         "season-27"
+      ]
+    },
+    {
+      "playerId": "4776205",
+      "name": "fuzz/ii",
+      "priorElo": 1578.6,
+      "priorEffectiveGames": 18.25,
+      "lastElo": 1578.6,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 44,
+      "seasonsPlayed": [
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -8201,26 +8292,6 @@
       ]
     },
     {
-      "playerId": "3150503",
-      "name": "LilMissGallop",
-      "priorElo": 1577.22,
-      "priorEffectiveGames": 141.5,
-      "lastElo": 1577.22,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 628,
-      "seasonsPlayed": [
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "2588877",
       "name": "ridenour",
       "priorElo": 1576.99,
@@ -8250,6 +8321,21 @@
       "seasonsPlayed": [
         "season-23",
         "season-25"
+      ]
+    },
+    {
+      "playerId": "5712835",
+      "name": "Grincha_SP",
+      "priorElo": 1576.09,
+      "priorEffectiveGames": 18,
+      "lastElo": 1576.09,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 30,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -8460,6 +8546,29 @@
       "seasonsPlayed": [
         "season-22",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "1405218",
+      "name": "Shouli",
+      "priorElo": 1574.57,
+      "priorEffectiveGames": 133.08,
+      "lastElo": 1574.57,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 908,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -8748,21 +8857,6 @@
       ]
     },
     {
-      "playerId": "324878",
-      "name": "Quattlebomber",
-      "priorElo": 1573.13,
-      "priorEffectiveGames": 67.5,
-      "lastElo": 1573.13,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 93,
-      "seasonsPlayed": [
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "3292810",
       "name": "Yello",
       "priorElo": 1572.89,
@@ -8894,6 +8988,20 @@
       "careerGames": 11,
       "seasonsPlayed": [
         "season-25"
+      ]
+    },
+    {
+      "playerId": "3265440",
+      "name": "SnitzOCE",
+      "priorElo": 1572.06,
+      "priorEffectiveGames": 6,
+      "lastElo": 1572.06,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 6,
+      "seasonsPlayed": [
+        "season-31"
       ]
     },
     {
@@ -9395,24 +9503,6 @@
       ]
     },
     {
-      "playerId": "269972",
-      "name": "OzWaldo",
-      "priorElo": 1568.76,
-      "priorEffectiveGames": 13.26,
-      "lastElo": 1607.43,
-      "lastPlayed": "2026-06-04",
-      "lastSeason": "season-29",
-      "seasonsAway": 2,
-      "careerGames": 431,
-      "seasonsPlayed": [
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-28",
-        "season-29"
-      ]
-    },
-    {
       "playerId": "4766842",
       "name": "Cherri's my favorite",
       "priorElo": 1568.57,
@@ -9525,6 +9615,28 @@
         "season-23",
         "season-25",
         "season-27"
+      ]
+    },
+    {
+      "playerId": "141293",
+      "name": "golfy",
+      "priorElo": 1568.33,
+      "priorEffectiveGames": 197.98,
+      "lastElo": 1568.33,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 560,
+      "seasonsPlayed": [
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -9652,6 +9764,20 @@
       ]
     },
     {
+      "playerId": "7581281",
+      "name": "ML_joshh",
+      "priorElo": 1567.27,
+      "priorEffectiveGames": 24,
+      "lastElo": 1567.27,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 24,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1902485",
       "name": "pandaテ",
       "priorElo": 1567.16,
@@ -9668,6 +9794,20 @@
         "season-26",
         "season-29",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "3335388",
+      "name": "ReadyPlayerMax",
+      "priorElo": 1566.89,
+      "priorEffectiveGames": 10,
+      "lastElo": 1566.89,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 10,
+      "seasonsPlayed": [
+        "season-31"
       ]
     },
     {
@@ -9946,51 +10086,6 @@
       "seasonsPlayed": [
         "season-27",
         "season-28"
-      ]
-    },
-    {
-      "playerId": "1183460",
-      "name": "DaS8157",
-      "priorElo": 1564.85,
-      "priorEffectiveGames": 28.82,
-      "lastElo": 1564.85,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 147,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "20570",
-      "name": "Kim Jung Puh",
-      "priorElo": 1564.81,
-      "priorEffectiveGames": 406.8,
-      "lastElo": 1564.81,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 2341,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -10328,6 +10423,39 @@
       ]
     },
     {
+      "playerId": "903235",
+      "name": "Bleu - I<3Meli",
+      "priorElo": 1562.72,
+      "priorEffectiveGames": 56,
+      "lastElo": 1562.72,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 56,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "269972",
+      "name": "OzWaldo",
+      "priorElo": 1562.65,
+      "priorEffectiveGames": 17.26,
+      "lastElo": 1562.65,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 435,
+      "seasonsPlayed": [
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-28",
+        "season-29",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "61851",
       "name": "VPRODZ | Vluezy",
       "priorElo": 1562.51,
@@ -10593,6 +10721,26 @@
       ]
     },
     {
+      "playerId": "3150503",
+      "name": "LilMissGallop",
+      "priorElo": 1561.06,
+      "priorEffectiveGames": 147.5,
+      "lastElo": 1561.06,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 634,
+      "seasonsPlayed": [
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "254214",
       "name": "Serv",
       "priorElo": 1560.73,
@@ -10604,20 +10752,6 @@
       "careerGames": 3,
       "seasonsPlayed": [
         "season-27"
-      ]
-    },
-    {
-      "playerId": "7581281",
-      "name": "ML_joshh",
-      "priorElo": 1560.64,
-      "priorEffectiveGames": 18,
-      "lastElo": 1560.64,
-      "lastPlayed": "2026-11-29",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 18,
-      "seasonsPlayed": [
-        "season-31"
       ]
     },
     {
@@ -10757,28 +10891,6 @@
       ]
     },
     {
-      "playerId": "144890",
-      "name": "Luzer",
-      "priorElo": 1559.97,
-      "priorEffectiveGames": 22.63,
-      "lastElo": 1559.97,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 213,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-28",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "2526406",
       "name": "Lethal",
       "priorElo": 1559.91,
@@ -10872,6 +10984,29 @@
         "season-23",
         "season-24",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "2150736",
+      "name": "Think",
+      "priorElo": 1559.47,
+      "priorEffectiveGames": 145.38,
+      "lastElo": 1559.47,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 1229,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -11511,20 +11646,6 @@
       ]
     },
     {
-      "playerId": "903235",
-      "name": "Bleu - I<3Meli",
-      "priorElo": 1556.09,
-      "priorEffectiveGames": 50,
-      "lastElo": 1556.09,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 50,
-      "seasonsPlayed": [
-        "season-31"
-      ]
-    },
-    {
       "playerId": "5572144",
       "name": "WgW Silver",
       "priorElo": 1555.87,
@@ -11581,6 +11702,20 @@
       ]
     },
     {
+      "playerId": "4382573",
+      "name": "Tru.",
+      "priorElo": 1555.77,
+      "priorEffectiveGames": 24,
+      "lastElo": 1555.77,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 24,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "62362",
       "name": "twitch.tv/fryingpanbirdwalker",
       "priorElo": 1555.53,
@@ -11593,28 +11728,6 @@
       "seasonsPlayed": [
         "season-22",
         "season-25"
-      ]
-    },
-    {
-      "playerId": "141293",
-      "name": "Twitch Golfyash (please follow)",
-      "priorElo": 1555.49,
-      "priorEffectiveGames": 179.98,
-      "lastElo": 1555.49,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 542,
-      "seasonsPlayed": [
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -11704,6 +11817,20 @@
       ]
     },
     {
+      "playerId": "3089239",
+      "name": "Sharkbot",
+      "priorElo": 1555.1,
+      "priorEffectiveGames": 12,
+      "lastElo": 1555.1,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 12,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "5506176",
       "name": "naechume",
       "priorElo": 1555.04,
@@ -11730,22 +11857,6 @@
       "seasonsPlayed": [
         "season-27",
         "season-28"
-      ]
-    },
-    {
-      "playerId": "3820671",
-      "name": "TF Decent <3",
-      "priorElo": 1554.77,
-      "priorEffectiveGames": 24.03,
-      "lastElo": 1554.77,
-      "lastPlayed": "2026-12-05",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 55,
-      "seasonsPlayed": [
-        "season-26",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -12210,6 +12321,30 @@
       ]
     },
     {
+      "playerId": "407477",
+      "name": "Lastcall",
+      "priorElo": 1551.82,
+      "priorEffectiveGames": 142.04,
+      "lastElo": 1551.82,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 1066,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "18572",
       "name": "fiddledude",
       "priorElo": 1551.8,
@@ -12447,6 +12582,21 @@
       "careerGames": 4,
       "seasonsPlayed": [
         "season-27"
+      ]
+    },
+    {
+      "playerId": "6006848",
+      "name": "ItsAruooo",
+      "priorElo": 1550.95,
+      "priorEffectiveGames": 18,
+      "lastElo": 1550.95,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 30,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -13015,6 +13165,20 @@
       ]
     },
     {
+      "playerId": "7864952",
+      "name": "Cheaterrrjuice",
+      "priorElo": 1548.98,
+      "priorEffectiveGames": 6,
+      "lastElo": 1548.98,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 6,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "30952",
       "name": "SpectraDomain",
       "priorElo": 1548.88,
@@ -13043,20 +13207,6 @@
       ]
     },
     {
-      "playerId": "1385653",
-      "name": "всевышний",
-      "priorElo": 1548.8,
-      "priorEffectiveGames": 0.31,
-      "lastElo": 1619.14,
-      "lastPlayed": "2026-01-11",
-      "lastSeason": "season-27",
-      "seasonsAway": 4,
-      "careerGames": 5,
-      "seasonsPlayed": [
-        "season-27"
-      ]
-    },
-    {
       "playerId": "1806612",
       "name": "Mida-spam76",
       "priorElo": 1548.74,
@@ -13068,28 +13218,6 @@
       "careerGames": 4,
       "seasonsPlayed": [
         "season-25"
-      ]
-    },
-    {
-      "playerId": "924937",
-      "name": "StormRay",
-      "priorElo": 1548.57,
-      "priorEffectiveGames": 159.51,
-      "lastElo": 1548.57,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 633,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -13494,6 +13622,24 @@
       ]
     },
     {
+      "playerId": "3116170",
+      "name": "adx",
+      "priorElo": 1547.36,
+      "priorEffectiveGames": 109.94,
+      "lastElo": 1547.36,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 171,
+      "seasonsPlayed": [
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "353962",
       "name": "AC1DIC",
       "priorElo": 1547.34,
@@ -13726,29 +13872,6 @@
       ]
     },
     {
-      "playerId": "970633",
-      "name": "ENVYxSkillet",
-      "priorElo": 1546.29,
-      "priorEffectiveGames": 65.2,
-      "lastElo": 1546.29,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 770,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "2857630",
       "name": "ZeroGLHF",
       "priorElo": 1546.28,
@@ -13849,6 +13972,28 @@
       ]
     },
     {
+      "playerId": "753167",
+      "name": "Viridae",
+      "priorElo": 1545.88,
+      "priorEffectiveGames": 40.34,
+      "lastElo": 1545.88,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 170,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1726182",
       "name": "LAZY3D",
       "priorElo": 1545.85,
@@ -13896,6 +14041,24 @@
       ]
     },
     {
+      "playerId": "4910831",
+      "name": "CU Peanut Butter",
+      "priorElo": 1545.69,
+      "priorEffectiveGames": 55.57,
+      "lastElo": 1545.69,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 187,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "7150439",
       "name": "TheKrispyKitkat",
       "priorElo": 1545.65,
@@ -13939,6 +14102,21 @@
       ]
     },
     {
+      "playerId": "1608882",
+      "name": "Teddy Again",
+      "priorElo": 1545.39,
+      "priorEffectiveGames": 6.02,
+      "lastElo": 1545.39,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 12,
+      "seasonsPlayed": [
+        "season-23",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "2753507",
       "name": "@elTasho",
       "priorElo": 1545.39,
@@ -13950,6 +14128,23 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-24"
+      ]
+    },
+    {
+      "playerId": "1621072",
+      "name": "tzunomii",
+      "priorElo": 1545.39,
+      "priorEffectiveGames": 27.69,
+      "lastElo": 1545.39,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 263,
+      "seasonsPlayed": [
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-31"
       ]
     },
     {
@@ -14371,29 +14566,6 @@
       ]
     },
     {
-      "playerId": "144914",
-      "name": "#OnlyTwoFingersNeeded",
-      "priorElo": 1543.56,
-      "priorEffectiveGames": 208.88,
-      "lastElo": 1543.56,
-      "lastPlayed": "2026-12-02",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1480,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "72195",
       "name": "Kroom",
       "priorElo": 1543.52,
@@ -14796,6 +14968,21 @@
       ]
     },
     {
+      "playerId": "6652308",
+      "name": "Sentinel Rabid",
+      "priorElo": 1541.85,
+      "priorEffectiveGames": 27,
+      "lastElo": 1541.85,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 30,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "903436",
       "name": "0Trysaxx0",
       "priorElo": 1541.8,
@@ -14882,24 +15069,6 @@
         "season-24",
         "season-25",
         "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "41162",
-      "name": "BluePanda2055",
-      "priorElo": 1541.57,
-      "priorEffectiveGames": 131,
-      "lastElo": 1541.57,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 476,
-      "seasonsPlayed": [
         "season-27",
         "season-28",
         "season-29",
@@ -15075,26 +15244,6 @@
       ]
     },
     {
-      "playerId": "2779958",
-      "name": "Kynsami",
-      "priorElo": 1540.76,
-      "priorEffectiveGames": 24.84,
-      "lastElo": 1540.76,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 321,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "563218",
       "name": "0ptical",
       "priorElo": 1540.71,
@@ -15124,20 +15273,6 @@
       "seasonsPlayed": [
         "season-26",
         "season-27",
-        "season-28"
-      ]
-    },
-    {
-      "playerId": "2758622",
-      "name": "Parsnips",
-      "priorElo": 1540.71,
-      "priorEffectiveGames": 2.25,
-      "lastElo": 1579.52,
-      "lastPlayed": "2026-04-25",
-      "lastSeason": "season-28",
-      "seasonsAway": 3,
-      "careerGames": 18,
-      "seasonsPlayed": [
         "season-28"
       ]
     },
@@ -15355,19 +15490,20 @@
       ]
     },
     {
-      "playerId": "753167",
-      "name": "Viridae",
-      "priorElo": 1539.51,
-      "priorEffectiveGames": 34.34,
-      "lastElo": 1539.51,
-      "lastPlayed": "2026-12-02",
+      "playerId": "970633",
+      "name": "ENVYxSkillet",
+      "priorElo": 1539.67,
+      "priorEffectiveGames": 77.2,
+      "lastElo": 1539.67,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 164,
+      "careerGames": 782,
       "seasonsPlayed": [
-        "season-21",
         "season-22",
         "season-23",
+        "season-24",
+        "season-25",
         "season-26",
         "season-27",
         "season-28",
@@ -15939,30 +16075,6 @@
       ]
     },
     {
-      "playerId": "146716",
-      "name": "winterdeadeye23",
-      "priorElo": 1537.57,
-      "priorEffectiveGames": 288.14,
-      "lastElo": 1537.57,
-      "lastPlayed": "2026-12-06",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1995,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "999574",
       "name": "seven",
       "priorElo": 1537.53,
@@ -16086,6 +16198,22 @@
       "seasonsPlayed": [
         "season-28",
         "season-29"
+      ]
+    },
+    {
+      "playerId": "6433679",
+      "name": "Mocha",
+      "priorElo": 1537.13,
+      "priorEffectiveGames": 51.75,
+      "lastElo": 1537.13,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 104,
+      "seasonsPlayed": [
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -16329,20 +16457,6 @@
       ]
     },
     {
-      "playerId": "7267132",
-      "name": "etc",
-      "priorElo": 1536.56,
-      "priorEffectiveGames": 6,
-      "lastElo": 1536.56,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 6,
-      "seasonsPlayed": [
-        "season-31"
-      ]
-    },
-    {
       "playerId": "13448",
       "name": "shifu.",
       "priorElo": 1536.51,
@@ -16460,27 +16574,6 @@
         "season-21",
         "season-22",
         "season-23",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "2511375",
-      "name": "HouseOfClams",
-      "priorElo": 1536.14,
-      "priorEffectiveGames": 27.57,
-      "lastElo": 1536.14,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 157,
-      "seasonsPlayed": [
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
         "season-28",
         "season-29",
         "season-30",
@@ -16780,21 +16873,6 @@
       "careerGames": 71,
       "seasonsPlayed": [
         "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "6033769",
-      "name": "VTX | clsr",
-      "priorElo": 1535.2,
-      "priorEffectiveGames": 58,
-      "lastElo": 1535.2,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 75,
-      "seasonsPlayed": [
         "season-30",
         "season-31"
       ]
@@ -17154,6 +17232,27 @@
       ]
     },
     {
+      "playerId": "2765633",
+      "name": "CU_And3ruu",
+      "priorElo": 1534.09,
+      "priorEffectiveGames": 55.97,
+      "lastElo": 1534.09,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 229,
+      "seasonsPlayed": [
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1833813",
       "name": "Foxsplosion",
       "priorElo": 1533.9,
@@ -17287,26 +17386,6 @@
       "careerGames": 35,
       "seasonsPlayed": [
         "season-24"
-      ]
-    },
-    {
-      "playerId": "2190088",
-      "name": "Ketchup Boy",
-      "priorElo": 1533.62,
-      "priorEffectiveGames": 42.9,
-      "lastElo": 1542.03,
-      "lastPlayed": "2026-09-23",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 262,
-      "seasonsPlayed": [
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30"
       ]
     },
     {
@@ -18647,24 +18726,6 @@
       ]
     },
     {
-      "playerId": "3341044",
-      "name": "Shagalicious",
-      "priorElo": 1529.75,
-      "priorEffectiveGames": 13.03,
-      "lastElo": 1529.75,
-      "lastPlayed": "2026-11-25",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 57,
-      "seasonsPlayed": [
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "56033",
       "name": "F5 | Dare",
       "priorElo": 1529.7,
@@ -18694,6 +18755,25 @@
         "season-22",
         "season-23",
         "season-24"
+      ]
+    },
+    {
+      "playerId": "2775249",
+      "name": "力 | Mootzel",
+      "priorElo": 1529.68,
+      "priorEffectiveGames": 45.18,
+      "lastElo": 1529.68,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 188,
+      "seasonsPlayed": [
+        "season-25",
+        "season-26",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -18752,29 +18832,6 @@
         "season-22",
         "season-25",
         "season-26"
-      ]
-    },
-    {
-      "playerId": "2607948",
-      "name": "Strawberryphox",
-      "priorElo": 1529.47,
-      "priorEffectiveGames": 195.26,
-      "lastElo": 1529.47,
-      "lastPlayed": "2026-12-02",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1413,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -19190,6 +19247,21 @@
       ]
     },
     {
+      "playerId": "5834246",
+      "name": "CruX apex",
+      "priorElo": 1528.46,
+      "priorEffectiveGames": 48,
+      "lastElo": 1528.46,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 50,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "96626",
       "name": "baeV",
       "priorElo": 1528.32,
@@ -19409,29 +19481,6 @@
       "seasonsPlayed": [
         "season-23",
         "season-24"
-      ]
-    },
-    {
-      "playerId": "88935",
-      "name": "DEKTA",
-      "priorElo": 1527.64,
-      "priorEffectiveGames": 123.99,
-      "lastElo": 1527.64,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 507,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -20415,23 +20464,6 @@
       ]
     },
     {
-      "playerId": "486",
-      "name": "Mearaclipse",
-      "priorElo": 1524.8,
-      "priorEffectiveGames": 16.89,
-      "lastElo": 1531,
-      "lastPlayed": "2026-09-21",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 77,
-      "seasonsPlayed": [
-        "season-23",
-        "season-28",
-        "season-29",
-        "season-30"
-      ]
-    },
-    {
       "playerId": "6262532",
       "name": "愛属性",
       "priorElo": 1524.78,
@@ -20698,6 +20730,20 @@
       ]
     },
     {
+      "playerId": "7383928",
+      "name": "5'7\" 436lbs fertile and looking",
+      "priorElo": 1523.96,
+      "priorEffectiveGames": 6,
+      "lastElo": 1523.96,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 6,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "906754",
       "name": "ELIXIR",
       "priorElo": 1523.92,
@@ -20755,24 +20801,6 @@
         "season-22",
         "season-23",
         "season-24"
-      ]
-    },
-    {
-      "playerId": "517132",
-      "name": "FearMyInternet",
-      "priorElo": 1523.77,
-      "priorEffectiveGames": 38.16,
-      "lastElo": 1523.77,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 121,
-      "seasonsPlayed": [
-        "season-22",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-31"
       ]
     },
     {
@@ -21210,6 +21238,26 @@
       ]
     },
     {
+      "playerId": "3388017",
+      "name": "SenFairo",
+      "priorElo": 1523.06,
+      "priorEffectiveGames": 216.9,
+      "lastElo": 1523.06,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 663,
+      "seasonsPlayed": [
+        "season-23",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "3249214",
       "name": "JustCopaceticc",
       "priorElo": 1523.01,
@@ -21471,6 +21519,27 @@
       ]
     },
     {
+      "playerId": "1183460",
+      "name": "DaS8157",
+      "priorElo": 1522.6,
+      "priorEffectiveGames": 34.82,
+      "lastElo": 1522.6,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 153,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1965365",
       "name": "TetraLz",
       "priorElo": 1522.58,
@@ -21620,6 +21689,21 @@
       "seasonsPlayed": [
         "season-24",
         "season-25"
+      ]
+    },
+    {
+      "playerId": "4890665",
+      "name": "Archangel",
+      "priorElo": 1522.28,
+      "priorEffectiveGames": 29.75,
+      "lastElo": 1522.28,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 35,
+      "seasonsPlayed": [
+        "season-28",
+        "season-31"
       ]
     },
     {
@@ -23060,6 +23144,29 @@
         "season-23",
         "season-25",
         "season-27"
+      ]
+    },
+    {
+      "playerId": "2975811",
+      "name": "fat controller chud",
+      "priorElo": 1519.63,
+      "priorEffectiveGames": 60.78,
+      "lastElo": 1519.63,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 309,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -25385,6 +25492,24 @@
       ]
     },
     {
+      "playerId": "5613739",
+      "name": "UW_Impulse",
+      "priorElo": 1515.39,
+      "priorEffectiveGames": 60.82,
+      "lastElo": 1515.39,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 184,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1387101",
       "name": "bouncyblue",
       "priorElo": 1515.37,
@@ -25513,25 +25638,6 @@
       "careerGames": 86,
       "seasonsPlayed": [
         "season-23",
-        "season-28",
-        "season-29",
-        "season-30"
-      ]
-    },
-    {
-      "playerId": "2986923",
-      "name": "INF F1re ❤",
-      "priorElo": 1515.2,
-      "priorEffectiveGames": 24.03,
-      "lastElo": 1519,
-      "lastPlayed": "2026-10-12",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 133,
-      "seasonsPlayed": [
-        "season-23",
-        "season-24",
-        "season-27",
         "season-28",
         "season-29",
         "season-30"
@@ -25668,26 +25774,6 @@
       "careerGames": 24,
       "seasonsPlayed": [
         "season-22"
-      ]
-    },
-    {
-      "playerId": "596985",
-      "name": "sera",
-      "priorElo": 1515.05,
-      "priorEffectiveGames": 7.86,
-      "lastElo": 1515.05,
-      "lastPlayed": "2026-11-26",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 79,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-31"
       ]
     },
     {
@@ -25862,6 +25948,26 @@
       ]
     },
     {
+      "playerId": "2779958",
+      "name": "Kynsami",
+      "priorElo": 1514.7,
+      "priorEffectiveGames": 30.84,
+      "lastElo": 1514.7,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 327,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1120434",
       "name": "AUTHOR",
       "priorElo": 1514.61,
@@ -25978,22 +26084,6 @@
       "seasonsPlayed": [
         "season-23",
         "season-24"
-      ]
-    },
-    {
-      "playerId": "1621072",
-      "name": "OM1 Tzunomii",
-      "priorElo": 1514.41,
-      "priorEffectiveGames": 21.69,
-      "lastElo": 1528.15,
-      "lastPlayed": "2026-04-02",
-      "lastSeason": "season-28",
-      "seasonsAway": 3,
-      "careerGames": 257,
-      "seasonsPlayed": [
-        "season-26",
-        "season-27",
-        "season-28"
       ]
     },
     {
@@ -26720,27 +26810,6 @@
       ]
     },
     {
-      "playerId": "2435255",
-      "name": "Dusterbia",
-      "priorElo": 1513.02,
-      "priorEffectiveGames": 109.5,
-      "lastElo": 1513.02,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1066,
-      "seasonsPlayed": [
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "1614094",
       "name": "tuna!",
       "priorElo": 1513,
@@ -27330,29 +27399,6 @@
       ]
     },
     {
-      "playerId": "2150736",
-      "name": "Think",
-      "priorElo": 1511.97,
-      "priorEffectiveGames": 139.38,
-      "lastElo": 1511.97,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1223,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "3624153",
       "name": "Tsalms",
       "priorElo": 1511.96,
@@ -27378,24 +27424,6 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-23"
-      ]
-    },
-    {
-      "playerId": "4910831",
-      "name": "CU Peanut Butter",
-      "priorElo": 1511.91,
-      "priorEffectiveGames": 49.57,
-      "lastElo": 1511.91,
-      "lastPlayed": "2026-12-04",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 181,
-      "seasonsPlayed": [
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -27649,6 +27677,30 @@
       ]
     },
     {
+      "playerId": "2062720",
+      "name": "Extra Sticky Bojangles Biscuit",
+      "priorElo": 1511.42,
+      "priorEffectiveGames": 271.17,
+      "lastElo": 1511.42,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 1161,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "5999664",
       "name": "Dont-Throw",
       "priorElo": 1511.38,
@@ -27810,30 +27862,6 @@
         "season-24",
         "season-25",
         "season-26"
-      ]
-    },
-    {
-      "playerId": "2062720",
-      "name": "xJusGavx",
-      "priorElo": 1511.16,
-      "priorEffectiveGames": 259.17,
-      "lastElo": 1511.16,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1149,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -28890,20 +28918,6 @@
       ]
     },
     {
-      "playerId": "3335388",
-      "name": "ReadyPlayerMax",
-      "priorElo": 1509.44,
-      "priorEffectiveGames": 6,
-      "lastElo": 1509.44,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 6,
-      "seasonsPlayed": [
-        "season-31"
-      ]
-    },
-    {
       "playerId": "6308509",
       "name": "warouvic",
       "priorElo": 1509.43,
@@ -29040,6 +29054,23 @@
       "careerGames": 5,
       "seasonsPlayed": [
         "season-22"
+      ]
+    },
+    {
+      "playerId": "3014301",
+      "name": "keith",
+      "priorElo": 1509.26,
+      "priorEffectiveGames": 20.61,
+      "lastElo": 1509.26,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 59,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -30844,22 +30875,6 @@
       ]
     },
     {
-      "playerId": "4163211",
-      "name": "Margiela Madman",
-      "priorElo": 1506.57,
-      "priorEffectiveGames": 12.88,
-      "lastElo": 1506.57,
-      "lastPlayed": "2026-11-25",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 43,
-      "seasonsPlayed": [
-        "season-28",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "1733356",
       "name": "ayeFROttv",
       "priorElo": 1506.54,
@@ -31273,24 +31288,6 @@
       "careerGames": 27,
       "seasonsPlayed": [
         "season-27",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "5613739",
-      "name": "UW_Impulse",
-      "priorElo": 1506.01,
-      "priorEffectiveGames": 48.82,
-      "lastElo": 1506.01,
-      "lastPlayed": "2026-11-29",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 172,
-      "seasonsPlayed": [
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
         "season-31"
       ]
     },
@@ -32956,6 +32953,26 @@
       ]
     },
     {
+      "playerId": "781",
+      "name": "YourMomsFav",
+      "priorElo": 1503.92,
+      "priorEffectiveGames": 45.79,
+      "lastElo": 1503.92,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 138,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-27",
+        "season-28",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "2552",
       "name": "GingerMacabre TTV |LIVE|",
       "priorElo": 1503.91,
@@ -33596,20 +33613,6 @@
       "careerGames": 12,
       "seasonsPlayed": [
         "season-22",
-        "season-23"
-      ]
-    },
-    {
-      "playerId": "1608882",
-      "name": "Teddy Again",
-      "priorElo": 1503.28,
-      "priorEffectiveGames": 0.02,
-      "lastElo": 1519.53,
-      "lastPlayed": "2024-12-11",
-      "lastSeason": "season-23",
-      "seasonsAway": 8,
-      "careerGames": 6,
-      "seasonsPlayed": [
         "season-23"
       ]
     },
@@ -34890,21 +34893,6 @@
       ]
     },
     {
-      "playerId": "6652308",
-      "name": "Sentinel Rabid",
-      "priorElo": 1501.63,
-      "priorEffectiveGames": 21,
-      "lastElo": 1501.63,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 24,
-      "seasonsPlayed": [
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "3087364",
       "name": ":O",
       "priorElo": 1501.62,
@@ -35337,6 +35325,22 @@
       ]
     },
     {
+      "playerId": "3820671",
+      "name": "meow",
+      "priorElo": 1501.26,
+      "priorEffectiveGames": 30.03,
+      "lastElo": 1501.26,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 61,
+      "seasonsPlayed": [
+        "season-26",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1798860",
       "name": "hcmeeks",
       "priorElo": 1501.24,
@@ -35396,20 +35400,6 @@
       "seasonsPlayed": [
         "season-24",
         "season-25"
-      ]
-    },
-    {
-      "playerId": "5763367",
-      "name": "KoIorfuI",
-      "priorElo": 1501.22,
-      "priorEffectiveGames": 3.25,
-      "lastElo": 1502.38,
-      "lastPlayed": "2026-04-10",
-      "lastSeason": "season-28",
-      "seasonsAway": 3,
-      "careerGames": 26,
-      "seasonsPlayed": [
-        "season-28"
       ]
     },
     {
@@ -36710,27 +36700,6 @@
       ]
     },
     {
-      "playerId": "2701772",
-      "name": "SantaKlaus",
-      "priorElo": 1499.92,
-      "priorEffectiveGames": 31.2,
-      "lastElo": 1499.9,
-      "lastPlayed": "2026-09-10",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 469,
-      "seasonsPlayed": [
-        "season-22",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30"
-      ]
-    },
-    {
       "playerId": "73897",
       "name": "4sixty",
       "priorElo": 1499.89,
@@ -36744,20 +36713,6 @@
         "season-22",
         "season-23",
         "season-25"
-      ]
-    },
-    {
-      "playerId": "7382925",
-      "name": "Freeze",
-      "priorElo": 1499.88,
-      "priorEffectiveGames": 5,
-      "lastElo": 1499.88,
-      "lastPlayed": "2026-12-04",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 5,
-      "seasonsPlayed": [
-        "season-31"
       ]
     },
     {
@@ -36817,6 +36772,30 @@
       ]
     },
     {
+      "playerId": "2189329",
+      "name": "Stinkerson",
+      "priorElo": 1499.71,
+      "priorEffectiveGames": 55.69,
+      "lastElo": 1499.71,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 502,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "3245323",
       "name": "Ace 19s",
       "priorElo": 1499.69,
@@ -36871,24 +36850,6 @@
       "careerGames": 40,
       "seasonsPlayed": [
         "season-22"
-      ]
-    },
-    {
-      "playerId": "1647410",
-      "name": "CousinsByChanceLoversByChoice",
-      "priorElo": 1499.65,
-      "priorEffectiveGames": 23.57,
-      "lastElo": 1499.56,
-      "lastPlayed": "2026-09-28",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 168,
-      "seasonsPlayed": [
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30"
       ]
     },
     {
@@ -36979,6 +36940,26 @@
         "season-24",
         "season-27",
         "season-28"
+      ]
+    },
+    {
+      "playerId": "2986923",
+      "name": "F1re ❤",
+      "priorElo": 1499.45,
+      "priorEffectiveGames": 26.03,
+      "lastElo": 1499.45,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 135,
+      "seasonsPlayed": [
+        "season-23",
+        "season-24",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -38043,25 +38024,6 @@
       ]
     },
     {
-      "playerId": "2775249",
-      "name": "力 | Mootzel",
-      "priorElo": 1498.19,
-      "priorEffectiveGames": 39.17,
-      "lastElo": 1498.19,
-      "lastPlayed": "2026-11-26",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 182,
-      "seasonsPlayed": [
-        "season-25",
-        "season-26",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "747975",
       "name": "黒Kuro",
       "priorElo": 1498.18,
@@ -38418,6 +38380,30 @@
         "season-21",
         "season-22",
         "season-24"
+      ]
+    },
+    {
+      "playerId": "2412059",
+      "name": "Kev",
+      "priorElo": 1497.72,
+      "priorEffectiveGames": 75.88,
+      "lastElo": 1497.72,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 1029,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -39649,6 +39635,22 @@
       ]
     },
     {
+      "playerId": "5725635",
+      "name": "Toxicgiftbag",
+      "priorElo": 1496.1,
+      "priorEffectiveGames": 59.25,
+      "lastElo": 1496.1,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 117,
+      "seasonsPlayed": [
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1059554",
       "name": "BOTSIRE",
       "priorElo": 1496.09,
@@ -39940,27 +39942,6 @@
       "careerGames": 36,
       "seasonsPlayed": [
         "season-30"
-      ]
-    },
-    {
-      "playerId": "2765633",
-      "name": "CU_And3ruu",
-      "priorElo": 1495.7,
-      "priorEffectiveGames": 49.97,
-      "lastElo": 1495.7,
-      "lastPlayed": "2026-12-04",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 223,
-      "seasonsPlayed": [
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -41056,6 +41037,30 @@
       ]
     },
     {
+      "playerId": "188827",
+      "name": "blanK",
+      "priorElo": 1494.44,
+      "priorEffectiveGames": 53.55,
+      "lastElo": 1494.44,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 690,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "33649",
       "name": "NSWER",
       "priorElo": 1494.42,
@@ -41619,27 +41624,6 @@
       ]
     },
     {
-      "playerId": "1766184",
-      "name": "Becka",
-      "priorElo": 1493.68,
-      "priorEffectiveGames": 16.85,
-      "lastElo": 1493.68,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 136,
-      "seasonsPlayed": [
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "145811",
       "name": "Crazem",
       "priorElo": 1493.67,
@@ -41721,6 +41705,24 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-22"
+      ]
+    },
+    {
+      "playerId": "1462667",
+      "name": "CantGetAway",
+      "priorElo": 1493.57,
+      "priorEffectiveGames": 23.47,
+      "lastElo": 1493.57,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 56,
+      "seasonsPlayed": [
+        "season-25",
+        "season-27",
+        "season-28",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -41806,30 +41808,6 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-23"
-      ]
-    },
-    {
-      "playerId": "2412059",
-      "name": "Kev",
-      "priorElo": 1493.48,
-      "priorEffectiveGames": 69.88,
-      "lastElo": 1493.48,
-      "lastPlayed": "2026-12-02",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1023,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -42304,29 +42282,6 @@
       ]
     },
     {
-      "playerId": "2975811",
-      "name": "@ArtemisGG_",
-      "priorElo": 1492.9,
-      "priorEffectiveGames": 54.78,
-      "lastElo": 1492.9,
-      "lastPlayed": "2026-11-26",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 303,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "2237714",
       "name": "ZDCrown",
       "priorElo": 1492.89,
@@ -42482,21 +42437,6 @@
       "careerGames": 3,
       "seasonsPlayed": [
         "season-22"
-      ]
-    },
-    {
-      "playerId": "4890665",
-      "name": "Perry the Platypus",
-      "priorElo": 1492.69,
-      "priorEffectiveGames": 23.75,
-      "lastElo": 1492.69,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 29,
-      "seasonsPlayed": [
-        "season-28",
-        "season-31"
       ]
     },
     {
@@ -43784,6 +43724,22 @@
       ]
     },
     {
+      "playerId": "6939161",
+      "name": "Tiresias",
+      "priorElo": 1491.17,
+      "priorEffectiveGames": 68.5,
+      "lastElo": 1491.17,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 137,
+      "seasonsPlayed": [
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "3718569",
       "name": "I2eloaDz|YT: Fragoso Ent",
       "priorElo": 1491.14,
@@ -44689,6 +44645,27 @@
       ]
     },
     {
+      "playerId": "2435255",
+      "name": "Dusterbia",
+      "priorElo": 1490.28,
+      "priorEffectiveGames": 127.5,
+      "lastElo": 1490.28,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 1084,
+      "seasonsPlayed": [
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "496",
       "name": "regi4uttv",
       "priorElo": 1490.26,
@@ -44847,6 +44824,27 @@
       ]
     },
     {
+      "playerId": "2190088",
+      "name": "Ketchup Boy",
+      "priorElo": 1490.03,
+      "priorEffectiveGames": 48.9,
+      "lastElo": 1490.03,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 268,
+      "seasonsPlayed": [
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "3262723",
       "name": "GT Mustang 1999",
       "priorElo": 1490,
@@ -44985,6 +44983,30 @@
       "seasonsPlayed": [
         "season-26",
         "season-29"
+      ]
+    },
+    {
+      "playerId": "146716",
+      "name": "winterdeadeye23",
+      "priorElo": 1489.85,
+      "priorEffectiveGames": 306.14,
+      "lastElo": 1489.85,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 2013,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -45250,6 +45272,29 @@
       ]
     },
     {
+      "playerId": "88935",
+      "name": "DEKTA",
+      "priorElo": 1489.48,
+      "priorEffectiveGames": 129.99,
+      "lastElo": 1489.48,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 513,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "583873",
       "name": "yFxlsely",
       "priorElo": 1489.48,
@@ -45263,6 +45308,29 @@
         "season-23",
         "season-24",
         "season-25"
+      ]
+    },
+    {
+      "playerId": "2542963",
+      "name": "SKRA WickedArcher",
+      "priorElo": 1489.43,
+      "priorEffectiveGames": 180.15,
+      "lastElo": 1489.43,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 1369,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -45533,19 +45601,17 @@
       ]
     },
     {
-      "playerId": "4776205",
-      "name": "fuzz/ii",
-      "priorElo": 1489.07,
-      "priorEffectiveGames": 12.25,
-      "lastElo": 1486.34,
-      "lastPlayed": "2026-10-15",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 38,
+      "playerId": "7648852",
+      "name": "KKnightOfPomolio",
+      "priorElo": 1489.06,
+      "priorEffectiveGames": 32,
+      "lastElo": 1489.06,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 32,
       "seasonsPlayed": [
-        "season-28",
-        "season-29",
-        "season-30"
+        "season-31"
       ]
     },
     {
@@ -46302,6 +46368,21 @@
       ]
     },
     {
+      "playerId": "7305446",
+      "name": "Khineda",
+      "priorElo": 1488.14,
+      "priorEffectiveGames": 27,
+      "lastElo": 1488.14,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 42,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "2470181",
       "name": "lookn4aHopUp",
       "priorElo": 1488.11,
@@ -46460,22 +46541,6 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-22"
-      ]
-    },
-    {
-      "playerId": "6939161",
-      "name": "Tiresias",
-      "priorElo": 1487.94,
-      "priorEffectiveGames": 62.5,
-      "lastElo": 1487.94,
-      "lastPlayed": "2026-12-02",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 131,
-      "seasonsPlayed": [
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -47208,6 +47273,21 @@
       ]
     },
     {
+      "playerId": "7464080",
+      "name": "Hunter Gathers",
+      "priorElo": 1486.99,
+      "priorEffectiveGames": 47,
+      "lastElo": 1486.99,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 65,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "2760430",
       "name": "ImRelaxing || Twitch",
       "priorElo": 1486.91,
@@ -47698,6 +47778,25 @@
       "careerGames": 30,
       "seasonsPlayed": [
         "season-22"
+      ]
+    },
+    {
+      "playerId": "1647410",
+      "name": "TTV HappyHour27",
+      "priorElo": 1486.28,
+      "priorEffectiveGames": 25.57,
+      "lastElo": 1486.28,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 170,
+      "seasonsPlayed": [
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -48989,6 +49088,21 @@
       ]
     },
     {
+      "playerId": "6033769",
+      "name": "VTX | clsr",
+      "priorElo": 1484.62,
+      "priorEffectiveGames": 70,
+      "lastElo": 1484.62,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 87,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "753168",
       "name": "Leon",
       "priorElo": 1484.6,
@@ -49582,23 +49696,6 @@
       ]
     },
     {
-      "playerId": "5884541",
-      "name": "(Red)",
-      "priorElo": 1483.7,
-      "priorEffectiveGames": 44.75,
-      "lastElo": 1483.7,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 113,
-      "seasonsPlayed": [
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "1102390",
       "name": "@HoH_JJ",
       "priorElo": 1483.69,
@@ -49933,6 +50030,25 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-25"
+      ]
+    },
+    {
+      "playerId": "4504032",
+      "name": "Saiyan",
+      "priorElo": 1483.09,
+      "priorEffectiveGames": 49.72,
+      "lastElo": 1483.09,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 156,
+      "seasonsPlayed": [
+        "season-25",
+        "season-26",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -50942,22 +51058,6 @@
       ]
     },
     {
-      "playerId": "3898185",
-      "name": "Lord Mongrel",
-      "priorElo": 1481.59,
-      "priorEffectiveGames": 18.38,
-      "lastElo": 1481.59,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 93,
-      "seasonsPlayed": [
-        "season-28",
-        "season-29",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "6091659",
       "name": "chris.exe",
       "priorElo": 1481.59,
@@ -51228,20 +51328,6 @@
         "season-25",
         "season-26",
         "season-30"
-      ]
-    },
-    {
-      "playerId": "4382573",
-      "name": "Tru.",
-      "priorElo": 1481.04,
-      "priorEffectiveGames": 18,
-      "lastElo": 1481.04,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 18,
-      "seasonsPlayed": [
-        "season-31"
       ]
     },
     {
@@ -52497,6 +52583,28 @@
       ]
     },
     {
+      "playerId": "2701772",
+      "name": "SantaKlaus",
+      "priorElo": 1478.89,
+      "priorEffectiveGames": 37.2,
+      "lastElo": 1478.89,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 475,
+      "seasonsPlayed": [
+        "season-22",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "2684023",
       "name": "BloodyBarron",
       "priorElo": 1478.89,
@@ -53234,25 +53342,6 @@
       "careerGames": 1,
       "seasonsPlayed": [
         "season-27"
-      ]
-    },
-    {
-      "playerId": "2531964",
-      "name": "righty",
-      "priorElo": 1477.54,
-      "priorEffectiveGames": 31.73,
-      "lastElo": 1471.93,
-      "lastPlayed": "2026-08-06",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 180,
-      "seasonsPlayed": [
-        "season-24",
-        "season-25",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30"
       ]
     },
     {
@@ -54664,24 +54753,6 @@
       ]
     },
     {
-      "playerId": "1462667",
-      "name": "CantGetAway",
-      "priorElo": 1474.86,
-      "priorEffectiveGames": 17.47,
-      "lastElo": 1474.86,
-      "lastPlayed": "2026-12-02",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 50,
-      "seasonsPlayed": [
-        "season-25",
-        "season-27",
-        "season-28",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "129826",
       "name": "NuTTy",
       "priorElo": 1474.85,
@@ -54694,25 +54765,6 @@
       "seasonsPlayed": [
         "season-23",
         "season-26"
-      ]
-    },
-    {
-      "playerId": "4759376",
-      "name": "yumisyzygy",
-      "priorElo": 1474.84,
-      "priorEffectiveGames": 94.38,
-      "lastElo": 1474.84,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 303,
-      "seasonsPlayed": [
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -55185,6 +55237,24 @@
       "careerGames": 3,
       "seasonsPlayed": [
         "season-27"
+      ]
+    },
+    {
+      "playerId": "5613738",
+      "name": "UW_Dxoggo",
+      "priorElo": 1473.78,
+      "priorEffectiveGames": 71.94,
+      "lastElo": 1473.78,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 218,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -55937,23 +56007,6 @@
       ]
     },
     {
-      "playerId": "4218816",
-      "name": "zKismas",
-      "priorElo": 1472.7,
-      "priorEffectiveGames": 45.88,
-      "lastElo": 1472.7,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 75,
-      "seasonsPlayed": [
-        "season-25",
-        "season-26",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "4087094",
       "name": "US-Fakezi",
       "priorElo": 1472.7,
@@ -55980,6 +56033,20 @@
       "seasonsPlayed": [
         "season-23",
         "season-28"
+      ]
+    },
+    {
+      "playerId": "7383929",
+      "name": "Il JUT lI",
+      "priorElo": 1472.68,
+      "priorEffectiveGames": 6,
+      "lastElo": 1472.68,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 6,
+      "seasonsPlayed": [
+        "season-31"
       ]
     },
     {
@@ -56381,21 +56448,6 @@
       "careerGames": 2,
       "seasonsPlayed": [
         "season-25"
-      ]
-    },
-    {
-      "playerId": "187889",
-      "name": "twitch disfictual シ",
-      "priorElo": 1471.7,
-      "priorEffectiveGames": 2.76,
-      "lastElo": 1455.78,
-      "lastPlayed": "2026-07-30",
-      "lastSeason": "season-29",
-      "seasonsAway": 2,
-      "careerGames": 17,
-      "seasonsPlayed": [
-        "season-22",
-        "season-29"
       ]
     },
     {
@@ -56828,30 +56880,6 @@
       ]
     },
     {
-      "playerId": "188827",
-      "name": "blanK",
-      "priorElo": 1470.59,
-      "priorEffectiveGames": 47.55,
-      "lastElo": 1470.59,
-      "lastPlayed": "2026-12-05",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 684,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "961172",
       "name": "cheat activated???",
       "priorElo": 1470.55,
@@ -56866,23 +56894,6 @@
         "season-22",
         "season-23",
         "season-25"
-      ]
-    },
-    {
-      "playerId": "3014301",
-      "name": "keith",
-      "priorElo": 1470.54,
-      "priorEffectiveGames": 14.61,
-      "lastElo": 1470.54,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 53,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -57362,6 +57373,20 @@
       ]
     },
     {
+      "playerId": "111690",
+      "name": "texasbacon2",
+      "priorElo": 1469.38,
+      "priorEffectiveGames": 6,
+      "lastElo": 1469.38,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 6,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1119494",
       "name": "permittedbook",
       "priorElo": 1469.36,
@@ -57406,6 +57431,24 @@
       "careerGames": 8,
       "seasonsPlayed": [
         "season-21",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "41162",
+      "name": "BluePanda2055",
+      "priorElo": 1469.33,
+      "priorEffectiveGames": 143,
+      "lastElo": 1469.33,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 488,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
         "season-31"
       ]
     },
@@ -58011,6 +58054,20 @@
       ]
     },
     {
+      "playerId": "7267131",
+      "name": "geejay",
+      "priorElo": 1467.98,
+      "priorEffectiveGames": 8,
+      "lastElo": 1467.98,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 8,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1593355",
       "name": "BaneApex",
       "priorElo": 1467.97,
@@ -58186,21 +58243,6 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-29"
-      ]
-    },
-    {
-      "playerId": "7305446",
-      "name": "Khineda",
-      "priorElo": 1467.6,
-      "priorEffectiveGames": 21,
-      "lastElo": 1467.6,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 36,
-      "seasonsPlayed": [
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -58559,6 +58601,24 @@
       ]
     },
     {
+      "playerId": "2680008",
+      "name": "UW | K-Luffot",
+      "priorElo": 1466.64,
+      "priorEffectiveGames": 85.88,
+      "lastElo": 1466.64,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 218,
+      "seasonsPlayed": [
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "4758541",
       "name": "LX Krazy",
       "priorElo": 1466.63,
@@ -58570,6 +58630,39 @@
       "careerGames": 15,
       "seasonsPlayed": [
         "season-27"
+      ]
+    },
+    {
+      "playerId": "1621071",
+      "name": "Newbmaster69",
+      "priorElo": 1466.58,
+      "priorEffectiveGames": 10.25,
+      "lastElo": 1466.58,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 74,
+      "seasonsPlayed": [
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "3898185",
+      "name": "Lord Mongrel",
+      "priorElo": 1466.49,
+      "priorEffectiveGames": 30.38,
+      "lastElo": 1466.49,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 105,
+      "seasonsPlayed": [
+        "season-28",
+        "season-29",
+        "season-31"
       ]
     },
     {
@@ -58813,25 +58906,6 @@
       ]
     },
     {
-      "playerId": "4504032",
-      "name": "Saiyan",
-      "priorElo": 1465.92,
-      "priorEffectiveGames": 43.72,
-      "lastElo": 1465.92,
-      "lastPlayed": "2026-11-04",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 150,
-      "seasonsPlayed": [
-        "season-25",
-        "season-26",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "6007179",
       "name": "scasises!",
       "priorElo": 1465.9,
@@ -59001,24 +59075,6 @@
       ]
     },
     {
-      "playerId": "2680008",
-      "name": "UW | K-Luffot",
-      "priorElo": 1465.22,
-      "priorEffectiveGames": 73.88,
-      "lastElo": 1465.22,
-      "lastPlayed": "2026-11-29",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 206,
-      "seasonsPlayed": [
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "407405",
       "name": "Maiden",
       "priorElo": 1465.19,
@@ -59110,6 +59166,23 @@
       "seasonsPlayed": [
         "season-23",
         "season-24"
+      ]
+    },
+    {
+      "playerId": "4218816",
+      "name": "zKismas",
+      "priorElo": 1465.01,
+      "priorEffectiveGames": 51.88,
+      "lastElo": 1465.01,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 81,
+      "seasonsPlayed": [
+        "season-25",
+        "season-26",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -59284,24 +59357,6 @@
       "careerGames": 4,
       "seasonsPlayed": [
         "season-29"
-      ]
-    },
-    {
-      "playerId": "5613738",
-      "name": "UW_Dxoggo",
-      "priorElo": 1464.26,
-      "priorEffectiveGames": 59.94,
-      "lastElo": 1464.26,
-      "lastPlayed": "2026-11-29",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 206,
-      "seasonsPlayed": [
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -60544,22 +60599,6 @@
       ]
     },
     {
-      "playerId": "5725635",
-      "name": "Toxicgiftbag",
-      "priorElo": 1460.46,
-      "priorEffectiveGames": 53.25,
-      "lastElo": 1460.46,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 111,
-      "seasonsPlayed": [
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "1918",
       "name": "NEVANtheJARAFFE",
       "priorElo": 1460.42,
@@ -60799,6 +60838,20 @@
       ]
     },
     {
+      "playerId": "7864936",
+      "name": "astro_kenz",
+      "priorElo": 1459.96,
+      "priorEffectiveGames": 6,
+      "lastElo": 1459.96,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 6,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "6777097",
       "name": "Kimo",
       "priorElo": 1459.92,
@@ -60928,19 +60981,17 @@
       ]
     },
     {
-      "playerId": "1434864",
-      "name": "kat",
-      "priorElo": 1459.57,
-      "priorEffectiveGames": 60.1,
-      "lastElo": 1459.57,
-      "lastPlayed": "2026-12-02",
+      "playerId": "53953",
+      "name": "TTV Teach Da Youth",
+      "priorElo": 1459.54,
+      "priorEffectiveGames": 102.8,
+      "lastElo": 1459.54,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 862,
+      "careerGames": 366,
       "seasonsPlayed": [
-        "season-21",
         "season-22",
-        "season-23",
         "season-24",
         "season-25",
         "season-26",
@@ -62131,6 +62182,26 @@
       ]
     },
     {
+      "playerId": "2531964",
+      "name": "righty",
+      "priorElo": 1455.37,
+      "priorEffectiveGames": 37.73,
+      "lastElo": 1455.37,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 186,
+      "seasonsPlayed": [
+        "season-24",
+        "season-25",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "3053148",
       "name": "imomusitarou",
       "priorElo": 1455.31,
@@ -62470,26 +62541,6 @@
       "seasonsPlayed": [
         "season-24",
         "season-25"
-      ]
-    },
-    {
-      "playerId": "1120369",
-      "name": "TsF MonTy",
-      "priorElo": 1454.33,
-      "priorEffectiveGames": 4.34,
-      "lastElo": 1442.91,
-      "lastPlayed": "2026-09-10",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 98,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-27",
-        "season-28",
-        "season-30"
       ]
     },
     {
@@ -63778,6 +63829,24 @@
       ]
     },
     {
+      "playerId": "486",
+      "name": "Mearaclipse",
+      "priorElo": 1449.21,
+      "priorEffectiveGames": 22.89,
+      "lastElo": 1449.21,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 83,
+      "seasonsPlayed": [
+        "season-23",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "2470624",
       "name": "7zeriox",
       "priorElo": 1449.1,
@@ -63811,6 +63880,26 @@
         "season-23",
         "season-29",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "1281994",
+      "name": "c4 eeyore",
+      "priorElo": 1449.05,
+      "priorEffectiveGames": 49,
+      "lastElo": 1449.05,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 189,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-27",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -64034,23 +64123,6 @@
         "season-28",
         "season-29",
         "season-30"
-      ]
-    },
-    {
-      "playerId": "1031526",
-      "name": "funsizednenax3",
-      "priorElo": 1448.12,
-      "priorEffectiveGames": 1.43,
-      "lastElo": 1398.67,
-      "lastPlayed": "2026-02-04",
-      "lastSeason": "season-28",
-      "seasonsAway": 3,
-      "careerGames": 34,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-27",
-        "season-28"
       ]
     },
     {
@@ -64317,21 +64389,6 @@
       ]
     },
     {
-      "playerId": "7464080",
-      "name": "Phineas",
-      "priorElo": 1447.03,
-      "priorEffectiveGames": 41,
-      "lastElo": 1447.03,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 59,
-      "seasonsPlayed": [
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "4593819",
       "name": "Supersaytr",
       "priorElo": 1446.96,
@@ -64388,20 +64445,6 @@
       "seasonsPlayed": [
         "season-29",
         "season-30"
-      ]
-    },
-    {
-      "playerId": "41154",
-      "name": "@EvolAF",
-      "priorElo": 1446.63,
-      "priorEffectiveGames": 12,
-      "lastElo": 1446.63,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 12,
-      "seasonsPlayed": [
-        "season-31"
       ]
     },
     {
@@ -64496,6 +64539,26 @@
       ]
     },
     {
+      "playerId": "596985",
+      "name": "straight up \"fisking\" it",
+      "priorElo": 1446.29,
+      "priorEffectiveGames": 13.86,
+      "lastElo": 1446.29,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 85,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1154078",
       "name": "my personality is woke",
       "priorElo": 1446.16,
@@ -64554,24 +64617,6 @@
       ]
     },
     {
-      "playerId": "662119",
-      "name": "Milk 牛乳 Leche",
-      "priorElo": 1445.79,
-      "priorEffectiveGames": 40.03,
-      "lastElo": 1445.79,
-      "lastPlayed": "2026-11-04",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 116,
-      "seasonsPlayed": [
-        "season-23",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "7210792",
       "name": "TYP_002",
       "priorElo": 1445.78,
@@ -64616,20 +64661,6 @@
         "season-29",
         "season-30",
         "season-31"
-      ]
-    },
-    {
-      "playerId": "3590495",
-      "name": "AlasknBulWrm",
-      "priorElo": 1445.62,
-      "priorEffectiveGames": 0.38,
-      "lastElo": 1367.23,
-      "lastPlayed": "2026-01-31",
-      "lastSeason": "season-27",
-      "seasonsAway": 4,
-      "careerGames": 6,
-      "seasonsPlayed": [
-        "season-27"
       ]
     },
     {
@@ -64816,29 +64847,6 @@
       ]
     },
     {
-      "playerId": "182304",
-      "name": "TGUN_Interstellar Duck",
-      "priorElo": 1444.61,
-      "priorEffectiveGames": 182.86,
-      "lastElo": 1444.61,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 873,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "6385426",
       "name": "Military Grade Larp Monster",
       "priorElo": 1444.54,
@@ -65019,26 +65027,6 @@
       "careerGames": 24,
       "seasonsPlayed": [
         "season-24"
-      ]
-    },
-    {
-      "playerId": "1281994",
-      "name": "c4 eeyore",
-      "priorElo": 1443.95,
-      "priorEffectiveGames": 43,
-      "lastElo": 1443.95,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 183,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-27",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -65334,26 +65322,6 @@
       ]
     },
     {
-      "playerId": "543401",
-      "name": "TGUN_K1ng13east",
-      "priorElo": 1442.81,
-      "priorEffectiveGames": 194.57,
-      "lastElo": 1442.81,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 831,
-      "seasonsPlayed": [
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "3895532",
       "name": "xxBaukl_Otzexx",
       "priorElo": 1442.8,
@@ -65565,6 +65533,20 @@
       "careerGames": 5,
       "seasonsPlayed": [
         "season-27"
+      ]
+    },
+    {
+      "playerId": "6825653",
+      "name": "Nocturnal",
+      "priorElo": 1442.14,
+      "priorEffectiveGames": 12,
+      "lastElo": 1442.14,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 12,
+      "seasonsPlayed": [
+        "season-31"
       ]
     },
     {
@@ -65852,29 +65834,6 @@
       ]
     },
     {
-      "playerId": "2542963",
-      "name": "SKRA WickedArcher",
-      "priorElo": 1440.82,
-      "priorEffectiveGames": 174.15,
-      "lastElo": 1440.82,
-      "lastPlayed": "2026-12-02",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 1363,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "5677879",
       "name": "Trikiller3",
       "priorElo": 1440.8,
@@ -66062,6 +66021,30 @@
       "seasonsAway": 0,
       "careerGames": 12,
       "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "1434864",
+      "name": "kat",
+      "priorElo": 1440.21,
+      "priorEffectiveGames": 66.1,
+      "lastElo": 1440.21,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 868,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
         "season-30",
         "season-31"
       ]
@@ -66425,23 +66408,6 @@
       "careerGames": 12,
       "seasonsPlayed": [
         "season-30"
-      ]
-    },
-    {
-      "playerId": "1166366",
-      "name": "Raw_ImpulseTTV",
-      "priorElo": 1437.47,
-      "priorEffectiveGames": 6.14,
-      "lastElo": 1437.47,
-      "lastPlayed": "2026-11-26",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 37,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-31"
       ]
     },
     {
@@ -66879,6 +66845,27 @@
       ]
     },
     {
+      "playerId": "2511375",
+      "name": "HouseOfClams",
+      "priorElo": 1435.38,
+      "priorEffectiveGames": 33.57,
+      "lastElo": 1435.38,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 163,
+      "seasonsPlayed": [
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "3320539",
       "name": "LidlTank",
       "priorElo": 1435.17,
@@ -66919,6 +66906,20 @@
       "careerGames": 5,
       "seasonsPlayed": [
         "season-30"
+      ]
+    },
+    {
+      "playerId": "41154",
+      "name": "@EvolAF",
+      "priorElo": 1434.83,
+      "priorEffectiveGames": 24,
+      "lastElo": 1434.83,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 24,
+      "seasonsPlayed": [
+        "season-31"
       ]
     },
     {
@@ -68159,6 +68160,22 @@
       ]
     },
     {
+      "playerId": "6142558",
+      "name": "So9_Ty",
+      "priorElo": 1428.36,
+      "priorEffectiveGames": 53.5,
+      "lastElo": 1428.36,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 84,
+      "seasonsPlayed": [
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "6705647",
       "name": "FaZe boss82",
       "priorElo": 1428.36,
@@ -68429,20 +68446,6 @@
       ]
     },
     {
-      "playerId": "38794",
-      "name": "OE Xenon",
-      "priorElo": 1426.42,
-      "priorEffectiveGames": 6,
-      "lastElo": 1426.42,
-      "lastPlayed": "2026-11-26",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 6,
-      "seasonsPlayed": [
-        "season-31"
-      ]
-    },
-    {
       "playerId": "7305414",
       "name": "Ricecooker",
       "priorElo": 1426.38,
@@ -68560,16 +68563,20 @@
       ]
     },
     {
-      "playerId": "7648852",
-      "name": "KKnightOfPomolio",
-      "priorElo": 1425.68,
-      "priorEffectiveGames": 26,
-      "lastElo": 1425.68,
-      "lastPlayed": "2026-12-10",
+      "playerId": "662119",
+      "name": "Milk Should Be Chunky陣",
+      "priorElo": 1425.66,
+      "priorEffectiveGames": 46.03,
+      "lastElo": 1425.66,
+      "lastPlayed": "2026-12-11",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 26,
+      "careerGames": 122,
       "seasonsPlayed": [
+        "season-23",
+        "season-28",
+        "season-29",
+        "season-30",
         "season-31"
       ]
     },
@@ -68859,6 +68866,20 @@
       ]
     },
     {
+      "playerId": "38794",
+      "name": "OE Xenon",
+      "priorElo": 1424.28,
+      "priorEffectiveGames": 12,
+      "lastElo": 1424.28,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 12,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1938407",
       "name": "sr tag",
       "priorElo": 1424.16,
@@ -69131,6 +69152,22 @@
       ]
     },
     {
+      "playerId": "7035540",
+      "name": "RPidgey",
+      "priorElo": 1422.8,
+      "priorEffectiveGames": 39.5,
+      "lastElo": 1422.8,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 64,
+      "seasonsPlayed": [
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "5036933",
       "name": "ChristopherNacon",
       "priorElo": 1422.6,
@@ -69157,45 +69194,6 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-28"
-      ]
-    },
-    {
-      "playerId": "53953",
-      "name": "FERB",
-      "priorElo": 1422.51,
-      "priorEffectiveGames": 96.8,
-      "lastElo": 1422.51,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 360,
-      "seasonsPlayed": [
-        "season-22",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "4633174",
-      "name": "Veridian Rosie (狐娘)",
-      "priorElo": 1422.44,
-      "priorEffectiveGames": 45.25,
-      "lastElo": 1422.44,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 101,
-      "seasonsPlayed": [
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -69361,28 +69359,6 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-29"
-      ]
-    },
-    {
-      "playerId": "999599",
-      "name": "Vacation_Kien",
-      "priorElo": 1420.78,
-      "priorEffectiveGames": 31.13,
-      "lastElo": 1420.78,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 276,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -69608,21 +69584,6 @@
       ]
     },
     {
-      "playerId": "1478955",
-      "name": "『Twitch xAclade』",
-      "priorElo": 1418.89,
-      "priorEffectiveGames": 51,
-      "lastElo": 1418.89,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 67,
-      "seasonsPlayed": [
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "231958",
       "name": "Bninja1003",
       "priorElo": 1418.85,
@@ -69724,6 +69685,22 @@
         "season-28",
         "season-29",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "187889",
+      "name": "@disfictual シ",
+      "priorElo": 1418.23,
+      "priorEffectiveGames": 8.76,
+      "lastElo": 1418.23,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 23,
+      "seasonsPlayed": [
+        "season-22",
+        "season-29",
+        "season-31"
       ]
     },
     {
@@ -69856,25 +69833,6 @@
       "seasonsPlayed": [
         "season-28",
         "season-29"
-      ]
-    },
-    {
-      "playerId": "3753844",
-      "name": "CubanoBread",
-      "priorElo": 1417.06,
-      "priorEffectiveGames": 79.66,
-      "lastElo": 1396.32,
-      "lastPlayed": "2026-10-25",
-      "lastSeason": "season-30",
-      "seasonsAway": 1,
-      "careerGames": 594,
-      "seasonsPlayed": [
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30"
       ]
     },
     {
@@ -70080,22 +70038,17 @@
       ]
     },
     {
-      "playerId": "1621033",
-      "name": "bradyvision",
-      "priorElo": 1415.23,
-      "priorEffectiveGames": 33.78,
-      "lastElo": 1415.23,
-      "lastPlayed": "2026-12-07",
+      "playerId": "5884541",
+      "name": "(Red)",
+      "priorElo": 1415.29,
+      "priorEffectiveGames": 56.75,
+      "lastElo": 1415.29,
+      "lastPlayed": "2026-12-13",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 128,
+      "careerGames": 125,
       "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
+        "season-28",
         "season-29",
         "season-30",
         "season-31"
@@ -70247,20 +70200,6 @@
       ]
     },
     {
-      "playerId": "6825653",
-      "name": "Nocturnal",
-      "priorElo": 1413.66,
-      "priorEffectiveGames": 6,
-      "lastElo": 1413.66,
-      "lastPlayed": "2026-11-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 6,
-      "seasonsPlayed": [
-        "season-31"
-      ]
-    },
-    {
       "playerId": "200087",
       "name": "Krit",
       "priorElo": 1413.23,
@@ -70389,19 +70328,25 @@
       ]
     },
     {
-      "playerId": "1621071",
-      "name": "Newbmaster69",
-      "priorElo": 1411.93,
-      "priorEffectiveGames": 4.25,
-      "lastElo": 1327.98,
-      "lastPlayed": "2026-02-23",
-      "lastSeason": "season-28",
-      "seasonsAway": 3,
-      "careerGames": 68,
+      "playerId": "1621033",
+      "name": "bradyvision",
+      "priorElo": 1411.97,
+      "priorEffectiveGames": 34.78,
+      "lastElo": 1411.97,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 129,
       "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
         "season-26",
         "season-27",
-        "season-28"
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -70433,6 +70378,23 @@
         "season-24",
         "season-25",
         "season-28"
+      ]
+    },
+    {
+      "playerId": "1166366",
+      "name": "Raw_ImpulseTTV",
+      "priorElo": 1411.5,
+      "priorEffectiveGames": 12.14,
+      "lastElo": 1411.5,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 43,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-31"
       ]
     },
     {
@@ -70601,21 +70563,24 @@
       ]
     },
     {
-      "playerId": "2156466",
-      "name": "Oswald",
-      "priorElo": 1410.4,
-      "priorEffectiveGames": 24.83,
-      "lastElo": 1410.4,
-      "lastPlayed": "2026-12-10",
+      "playerId": "1065768",
+      "name": "F5 | Stabjackal TTV",
+      "priorElo": 1410.01,
+      "priorEffectiveGames": 55.84,
+      "lastElo": 1410.01,
+      "lastPlayed": "2026-12-11",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 316,
+      "careerGames": 537,
       "seasonsPlayed": [
         "season-21",
         "season-22",
         "season-23",
-        "season-29",
-        "season-30",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
         "season-31"
       ]
     },
@@ -70893,26 +70858,6 @@
       ]
     },
     {
-      "playerId": "781",
-      "name": "YourMomsFav",
-      "priorElo": 1407.46,
-      "priorEffectiveGames": 39.78,
-      "lastElo": 1407.46,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 132,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-27",
-        "season-28",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "5792970",
       "name": "gBox1204",
       "priorElo": 1407.2,
@@ -71150,38 +71095,19 @@
       ]
     },
     {
-      "playerId": "1065768",
-      "name": "F5 | Stabjackal TTV",
-      "priorElo": 1405.62,
-      "priorEffectiveGames": 49.84,
-      "lastElo": 1405.62,
-      "lastPlayed": "2026-12-10",
+      "playerId": "4633174",
+      "name": "Veridian Rosie (狐娘)",
+      "priorElo": 1405.77,
+      "priorEffectiveGames": 57.25,
+      "lastElo": 1405.77,
+      "lastPlayed": "2026-12-13",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 531,
+      "careerGames": 113,
       "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
         "season-28",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "7436402",
-      "name": "ZionTheBest8155",
-      "priorElo": 1405.51,
-      "priorEffectiveGames": 6,
-      "lastElo": 1405.51,
-      "lastPlayed": "2026-11-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 6,
-      "seasonsPlayed": [
+        "season-29",
+        "season-30",
         "season-31"
       ]
     },
@@ -71347,6 +71273,26 @@
       ]
     },
     {
+      "playerId": "3753844",
+      "name": "CubanoBread",
+      "priorElo": 1403.25,
+      "priorEffectiveGames": 85.66,
+      "lastElo": 1403.25,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 600,
+      "seasonsPlayed": [
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "3696964",
       "name": "Luc1d",
       "priorElo": 1403.24,
@@ -71388,6 +71334,21 @@
       "seasonsAway": 0,
       "careerGames": 18,
       "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "1478955",
+      "name": "『Twitch xAclade』",
+      "priorElo": 1402.73,
+      "priorEffectiveGames": 57,
+      "lastElo": 1402.73,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 73,
+      "seasonsPlayed": [
+        "season-30",
         "season-31"
       ]
     },
@@ -71723,20 +71684,6 @@
       ]
     },
     {
-      "playerId": "7528138",
-      "name": "Ninjaoob",
-      "priorElo": 1400.04,
-      "priorEffectiveGames": 8,
-      "lastElo": 1400.04,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 8,
-      "seasonsPlayed": [
-        "season-31"
-      ]
-    },
-    {
       "playerId": "2014152",
       "name": "negativerush",
       "priorElo": 1399.78,
@@ -71787,22 +71734,6 @@
       "careerGames": 6,
       "seasonsPlayed": [
         "season-30"
-      ]
-    },
-    {
-      "playerId": "6142558",
-      "name": "So9_Ty",
-      "priorElo": 1399.61,
-      "priorEffectiveGames": 47.5,
-      "lastElo": 1399.61,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 78,
-      "seasonsPlayed": [
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -72148,36 +72079,6 @@
       ]
     },
     {
-      "playerId": "7267131",
-      "name": "geejay",
-      "priorElo": 1395.85,
-      "priorEffectiveGames": 4,
-      "lastElo": 1395.85,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 4,
-      "seasonsPlayed": [
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "3977333",
-      "name": "A1000RedHype",
-      "priorElo": 1395.82,
-      "priorEffectiveGames": 8.25,
-      "lastElo": 1395.82,
-      "lastPlayed": "2026-12-07",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 18,
-      "seasonsPlayed": [
-        "season-28",
-        "season-29",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "5431162",
       "name": "LORDROGUE",
       "priorElo": 1395.58,
@@ -72217,6 +72118,21 @@
       "seasonsAway": 0,
       "careerGames": 9,
       "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "7252305",
+      "name": "kamp_playzz",
+      "priorElo": 1395.14,
+      "priorEffectiveGames": 34.5,
+      "lastElo": 1395.14,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 57,
+      "seasonsPlayed": [
+        "season-30",
         "season-31"
       ]
     },
@@ -72286,6 +72202,28 @@
         "season-26",
         "season-27",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "999599",
+      "name": "Vacation_Kien",
+      "priorElo": 1394.25,
+      "priorEffectiveGames": 37.13,
+      "lastElo": 1394.25,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 282,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -72399,18 +72337,17 @@
       ]
     },
     {
-      "playerId": "4345175",
-      "name": "Captain_Kirk22",
-      "priorElo": 1390.97,
-      "priorEffectiveGames": 9.38,
-      "lastElo": 1329.64,
-      "lastPlayed": "2026-06-03",
-      "lastSeason": "season-29",
-      "seasonsAway": 2,
-      "careerGames": 63,
+      "playerId": "7864950",
+      "name": "Lik-a-Bossk",
+      "priorElo": 1390.39,
+      "priorEffectiveGames": 6,
+      "lastElo": 1390.39,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 6,
       "seasonsPlayed": [
-        "season-28",
-        "season-29"
+        "season-31"
       ]
     },
     {
@@ -72932,6 +72869,25 @@
       ]
     },
     {
+      "playerId": "2156466",
+      "name": "Oswald",
+      "priorElo": 1384.05,
+      "priorEffectiveGames": 30.83,
+      "lastElo": 1384.05,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 322,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "102742",
       "name": "SIR Vibxzz",
       "priorElo": 1383.91,
@@ -72974,6 +72930,24 @@
       "seasonsPlayed": [
         "season-29",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "1031526",
+      "name": "Vacation_funsized",
+      "priorElo": 1383.36,
+      "priorEffectiveGames": 7.43,
+      "lastElo": 1383.36,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 40,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-27",
+        "season-28",
+        "season-31"
       ]
     },
     {
@@ -73255,16 +73229,22 @@
       ]
     },
     {
-      "playerId": "6304041",
-      "name": "TTVtheSurgey",
-      "priorElo": 1378.01,
-      "priorEffectiveGames": 11,
-      "lastElo": 1378.01,
-      "lastPlayed": "2026-12-08",
+      "playerId": "1120369",
+      "name": "TsF MonTy",
+      "priorElo": 1377.86,
+      "priorEffectiveGames": 10.34,
+      "lastElo": 1377.86,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 14,
+      "careerGames": 104,
       "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-27",
+        "season-28",
         "season-30",
         "season-31"
       ]
@@ -73330,6 +73310,27 @@
       "seasonsPlayed": [
         "season-28",
         "season-29"
+      ]
+    },
+    {
+      "playerId": "1766184",
+      "name": "Becka",
+      "priorElo": 1376.63,
+      "priorEffectiveGames": 22.85,
+      "lastElo": 1376.63,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 142,
+      "seasonsPlayed": [
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-31"
       ]
     },
     {
@@ -73448,22 +73449,6 @@
       "seasonsAway": 0,
       "careerGames": 15,
       "seasonsPlayed": [
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "7035540",
-      "name": "RPidgey🍡",
-      "priorElo": 1374.02,
-      "priorEffectiveGames": 27.5,
-      "lastElo": 1374.02,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 52,
-      "seasonsPlayed": [
-        "season-29",
-        "season-30",
         "season-31"
       ]
     },
@@ -73638,21 +73623,6 @@
       ]
     },
     {
-      "playerId": "7252305",
-      "name": "kamp_playzz",
-      "priorElo": 1370.06,
-      "priorEffectiveGames": 28.5,
-      "lastElo": 1370.06,
-      "lastPlayed": "2026-11-26",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 51,
-      "seasonsPlayed": [
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "2455702",
       "name": "That_Guy_Trenty",
       "priorElo": 1369.96,
@@ -73727,6 +73697,20 @@
       ]
     },
     {
+      "playerId": "7436402",
+      "name": "ZionTheBest8155",
+      "priorElo": 1367.46,
+      "priorEffectiveGames": 12,
+      "lastElo": 1367.46,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 12,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
       "playerId": "6401615",
       "name": "TheBandanaKid24",
       "priorElo": 1367.32,
@@ -73782,6 +73766,21 @@
         "season-27",
         "season-28",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "7020538",
+      "name": "So9_RARaptor",
+      "priorElo": 1366.34,
+      "priorEffectiveGames": 52,
+      "lastElo": 1366.34,
+      "lastPlayed": "2026-12-12",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 78,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -74097,6 +74096,21 @@
       ]
     },
     {
+      "playerId": "6588059",
+      "name": "crappyTapioca",
+      "priorElo": 1358.08,
+      "priorEffectiveGames": 24,
+      "lastElo": 1358.08,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 30,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "6855441",
       "name": "SombrePenguin",
       "priorElo": 1357.81,
@@ -74107,29 +74121,6 @@
       "seasonsAway": 0,
       "careerGames": 45,
       "seasonsPlayed": [
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "47783",
-      "name": "snowyday_",
-      "priorElo": 1357.77,
-      "priorEffectiveGames": 84.68,
-      "lastElo": 1357.77,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 329,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
         "season-29",
         "season-30",
         "season-31"
@@ -74313,6 +74304,21 @@
       ]
     },
     {
+      "playerId": "3534499",
+      "name": "AG Sympathy",
+      "priorElo": 1352.96,
+      "priorEffectiveGames": 57,
+      "lastElo": 1352.96,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 73,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "6542875",
       "name": "TheTopTaco",
       "priorElo": 1352.73,
@@ -74467,17 +74473,18 @@
       ]
     },
     {
-      "playerId": "3534499",
-      "name": "AG Sympathy",
-      "priorElo": 1348.43,
-      "priorEffectiveGames": 51,
-      "lastElo": 1348.43,
-      "lastPlayed": "2026-12-07",
+      "playerId": "3977333",
+      "name": "A1000RedHype",
+      "priorElo": 1348.37,
+      "priorEffectiveGames": 20.25,
+      "lastElo": 1348.37,
+      "lastPlayed": "2026-12-12",
       "lastSeason": "season-31",
       "seasonsAway": 0,
-      "careerGames": 67,
+      "careerGames": 30,
       "seasonsPlayed": [
-        "season-30",
+        "season-28",
+        "season-29",
         "season-31"
       ]
     },
@@ -74522,6 +74529,22 @@
       "careerGames": 12,
       "seasonsPlayed": [
         "season-29"
+      ]
+    },
+    {
+      "playerId": "4345175",
+      "name": "Captain_Kirk22",
+      "priorElo": 1344.39,
+      "priorEffectiveGames": 15.38,
+      "lastElo": 1344.39,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 69,
+      "seasonsPlayed": [
+        "season-28",
+        "season-29",
+        "season-31"
       ]
     },
     {
@@ -74585,29 +74608,6 @@
         "season-28",
         "season-29",
         "season-30"
-      ]
-    },
-    {
-      "playerId": "519448",
-      "name": "Howdi3_",
-      "priorElo": 1341.53,
-      "priorEffectiveGames": 90.25,
-      "lastElo": 1341.53,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 341,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -74681,6 +74681,25 @@
       "careerGames": 18,
       "seasonsPlayed": [
         "season-30"
+      ]
+    },
+    {
+      "playerId": "4759376",
+      "name": "yumisyzygy",
+      "priorElo": 1338.86,
+      "priorEffectiveGames": 106.38,
+      "lastElo": 1338.86,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 315,
+      "seasonsPlayed": [
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -74793,6 +74812,26 @@
       ]
     },
     {
+      "playerId": "543401",
+      "name": "TGUN_K1ng13east",
+      "priorElo": 1336.25,
+      "priorEffectiveGames": 206.57,
+      "lastElo": 1336.25,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 843,
+      "seasonsPlayed": [
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "6553160",
       "name": "ladytook",
       "priorElo": 1336.25,
@@ -74804,6 +74843,29 @@
       "careerGames": 12,
       "seasonsPlayed": [
         "season-30"
+      ]
+    },
+    {
+      "playerId": "47783",
+      "name": "snowyday_",
+      "priorElo": 1336.22,
+      "priorEffectiveGames": 96.68,
+      "lastElo": 1336.22,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 341,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -74835,30 +74897,6 @@
       ]
     },
     {
-      "playerId": "1093567",
-      "name": "shape",
-      "priorElo": 1335.48,
-      "priorEffectiveGames": 53.61,
-      "lastElo": 1335.48,
-      "lastPlayed": "2026-11-25",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 955,
-      "seasonsPlayed": [
-        "season-21",
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "3808458",
       "name": "ImSoKneeToe",
       "priorElo": 1335.08,
@@ -74884,6 +74922,26 @@
       "careerGames": 75,
       "seasonsPlayed": [
         "season-30"
+      ]
+    },
+    {
+      "playerId": "3346882",
+      "name": "Greywaren99",
+      "priorElo": 1334.19,
+      "priorEffectiveGames": 59.3,
+      "lastElo": 1334.19,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 235,
+      "seasonsPlayed": [
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-27",
+        "season-28",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -74933,26 +74991,6 @@
       ]
     },
     {
-      "playerId": "3346882",
-      "name": "Greywaren99",
-      "priorElo": 1330.9,
-      "priorEffectiveGames": 53.3,
-      "lastElo": 1330.9,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 229,
-      "seasonsPlayed": [
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-27",
-        "season-28",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "6962427",
       "name": "camila",
       "priorElo": 1330.89,
@@ -74964,21 +75002,6 @@
       "careerGames": 12,
       "seasonsPlayed": [
         "season-29"
-      ]
-    },
-    {
-      "playerId": "7020538",
-      "name": "So9_RARaptor",
-      "priorElo": 1330.67,
-      "priorEffectiveGames": 46,
-      "lastElo": 1330.67,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 72,
-      "seasonsPlayed": [
-        "season-30",
-        "season-31"
       ]
     },
     {
@@ -75026,6 +75049,28 @@
       ]
     },
     {
+      "playerId": "770276",
+      "name": "@StonyBolognaa",
+      "priorElo": 1328.7,
+      "priorEffectiveGames": 93.52,
+      "lastElo": 1328.7,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 548,
+      "seasonsPlayed": [
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "6626180",
       "name": "Pattycake427",
       "priorElo": 1328.68,
@@ -75054,21 +75099,6 @@
       ]
     },
     {
-      "playerId": "6588059",
-      "name": "crappyTapioca",
-      "priorElo": 1327.02,
-      "priorEffectiveGames": 18,
-      "lastElo": 1327.02,
-      "lastPlayed": "2026-12-09",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 24,
-      "seasonsPlayed": [
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "6733239",
       "name": "jomo",
       "priorElo": 1326.36,
@@ -75080,6 +75110,30 @@
       "careerGames": 12,
       "seasonsPlayed": [
         "season-29"
+      ]
+    },
+    {
+      "playerId": "1093567",
+      "name": "shape",
+      "priorElo": 1326.31,
+      "priorEffectiveGames": 59.61,
+      "lastElo": 1326.31,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 961,
+      "seasonsPlayed": [
+        "season-21",
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     },
     {
@@ -75226,6 +75280,29 @@
       ]
     },
     {
+      "playerId": "519448",
+      "name": "Howdi3_",
+      "priorElo": 1316.33,
+      "priorEffectiveGames": 102.25,
+      "lastElo": 1316.33,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 353,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "7515787",
       "name": "hi_11_2006",
       "priorElo": 1316.25,
@@ -75290,6 +75367,44 @@
       ]
     },
     {
+      "playerId": "3590495",
+      "name": "AlasknBulWrm",
+      "priorElo": 1311.43,
+      "priorEffectiveGames": 6.38,
+      "lastElo": 1311.43,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 12,
+      "seasonsPlayed": [
+        "season-27",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "182304",
+      "name": "TGUN_Interstellar Duck",
+      "priorElo": 1311.41,
+      "priorEffectiveGames": 194.86,
+      "lastElo": 1311.41,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 885,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-27",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "2573497",
       "name": "TUNGTUNGTUNGSHAM",
       "priorElo": 1311.12,
@@ -75319,28 +75434,6 @@
         "season-24",
         "season-25",
         "season-26",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "1850469",
-      "name": "BRACHIO5",
-      "priorElo": 1310.2,
-      "priorEffectiveGames": 25.58,
-      "lastElo": 1310.2,
-      "lastPlayed": "2026-12-08",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 148,
-      "seasonsPlayed": [
-        "season-22",
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-28",
-        "season-29",
-        "season-30",
         "season-31"
       ]
     },
@@ -75430,28 +75523,6 @@
       ]
     },
     {
-      "playerId": "770276",
-      "name": "@StonyBolognaa",
-      "priorElo": 1303.33,
-      "priorEffectiveGames": 87.52,
-      "lastElo": 1303.33,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 542,
-      "seasonsPlayed": [
-        "season-23",
-        "season-24",
-        "season-25",
-        "season-26",
-        "season-27",
-        "season-28",
-        "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
       "playerId": "6929373",
       "name": "JohnsThatGuy",
       "priorElo": 1302.65,
@@ -75463,6 +75534,24 @@
       "careerGames": 16,
       "seasonsPlayed": [
         "season-29",
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "291514",
+      "name": "Pikachus ThunderBolt",
+      "priorElo": 1298.41,
+      "priorEffectiveGames": 77.07,
+      "lastElo": 1298.41,
+      "lastPlayed": "2026-12-11",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 340,
+      "seasonsPlayed": [
+        "season-26",
+        "season-27",
+        "season-28",
         "season-30",
         "season-31"
       ]
@@ -75630,24 +75719,6 @@
         "season-23",
         "season-24",
         "season-29",
-        "season-30",
-        "season-31"
-      ]
-    },
-    {
-      "playerId": "291514",
-      "name": "Stonys PIMP",
-      "priorElo": 1279.52,
-      "priorEffectiveGames": 71.07,
-      "lastElo": 1279.52,
-      "lastPlayed": "2026-12-10",
-      "lastSeason": "season-31",
-      "seasonsAway": 0,
-      "careerGames": 334,
-      "seasonsPlayed": [
-        "season-26",
-        "season-27",
-        "season-28",
         "season-30",
         "season-31"
       ]
@@ -75823,6 +75894,35 @@
       ]
     },
     {
+      "playerId": "7528138",
+      "name": "Ninjaoob",
+      "priorElo": 1233.9,
+      "priorEffectiveGames": 20,
+      "lastElo": 1233.9,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 20,
+      "seasonsPlayed": [
+        "season-31"
+      ]
+    },
+    {
+      "playerId": "6304041",
+      "name": "TTVtheSurgey",
+      "priorElo": 1228.16,
+      "priorEffectiveGames": 23,
+      "lastElo": 1228.16,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 26,
+      "seasonsPlayed": [
+        "season-30",
+        "season-31"
+      ]
+    },
+    {
       "playerId": "1183503",
       "name": "1crazy1bonnie",
       "priorElo": 1216.06,
@@ -75836,6 +75936,28 @@
         "season-28",
         "season-29",
         "season-30"
+      ]
+    },
+    {
+      "playerId": "1850469",
+      "name": "BRACHIO5",
+      "priorElo": 1195.64,
+      "priorEffectiveGames": 37.58,
+      "lastElo": 1195.64,
+      "lastPlayed": "2026-12-13",
+      "lastSeason": "season-31",
+      "seasonsAway": 0,
+      "careerGames": 160,
+      "seasonsPlayed": [
+        "season-22",
+        "season-23",
+        "season-24",
+        "season-25",
+        "season-26",
+        "season-28",
+        "season-29",
+        "season-30",
+        "season-31"
       ]
     }
   ]
