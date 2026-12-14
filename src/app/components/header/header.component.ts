@@ -380,8 +380,12 @@ import { LeagueApplicationService } from '../../services/league-application.serv
       .account {
         display: none;
       }
-      .ticker-right {
+      /* Room for one side only: the signup status matters more than the name. */
+      .ticker-left {
         display: none;
+      }
+      .ticker-row {
+        justify-content: center;
       }
       .mobile-toggle {
         display: flex;
