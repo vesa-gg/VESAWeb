@@ -1,9 +1,10 @@
-import { Component, ElementRef, HostListener, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/season';
 import { AuthService, initials } from '../../auth/auth.service';
+import { LeagueApplicationService } from '../../services/league-application.service';
 
 @Component({
     selector: 'app-header',
@@ -13,7 +14,7 @@ import { AuthService, initials } from '../../auth/auth.service';
       <div class="wrap ticker-row">
         <span class="ticker-left"><b>VESA</b> // VIRTUAL ESPORTS ASSOCIATION</span>
         <span class="ticker-right">
-          <span class="live">●</span> SEASON {{ season }} SIGNUPS OPEN <b>{{ signupsOpenDate }}</b>
+          <span class="live" [class.open]="signupsOpen()" aria-hidden="true">●</span> SEASON {{ season }} SIGNUPS OPEN <b>{{ signupsOpen() ? 'NOW' : signupsOpenDate }}</b>
         </span>
       </div>
     </div>
@@ -179,6 +180,9 @@ import { AuthService, initials } from '../../auth/auth.service';
     }
     .ticker .live {
       color: var(--vesa-red);
+    }
+    .ticker .live.open {
+      color: #34d399;
     }
 
     /* ---------- bar ---------- */
@@ -440,11 +444,22 @@ import { AuthService, initials } from '../../auth/auth.service';
 export class HeaderComponent {
   protected readonly auth = inject(AuthService);
   private readonly host = inject(ElementRef<HTMLElement>);
+
+  constructor() {
+    inject(LeagueApplicationService)
+      .openSignup()
+      .subscribe({ next: (open) => this.signupsOpen.set(open !== null), error: () => this.signupsOpen.set(false) });
+  }
   protected readonly environment = environment;
   protected readonly initialsOf = initials;
   isAccountMenuOpen = false;
   protected readonly season = CURRENT_SEASON;
   protected readonly signupsOpenDate = formatTickerDate(SIGNUPS_OPEN);
+  /**
+   * Whether a season is taking signups right now, from the same check the
+   * signup page uses (GET /api/league-signup). Stays false if that fails.
+   */
+  protected readonly signupsOpen = signal(false);
   isNavOpen = false;
 
   toggleNav() {
