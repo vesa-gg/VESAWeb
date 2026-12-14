@@ -26,7 +26,7 @@ export const environment = {
     // /league/teams: public list of the current season's signed-up teams (no statuses).
     leagueTeamsPage: true,
     // /league/application ("My Application": view or edit a submitted application).
-    leagueApplicationPage: false,
+    leagueApplicationPage: true,
     // /admin/seasons (create and edit league seasons) and its account-menu link.
     adminSeasons: false,
     // VESA Ultimate Team cards: /vut gallery and the "Season rewards" section
