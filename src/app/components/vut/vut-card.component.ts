@@ -64,7 +64,7 @@ const DIVISION_NAMES: Record<string, string> = {
                 <span class="tier">{{ special ? specialLabel : tierName }}</span>
               </div>
               <div class="season-block">
-                <span class="track">{{ card.track === 'open' ? 'OPEN' : 'LEAGUE' }}</span>
+                <span class="track">{{ trackLabel }}</span>
                 <span class="season">{{ seasonShort }}</span>
               </div>
             </div>
@@ -81,6 +81,9 @@ const DIVISION_NAMES: Record<string, string> = {
                 <span class="legend-mark" aria-hidden="true">{{ legendInitials }}</span>
                 <span class="legend-label">Main</span>
                 <span class="legend-name">{{ legendName }}</span>
+                @if (card.team) {
+                  <span class="team">{{ card.team }}</span>
+                }
               </div>
             </div>
 
@@ -92,15 +95,6 @@ const DIVISION_NAMES: Record<string, string> = {
                   <span class="stat-value">{{ card.stats[k] }}</span>
                   <span class="stat-label">{{ statLabel(k) }}</span>
                 </div>
-              }
-            </div>
-
-            <div class="badges">
-              @if (card.team) {
-                <span class="badge team">{{ card.team }}</span>
-              }
-              @if (divisionName) {
-                <span class="badge">{{ divisionName }}</span>
               }
             </div>
           </div>
@@ -115,7 +109,7 @@ const DIVISION_NAMES: Record<string, string> = {
             <div class="content back-content">
               <div class="back-head">
                 <span class="back-name">{{ card.name }}</span>
-                <span class="back-season">{{ seasonLong }}</span>
+                <span class="back-season">{{ seasonLong }}@if (divisionName) { · {{ divisionName }}}</span>
               </div>
               <dl class="raw">
                 <div><dt>Matches</dt><dd>{{ card.raw.matches }}</dd></div>
@@ -240,7 +234,7 @@ const DIVISION_NAMES: Record<string, string> = {
       height: 100%;
       display: flex;
       flex-direction: column;
-      padding: 9cqi 9cqi 9cqi;
+      padding: 9cqi 9cqi 21cqi;
     }
 
     .top {
@@ -392,25 +386,16 @@ const DIVISION_NAMES: Record<string, string> = {
       letter-spacing: 0.1em;
       opacity: 0.7;
     }
-    /* Team and division sit in the shield's point. */
-    .badges {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1cqi;
-      min-height: 12cqi;
-      margin-top: 2.4cqi;
-      padding: 0 14cqi;
-    }
-    .badge {
+    .team {
+      margin-top: 1.4cqi;
+      max-width: 100%;
+      padding: 0.5cqi 1.8cqi;
+      border-radius: 1cqi;
+      background: color-mix(in srgb, var(--tier) 16%, transparent);
       font-family: var(--font-mono);
       font-size: 3cqi;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      padding: 0.5cqi 1.8cqi;
-      border-radius: 1cqi;
-      background: color-mix(in srgb, var(--tier) 16%, transparent);
-      max-width: 100%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -513,6 +498,12 @@ export class VutCardComponent {
 
   get initials(): string {
     return this.card.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || '?';
+  }
+
+  /** Top-right pill: OPEN, or the league division they played most (LEAGUE without one). */
+  get trackLabel(): string {
+    if (this.card.track === 'open') return 'OPEN';
+    return (this.divisionName ?? 'League').toUpperCase();
   }
 
   get divisionName(): string | null {

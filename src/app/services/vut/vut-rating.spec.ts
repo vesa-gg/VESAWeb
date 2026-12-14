@@ -9,7 +9,7 @@ import {
   statFromPercentile,
   tierFor,
 } from './vut-rating';
-import { VutMatchRow, VutSeasonAccumulator } from './vut-builder';
+import { VutMatchRow, VutSeasonAccumulator, mainDivision } from './vut-builder';
 
 describe('VUT rating', () => {
   it('weights the six face stats to 100%', () => {
@@ -111,5 +111,23 @@ describe('VUT season builder', () => {
     expect(byId['2'].awards).toContain('champion');
     expect(byId['3'].awards).toEqual(['most-improved']);
     expect(file.cards.every(c => c.id === `league:s:${c.playerId}`)).toBe(true);
+  });
+});
+
+describe('mainDivision', () => {
+  it('picks the division with the most matches', () => {
+    const counts = new Map([['1', 3], ['2', 8]]);
+    const last = new Map([['1', '2026-05-01'], ['2', '2026-03-01']]);
+    expect(mainDivision(counts, last)).toBe('2');
+  });
+
+  it('breaks ties toward the division played most recently', () => {
+    const counts = new Map([['1', 6], ['3', 6]]);
+    const last = new Map([['1', '2026-03-01'], ['3', '2026-04-12']]);
+    expect(mainDivision(counts, last)).toBe('3');
+  });
+
+  it('is null with no divisions', () => {
+    expect(mainDivision(new Map(), new Map())).toBeNull();
   });
 });

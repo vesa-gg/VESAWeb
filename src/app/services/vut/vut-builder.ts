@@ -64,6 +64,8 @@ interface PlayerAcc {
   legends: Map<string, number>;
   teams: Map<string, number>;
   divisions: Map<string, number>;
+  /** Latest date played in each division, to break ties toward the most recent. */
+  divisionLast: Map<string, string>;
   best: VutBestMatch | null;
 }
 
@@ -86,6 +88,18 @@ export interface VutBuildOptions {
 function bump(map: Map<string, number>, key: string | null | undefined, by = 1): void {
   if (!key) return;
   map.set(key, (map.get(key) ?? 0) + by);
+}
+
+/** The division played most; ties go to the one played most recently. */
+export function mainDivision(counts: Map<string, number>, last: Map<string, string>): string | null {
+  let best: string | null = null;
+  for (const [k, c] of counts) {
+    if (best === null) { best = k; continue; }
+    const bc = counts.get(best)!;
+    const newer = (last.get(k) ?? '') > (last.get(best) ?? '');
+    if (c > bc || (c === bc && newer)) best = k;
+  }
+  return best;
 }
 
 function topKey(map: Map<string, number>): string | null {
@@ -118,7 +132,7 @@ export class VutSeasonAccumulator {
           playerId: r.playerId, name: r.name, matches: 0, sets: new Set(),
           kills: 0, damage: 0, assists: 0, knockdowns: 0, wins: 0,
           placementSum: 0, survivalShareSum: 0, damages: [],
-          legends: new Map(), teams: new Map(), divisions: new Map(), best: null,
+          legends: new Map(), teams: new Map(), divisions: new Map(), divisionLast: new Map(), best: null,
         };
         this.players.set(r.playerId, p);
       }
@@ -136,6 +150,9 @@ export class VutSeasonAccumulator {
       bump(p.legends, r.legend);
       bump(p.teams, r.team);
       bump(p.divisions, match.division ?? null);
+      if (match.division && (p.divisionLast.get(match.division) ?? '') < match.date) {
+        p.divisionLast.set(match.division, match.date);
+      }
       const b = p.best;
       if (!b || r.kills > b.kills || (r.kills === b.kills && r.damage > b.damage)) {
         p.best = { kills: r.kills, damage: r.damage, placement: r.placement, date: match.date };
@@ -206,7 +223,7 @@ export class VutSeasonAccumulator {
         stats: Object.fromEntries(VUT_STAT_KEYS.map(k => [k, faces[i][k]])) as VutCard['stats'],
         legend: topKey(p.legends),
         team: topKey(p.teams),
-        division: topKey(p.divisions),
+        division: mainDivision(p.divisions, p.divisionLast),
         raw: {
           matches: p.matches,
           sets: p.sets.size,
