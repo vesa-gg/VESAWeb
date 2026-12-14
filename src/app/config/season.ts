@@ -25,7 +25,7 @@ export const SIGNUPS_OPEN = new Date('2026-12-13T00:00:00-05:00');
 export const SIGNUPS_CLOSE = new Date('2026-12-28T00:00:00-05:00');
 
 // Same shape as Season 15: 15-day signup window, two weeks of Mon/Wed
-// placements, six regular weeks plus one holiday BYE, Match Point, then a
+// placements, six regular weeks plus a BYE for the expected Apex season update, Match Point, then a
 // Saturday award show. Placements skip the Christmas/New Year week.
 // Division day assignments — Monday: III/V/VIII, Wednesday: II/IV/VII, Thursday: I/VI
 export const SEASON_SCHEDULE: ScheduleEntry[] = [
@@ -77,18 +77,20 @@ export const SEASON_SCHEDULE: ScheduleEntry[] = [
     ],
   },
   {
+    // Planned for the Apex mid-season update; moves to whichever week that
+    // update actually lands.
+    label: 'BYE Week (Expected Apex Season Update)',
+    type: 'break',
+    date: new Date('2027-02-08T00:00:00-05:00'),
+  },
+  {
     label: 'Week 4',
     type: 'regular',
     slots: [
-      { date: new Date('2027-02-08T20:00:00-05:00'), divisions: 'Div III, V & VIII' },
-      { date: new Date('2027-02-10T20:00:00-05:00'), divisions: 'Div II, IV & VII' },
-      { date: new Date('2027-02-11T20:00:00-05:00'), divisions: 'Div I & VI' },
+      { date: new Date('2027-02-15T20:00:00-05:00'), divisions: 'Div III, V & VIII' },
+      { date: new Date('2027-02-17T20:00:00-05:00'), divisions: 'Div II, IV & VII' },
+      { date: new Date('2027-02-18T20:00:00-05:00'), divisions: 'Div I & VI' },
     ],
-  },
-  {
-    label: "BYE Week (Presidents' Day)",
-    type: 'break',
-    date: new Date('2027-02-15T00:00:00-05:00'),
   },
   {
     label: 'Week 5',
