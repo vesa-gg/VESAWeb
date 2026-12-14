@@ -9,6 +9,8 @@ import {
 import { legendDisplayName } from '../../models/legend-bans';
 import { VutCard, awardLabel, tierLabel } from '../../services/vut/vut-rating';
 import { VutCardComponent } from './vut-card.component';
+import { VutStarfieldComponent } from './vut-starfield.component';
+import { VUT_SHIELD_PATH, vutClipId } from './vut-shape';
 
 type Stage = 'sealed' | 'tier' | 'identity' | 'team' | 'ovr' | 'done';
 
@@ -25,13 +27,18 @@ type Stage = 'sealed' | 'tier' | 'identity' | 'team' | 'ovr' | 'done';
 @Component({
   selector: 'app-vut-pack',
   standalone: true,
-  imports: [VutCardComponent],
+  imports: [VutCardComponent, VutStarfieldComponent],
   template: `
     @if (stage === 'done') {
       <div class="revealed">
         <app-vut-card [card]="card" [avatarUrl]="avatarUrl" [seasonLabel]="seasonLabel" />
       </div>
     } @else {
+      <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+          <clipPath [attr.id]="clipId" clipPathUnits="objectBoundingBox"><path [attr.d]="shieldPath" /></clipPath>
+        </defs>
+      </svg>
       <div
         class="pack"
         [class.glowing]="stage !== 'sealed'"
@@ -39,6 +46,13 @@ type Stage = 'sealed' | 'tier' | 'identity' | 'team' | 'ovr' | 'done';
         [attr.data-tier]="card.tier"
         [attr.data-special]="card.awards[0] ?? null"
       >
+        <div class="rim" [style.clip-path]="clip"></div>
+        <div class="inner" [style.clip-path]="clip">
+        <app-vut-starfield
+          [tier]="stage === 'sealed' ? 'neutral' : card.tier"
+          [special]="stage === 'sealed' ? null : (card.awards[0] ?? null)"
+          [boost]="stage === 'sealed' ? 0 : 1"
+        />
         <div class="beam" aria-hidden="true"></div>
         <div class="pack-body">
           <img class="pack-logo" src="/WhiteVesaLogoTransparent.png" alt="" />
@@ -64,28 +78,41 @@ type Stage = 'sealed' | 'tier' | 'identity' | 'team' | 'ovr' | 'done';
             <span class="tier-hint">{{ hintLabel }}</span>
           }
         </div>
+        </div>
       </div>
     }
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
-    :host { display: block; width: 100%; max-width: 300px; container-type: inline-size; }
+    :host { display: block; position: relative; width: 100%; max-width: 300px; container-type: inline-size; }
     .revealed { animation: flip-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; perspective: 1200px; }
     @keyframes flip-in {
       from { transform: rotateY(-100deg) scale(0.9); opacity: 0; }
       to { transform: none; opacity: 1; }
     }
+    .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
     .pack {
       --tier: #9a9aad;
       position: relative;
       aspect-ratio: 5 / 7;
-      clip-path: polygon(9% 0, 100% 0, 100% 91%, 91% 100%, 0 100%, 0 9%);
-      background:
-        repeating-linear-gradient(135deg, rgba(235, 235, 245, 0.04) 0 2px, transparent 2px 10px),
-        linear-gradient(180deg, var(--vesa-raised), var(--vesa-void));
-      border: 1px solid var(--vesa-line-strong);
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+    }
+    .rim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(155deg, #62627a, #2a2a3a 45%, #9a9aad 70%, #3a3a4c);
+      transition: background 0.5s ease;
+    }
+    .pack.glowing .rim {
+      background: linear-gradient(155deg, var(--tier), color-mix(in srgb, var(--tier) 40%, #000) 45%, var(--tier) 75%);
+    }
+    .inner {
+      position: absolute;
+      inset: 1.6cqi;
       overflow: hidden;
-      transition: box-shadow 0.5s ease, background 0.5s ease;
+      background:
+        repeating-linear-gradient(135deg, rgba(235, 235, 245, 0.03) 0 2px, transparent 2px 10px),
+        linear-gradient(180deg, var(--vesa-raised), var(--vesa-void));
     }
     .pack[data-tier='bronze'] { --tier: #c07a4a; }
     .pack[data-tier='silver'] { --tier: #c9d0dc; }
@@ -95,9 +122,9 @@ type Stage = 'sealed' | 'tier' | 'identity' | 'team' | 'ovr' | 'done';
     .pack[data-special='champion'] { --tier: #f5a623; }
     .pack[data-special='top-fragger'] { --tier: #ff7a3d; }
     .pack[data-special='most-improved'] { --tier: #10b981; }
-    .pack.glowing {
+    .pack.glowing .inner {
       background:
-        radial-gradient(90% 60% at 50% 50%, color-mix(in srgb, var(--tier) 35%, transparent), transparent 70%),
+        radial-gradient(90% 60% at 50% 50%, color-mix(in srgb, var(--tier) 30%, transparent), transparent 70%),
         linear-gradient(180deg, var(--vesa-raised), var(--vesa-void));
       animation: pulse 1.1s ease-in-out infinite;
     }
@@ -130,7 +157,7 @@ type Stage = 'sealed' | 'tier' | 'identity' | 'team' | 'ovr' | 'done';
       align-items: center;
       justify-content: center;
       gap: 2cqi;
-      padding: 8cqi;
+      padding: 10cqi 8cqi 18cqi;
       text-align: center;
     }
     .pack-logo { width: 34cqi; opacity: 0.9; }
@@ -189,7 +216,7 @@ type Stage = 'sealed' | 'tier' | 'identity' | 'team' | 'ovr' | 'done';
     }
     .open-btn { margin-top: 6cqi; }
     @media (prefers-reduced-motion: reduce) {
-      .revealed, .line, .pack.glowing, .pack.walkout .beam { animation: none; }
+      .revealed, .line, .pack.glowing .inner, .pack.walkout .beam { animation: none; }
     }
   `],
 })
@@ -201,6 +228,9 @@ export class VutPackComponent implements OnDestroy {
   @Output() opened = new EventEmitter<string>();
 
   stage: Stage = 'sealed';
+  readonly shieldPath = VUT_SHIELD_PATH;
+  readonly clipId = vutClipId();
+  readonly clip = `url(#${this.clipId})`;
   countUp = 0;
   private timers: ReturnType<typeof setTimeout>[] = [];
   private static readonly ORDER: Stage[] = ['sealed', 'tier', 'identity', 'team', 'ovr', 'done'];
