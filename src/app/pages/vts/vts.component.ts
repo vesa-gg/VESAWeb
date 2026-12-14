@@ -79,8 +79,13 @@ interface PriorityTier {
                 <p>Event-day updates and pings are posted in the VESA Discord.</p>
               }
               @case ('complete') {
-                <h3>{{ event.name }} · results coming soon</h3>
-                <p>Final standings will be posted here. Until then, check the VESA Discord.</p>
+                @if (eventHasResults) {
+                  <h3>{{ event.name }} is in the books</h3>
+                  <p>Final standings and payouts are below.</p>
+                } @else {
+                  <h3>{{ event.name }} · results coming soon</h3>
+                  <p>Final standings will be posted here. Until then, check the VESA Discord.</p>
+                }
               }
             }
           </div>
@@ -126,7 +131,9 @@ interface PriorityTier {
                   <div class="podium-row" role="listitem" [class.first]="p.place === 1">
                     <span class="place">{{ ordinal(p.place) }}</span>
                     <div class="team">
-                      <span class="team-name">{{ p.team }}</span>
+                      @if (p.team) {
+                        <span class="team-name">{{ p.team }}</span>
+                      }
                       <span class="players">
                         @for (player of p.players; track player) {
                           <span class="player">&#64;{{ player }}</span>
@@ -479,6 +486,7 @@ export class VtsComponent implements OnInit {
 
   readonly results: VtsResult[] = VTS_RESULTS;
   readonly totals = seriesTotals(VTS_RESULTS);
+  readonly eventHasResults = VTS_RESULTS.some((r) => r.name === this.event.name);
 
   readonly formatUsd = formatUsd;
   readonly formatVtsDate = formatVtsDate;
