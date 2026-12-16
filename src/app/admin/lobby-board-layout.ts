@@ -28,10 +28,12 @@ export interface LobbyColumn {
 }
 
 export interface BoardLayout {
-  /** Eligible teams not placed yet, strongest first. */
+  /** Accepted teams not placed yet, in signup order. */
   unsorted: BoardCard[];
+  /** Waitlisted teams not placed, in signup order. A waitlisted team can still be placed to play a placement day. */
+  waitlist: BoardCard[];
   lobbies: LobbyColumn[];
-  /** Ineligible teams (dropped, not accepted) that aren't placed: listed, not sortable. */
+  /** Ineligible teams (dropped, not accepted) that aren't placed, in signup order: listed, not sortable. */
   ineligible: BoardCard[];
 }
 
@@ -61,11 +63,13 @@ export function buildLayout(
     where.set(p.teamId, { lobby: p.lobby, rank: p.rank, pending: false });
   }
   for (const move of pending) {
-    where.set(move.teamId, { lobby: move.lobby, rank: move.lobby === null ? null : move.rank, pending: true });
+    where.set(move.teamId, {
+      lobby: move.lobby,
+      rank: move.lobby === null ? null : move.rank,
+      pending: true,
+    });
   }
-  const liveClaims = new Map(
-    claims.filter(claim => new Date(claim.expiresAt).getTime() > now).map(claim => [claim.teamId, claim]),
-  );
+  const liveClaims = new Map(claims.filter(claim => new Date(claim.expiresAt).getTime() > now).map(claim => [claim.teamId, claim]));
 
   const lobbies: LobbyColumn[] = Array.from({ length: lobbyCount }, (_, i) => ({
     lobby: i + 1,
@@ -73,6 +77,7 @@ export function buildLayout(
     averageElo: null,
   }));
   const unsorted: BoardCard[] = [];
+  const waitlist: BoardCard[] = [];
   const ineligible: BoardCard[] = [];
   for (const team of teams) {
     const spot = where.get(team.teamId);
@@ -90,6 +95,8 @@ export function buildLayout(
     } else if (card.lobby !== null) {
       // A lobby removed by someone else a moment ago: show it in the last one.
       lobbies[lobbyCount - 1]?.cards.push(card);
+    } else if (team.eligible && team.waitlisted) {
+      waitlist.push(card);
     } else if (team.eligible) {
       unsorted.push(card);
     } else {
@@ -100,21 +107,57 @@ export function buildLayout(
     column.cards.sort((a, b) => a.rank! - b.rank! || (a.team.teamId < b.team.teamId ? -1 : 1));
     column.averageElo = averageElo(column.cards);
   }
-  unsorted.sort(bySkill);
-  ineligible.sort(bySkill);
-  return { unsorted, lobbies, ineligible };
+  unsorted.sort(bySignup);
+  waitlist.sort(bySignup);
+  ineligible.sort(bySignup);
+  return { unsorted, waitlist, lobbies, ineligible };
 }
 
-/** Strongest first: combined ELO, unknown last, then by name. */
-export function bySkill(a: BoardCard, b: BoardCard): number {
-  const ea = a.team.combinedElo;
-  const eb = b.team.combinedElo;
-  if (ea !== eb) {
-    if (ea === null) return 1;
-    if (eb === null) return -1;
-    return eb - ea;
+/**
+ * Signup order: first to sign up first. The lists aren't sorted by ELO,
+ * since ELO is often not filled in when sorting starts.
+ */
+export function bySignup(a: BoardCard, b: BoardCard): number {
+  return a.team.submittedAt.localeCompare(b.team.submittedAt) || a.team.teamName.localeCompare(b.team.teamName);
+}
+
+/**
+ * The lobby whose average ELO is closest to the team's, as a hint for
+ * filling a spot from the waitlist. Null when the team's ELO is unknown or
+ * no lobby has an average yet.
+ */
+export function closestLobby(team: { combinedElo: number | null }, lobbies: LobbyColumn[]): number | null {
+  if (team.combinedElo === null) return null;
+  let best: { lobby: number; gap: number } | null = null;
+  for (const column of lobbies) {
+    if (column.averageElo === null) continue;
+    const gap = Math.abs(column.averageElo - team.combinedElo);
+    if (!best || gap < best.gap) best = { lobby: column.lobby, gap };
   }
-  return a.team.teamName.localeCompare(b.team.teamName);
+  return best?.lobby ?? null;
+}
+
+export const LOBBY_SIZE = 20;
+
+/**
+ * Lobby counts around the current one, for Head of League to choose from:
+ * how many spots each gives and how many eligible teams (accepted plus
+ * waitlisted) would be left waiting.
+ */
+export function lobbyCountOptions(eligibleTeams: number, current: number, max = 50): { lobbies: number; spots: number; waiting: number }[] {
+  const full = Math.max(1, Math.floor(eligibleTeams / LOBBY_SIZE));
+  const from = Math.max(1, Math.min(current, full) - 2);
+  const to = Math.min(max, Math.max(current, full) + 1);
+  const options = [];
+  for (let lobbies = from; lobbies <= to; lobbies++) {
+    const spots = lobbies * LOBBY_SIZE;
+    options.push({
+      lobbies,
+      spots,
+      waiting: Math.max(0, eligibleTeams - spots),
+    });
+  }
+  return options;
 }
 
 function averageElo(cards: BoardCard[]): number | null {
@@ -181,10 +224,19 @@ export function describeLogEntry(entry: LiveLogEntry): string {
       return `undid a move of ${team}: back to ${lobbyLabel(entry.toLobby)}`;
     case 'seed': {
       const details = entry.details ?? {};
-      return `seeded ${details['placed'] ?? 'the'} teams by ELO into ${details['lobbyCount'] ?? ''} lobbies of ${details['lobbySize'] ?? ''}`
-        .replace(/\s+/g, ' ')
-        .trim();
+      const left = Number(details['left'] ?? 0);
+      return `seeded ${details['placed'] ?? 'the'} teams by ELO into ${details['lobbyCount'] ?? 'the'} lobbies${
+        left > 0 ? ` (${left} accepted teams didn't fit)` : ''
+      }`;
     }
+    case 'round': {
+      const details = entry.details ?? {};
+      return Number(details['round'] ?? 1) === 1 ? 'started sorting' : `started round ${details['round']} from round ${details['from']}`;
+    }
+    case 'waitlist':
+      return `moved ${team} to the waitlist`;
+    case 'accept':
+      return `accepted ${team} off the waitlist`;
     case 'lobbies': {
       const details = entry.details ?? {};
       return `changed the lobby count from ${details['from']} to ${details['to']}`;
@@ -201,9 +253,7 @@ export function describeLogEntry(entry: LiveLogEntry): string {
 /** Log entries that can still be offered for undo: moves and undos nobody has undone. */
 export function undoableIds(log: LiveLogEntry[]): Set<string> {
   const undone = new Set(log.map(entry => entry.undoesId).filter((id): id is string => !!id));
-  return new Set(
-    log.filter(entry => (entry.action === 'move' || entry.action === 'undo') && !undone.has(entry.id)).map(entry => entry.id),
-  );
+  return new Set(log.filter(entry => (entry.action === 'move' || entry.action === 'undo') && !undone.has(entry.id)).map(entry => entry.id));
 }
 
 /** "just now", "5m ago", "2h ago", else the date. */

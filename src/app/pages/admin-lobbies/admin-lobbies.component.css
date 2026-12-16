@@ -107,6 +107,13 @@ select, input {
 }
 .confirm span { flex: 1; color: var(--vesa-text); }
 .confirm input { width: 56px; }
+.column-confirm { align-items: flex-start; }
+.column-confirm > span { flex-basis: 100%; }
+.count-table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.count-table th, .count-table td { padding: 3px 12px 3px 0; text-align: left; }
+.count-table th { color: var(--vesa-dim); font-weight: 500; }
+.count-table tr.current td { color: var(--vesa-cyan); }
+.confirm .muted { color: var(--vesa-faint); }
 .message.error { border-color: var(--vesa-red); color: var(--vesa-red-bright); }
 .message.notice { border-color: var(--vesa-cyan); color: var(--vesa-text); }
 .message .close { margin-left: auto; background: none; border: none; color: inherit; font-size: 18px; cursor: pointer; }
@@ -142,7 +149,10 @@ select, input {
   flex-basis: 280px;
   max-height: calc(100vh - 130px);
 }
-.column.pool .cards { overflow-y: auto; }
+.column.pool { overflow-y: auto; }
+.column.pool .cards { flex: 0 0 auto; }
+.column-head.sub { border-top: 1px solid var(--vesa-line); margin-top: 8px; }
+.column.pool > .hint { color: var(--vesa-faint); font-size: 11px; margin: 8px 12px 0; }
 .column.drop-target { border-color: var(--vesa-cyan); }
 .column-head {
   display: flex;
@@ -187,7 +197,8 @@ select, input {
 .team .elo { font-family: var(--font-mono); font-size: 12px; color: var(--vesa-cyan); font-variant-numeric: tabular-nums; }
 .team .players { color: var(--vesa-dim); font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
-.badges { display: flex; flex-wrap: wrap; gap: 4px; min-height: 18px; }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; min-height: 18px; flex: 1; min-width: 0; }
+.actions { display: flex; gap: 4px; align-items: center; flex: 0 0 auto; }
 .badge {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -198,6 +209,7 @@ select, input {
   color: var(--vesa-dim);
 }
 .badge.score { border-color: var(--vesa-blue-dim); color: var(--vesa-text); }
+.badge.wait { border-color: var(--vesa-blue-dim); color: var(--vesa-blue); }
 .badge.warn { border-color: var(--vesa-red-dim); color: var(--vesa-red-bright); }
 .holder { margin-top: 6px; font-size: 11px; color: var(--vesa-blue); }
 .move { flex: 0 0 auto; width: auto; padding: 1px 4px; font-size: 11px; color: var(--vesa-dim); background: transparent; border-color: var(--vesa-line); }

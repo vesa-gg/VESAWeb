@@ -6,7 +6,11 @@ import { NhostService } from './nhost.service';
 import type {
   ClaimResult,
   LobbyCountResult,
+  LobbyRound,
+  LobbyRoundKind,
   SeedResult,
+  StartRoundResult,
+  WaitlistResult,
   LobbyBoardAction,
   LobbyBoardStatus,
   LobbyBoardTeam,
@@ -33,6 +37,8 @@ export type {
   LobbyBoardView,
   LobbyClaim,
   LobbyPlacement,
+  LobbyRound,
+  LobbyRoundKind,
   MoveResult,
 } from '@vesa-gg/core/web';
 
@@ -69,8 +75,8 @@ export type LiveStatus = 'connecting' | 'live' | 'offline';
 export type ApiResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 
 const BOARD_SUBSCRIPTION = `
-  subscription LobbyBoard($seasonId: uuid!) {
-    league_lobby_boards_by_pk(season_id: $seasonId) {
+  subscription LobbyBoard($boardId: uuid!) {
+    league_lobby_boards_by_pk(id: $boardId) {
       lobby_count status published_at published_by_name updated_at
       placements { team_id lobby rank placed_by_name updated_at }
       claims { team_id claimed_by_discord_id claimed_by_name expires_at }
@@ -81,14 +87,43 @@ const BOARD_SUBSCRIPTION = `
   }
 `;
 
+/** The season's rounds, so a round another admin starts shows up. */
+const ROUNDS_SUBSCRIPTION = `
+  subscription LobbyRounds($seasonId: uuid!) {
+    league_lobby_boards(where: { season_id: { _eq: $seasonId } }, order_by: { round: asc }) {
+      id round kind label status lobby_count
+    }
+  }
+`;
+
+interface RoundRow {
+  id: string;
+  round: number;
+  kind: LobbyRoundKind;
+  label: string;
+  status: LobbyBoardStatus;
+  lobby_count: number;
+}
+
 interface BoardRow {
   lobby_count: number;
   status: LobbyBoardStatus;
   published_at: string | null;
   published_by_name: string | null;
   updated_at: string;
-  placements: { team_id: string; lobby: number; rank: number; placed_by_name: string; updated_at: string }[];
-  claims: { team_id: string; claimed_by_discord_id: string; claimed_by_name: string; expires_at: string }[];
+  placements: {
+    team_id: string;
+    lobby: number;
+    rank: number;
+    placed_by_name: string;
+    updated_at: string;
+  }[];
+  claims: {
+    team_id: string;
+    claimed_by_discord_id: string;
+    claimed_by_name: string;
+    expires_at: string;
+  }[];
   log: {
     id: string;
     action: LobbyBoardAction;
@@ -108,47 +143,67 @@ export class LobbyBoardService {
   private readonly nhost = inject(NhostService);
   private readonly auth = inject(AuthService);
 
-  /** The whole board, and read access for the live subscription. */
-  async load(seasonId: string): Promise<ApiResult<LobbyBoardView>> {
-    return this.call<LobbyBoardView>('GET', `${API}?season=${encodeURIComponent(seasonId)}`);
+  /** One round's board (the latest when `round` is null), and read access for the live subscription. */
+  async load(seasonId: string, round: number | null = null): Promise<ApiResult<LobbyBoardView>> {
+    const query = `season=${encodeURIComponent(seasonId)}${round === null ? '' : `&round=${round}`}`;
+    return this.call<LobbyBoardView>('GET', `${API}?${query}`);
   }
 
-  claim(seasonId: string, teamId: string): Promise<ApiResult<ClaimResult>> {
-    return this.post('claim', { seasonId, teamId });
+  claim(boardId: string, teamId: string): Promise<ApiResult<ClaimResult>> {
+    return this.post('claim', { boardId, teamId });
   }
 
-  release(seasonId: string, teamId: string): Promise<ApiResult<{ released: boolean }>> {
-    return this.post('release', { seasonId, teamId });
+  release(boardId: string, teamId: string): Promise<ApiResult<{ released: boolean }>> {
+    return this.post('release', { boardId, teamId });
   }
 
   move(
-    seasonId: string,
+    boardId: string,
     teamId: string,
     lobby: number | null,
     afterTeamId: string | null,
     beforeTeamId: string | null,
   ): Promise<ApiResult<MoveResult>> {
-    return this.post('move', { seasonId, teamId, lobby, afterTeamId, beforeTeamId });
+    return this.post('move', {
+      boardId,
+      teamId,
+      lobby,
+      afterTeamId,
+      beforeTeamId,
+    });
   }
 
-  undo(seasonId: string, logId: string): Promise<ApiResult<MoveResult>> {
-    return this.post('undo', { seasonId, logId });
+  undo(boardId: string, logId: string): Promise<ApiResult<MoveResult>> {
+    return this.post('undo', { boardId, logId });
   }
 
-  setLobbyCount(seasonId: string, lobbyCount: number): Promise<ApiResult<LobbyCountResult>> {
-    return this.post('lobbies', { seasonId, lobbyCount });
+  /** Head of League only. */
+  setLobbyCount(boardId: string, lobbyCount: number): Promise<ApiResult<LobbyCountResult>> {
+    return this.post('lobbies', { boardId, lobbyCount });
   }
 
-  seed(seasonId: string, lobbySize: number): Promise<ApiResult<SeedResult>> {
-    return this.post('seed', { seasonId, lobbySize });
+  seed(boardId: string): Promise<ApiResult<SeedResult>> {
+    return this.post('seed', { boardId });
   }
 
-  publish(seasonId: string): Promise<ApiResult<{ unsorted: number }>> {
-    return this.post('publish', { seasonId });
+  /** Moves a team's application between accepted and waitlisted. */
+  setWaitlisted(boardId: string, teamId: string, waitlisted: boolean): Promise<ApiResult<WaitlistResult>> {
+    return this.post('waitlist', { boardId, teamId, waitlisted });
   }
 
-  reopen(seasonId: string): Promise<ApiResult<{ status: 'draft' }>> {
-    return this.post('reopen', { seasonId });
+  /** Head of League only. */
+  publish(boardId: string): Promise<ApiResult<{ unsorted: number }>> {
+    return this.post('publish', { boardId });
+  }
+
+  /** Head of League only. */
+  reopen(boardId: string): Promise<ApiResult<{ status: 'draft' }>> {
+    return this.post('reopen', { boardId });
+  }
+
+  /** Head of League only: the next placement day, or the final divisions, copied from the latest round. */
+  startRound(seasonId: string, kind: LobbyRoundKind): Promise<ApiResult<StartRoundResult>> {
+    return this.post('start-round', { seasonId, kind });
   }
 
   /** Renews this browser's read access to the board (the live subscription) for a few more hours. */
@@ -161,7 +216,13 @@ export class LobbyBoardService {
    * Reconnects on its own (Hasura closes the socket when the access token
    * expires; the reconnect sends the refreshed one).
    */
-  live(seasonId: string, onBoard: (board: LiveBoard | null) => void, onStatus: (status: LiveStatus) => void): () => void {
+  live(
+    seasonId: string,
+    boardId: string,
+    onBoard: (board: LiveBoard | null) => void,
+    onRounds: (rounds: LobbyRound[]) => void,
+    onStatus: (status: LiveStatus) => void,
+  ): () => void {
     const client: Client = createClient({
       url: this.nhost.graphqlWsUrl,
       lazy: false,
@@ -182,8 +243,10 @@ export class LobbyBoardService {
         error: () => onStatus('offline'),
       },
     });
-    const stop = client.subscribe<{ league_lobby_boards_by_pk: BoardRow | null }>(
-      { query: BOARD_SUBSCRIPTION, variables: { seasonId } },
+    const stop = client.subscribe<{
+      league_lobby_boards_by_pk: BoardRow | null;
+    }>(
+      { query: BOARD_SUBSCRIPTION, variables: { boardId } },
       {
         next: result => {
           if (result.errors?.length) {
@@ -201,8 +264,32 @@ export class LobbyBoardService {
         complete: () => undefined,
       },
     );
+    const stopRounds = client.subscribe<{ league_lobby_boards: RoundRow[] }>(
+      { query: ROUNDS_SUBSCRIPTION, variables: { seasonId } },
+      {
+        next: result => {
+          const rows = result.data?.league_lobby_boards;
+          // Empty when read access lapsed; the board stream handles that.
+          if (rows?.length) {
+            onRounds(
+              rows.map(row => ({
+                boardId: row.id,
+                round: row.round,
+                kind: row.kind,
+                label: row.label,
+                status: row.status,
+                lobbyCount: row.lobby_count,
+              })),
+            );
+          }
+        },
+        error: err => console.warn('Lobby rounds subscription failed', err),
+        complete: () => undefined,
+      },
+    );
     return () => {
       stop();
+      stopRounds();
       void client.dispose();
     };
   }
@@ -228,7 +315,11 @@ export class LobbyBoardService {
       });
       const json = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
       if (!response.ok || !json) {
-        return { ok: false, status: response.status, error: json?.error ?? `Request failed (${response.status})` };
+        return {
+          ok: false,
+          status: response.status,
+          error: json?.error ?? `Request failed (${response.status})`,
+        };
       }
       return { ok: true, value: json };
     } catch {

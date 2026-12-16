@@ -8,7 +8,9 @@ import {
   BoardCard,
   PendingMove,
   buildLayout,
+  closestLobby,
   EXPORT_HEADERS,
+  lobbyCountOptions,
   describeLogEntry,
   exportRows,
   toCsv,
@@ -25,6 +27,8 @@ import {
   LiveStatus,
   LobbyBoardService,
   LobbyBoardView,
+  LobbyRound,
+  LobbyRoundKind,
   liveFromView,
 } from '../../services/lobby-board.service';
 
@@ -35,14 +39,13 @@ interface SentMove extends PendingMove {
   sentAt: number;
 }
 
-type Confirming = 'seed' | 'publish' | 'export' | null;
+type Confirming = 'seed' | 'publish' | 'export' | 'lobbies' | 'round' | null;
 
 const CLOCK_TICK_MS = 5000;
 /** Stop showing a sent move after this long even if the stream never confirms it. */
 const PENDING_TIMEOUT_MS = 8000;
 /** While the stream is down, reload the board this often. */
 const FALLBACK_POLL_MS = 10000;
-const DEFAULT_LOBBY_SIZE = 20;
 /**
  * Renew the browser's read access this often. The Worker grants a few
  * hours, so the page keeps its live updates however long it stays open.
@@ -54,16 +57,21 @@ const RELOAD_THROTTLE_MS = 10000;
 const LOBBY_CAPACITY = 20;
 
 /**
- * League lobby sorting board: league admins sort a season's accepted teams
- * into lobbies by skill, lobby 1 the strongest, together and live.
+ * League lobby sorting board: league admins sort a season's teams into
+ * lobbies by skill, lobby 1 the strongest, together and live. A season is
+ * sorted in rounds: placement day 1, 2, ..., then the final divisions, each
+ * starting as a copy of the round before.
  *
  * Drag a team onto a lobby (or between two teams) to place it; drag it to
  * Unsorted to take it off. While a team is being dragged, everyone else sees
- * who holds it and can't move it. "Seed by ELO" gives a starting draft;
- * "Publish lobbies" freezes the board until someone reopens it. Every change
- * shows in the activity list, and a move can be undone there.
+ * who holds it and can't move it. Unplaced teams are listed in signup order,
+ * accepted ones under Unsorted and waitlisted ones under Waitlist; a card's
+ * Waitlist/Accept button moves a team between them. Head of League sets the
+ * lobby count, publishes (which freezes the round), reopens, and starts the
+ * next round. Every change shows in the activity list, and a move can be
+ * undone there.
  *
- * Writes go through the Worker (core checks league_admin); changes stream
+ * Writes go through the Worker (core checks the permissions); changes stream
  * back from Hasura. This page only decides what to show.
  */
 @Component({
@@ -84,6 +92,8 @@ export class AdminLobbiesComponent implements OnDestroy {
   readonly seasons = signal<SeasonRecord[]>([]);
   readonly seasonId = signal<string | null>(null);
   readonly view = signal<LobbyBoardView | null>(null);
+  /** The season's rounds, kept current by the stream. */
+  readonly rounds = signal<LobbyRound[]>([]);
   readonly live = signal<LiveBoard | null>(null);
   readonly liveStatus = signal<LiveStatus>('connecting');
   readonly loading = signal(false);
@@ -91,7 +101,6 @@ export class AdminLobbiesComponent implements OnDestroy {
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly filter = signal('');
-  readonly lobbySize = signal(DEFAULT_LOBBY_SIZE);
   readonly confirming = signal<Confirming>(null);
   /** Which lobby the export covers; null for all of them. */
   readonly exportLobby = signal<number | null>(null);
@@ -108,6 +117,21 @@ export class AdminLobbiesComponent implements OnDestroy {
 
   readonly now = computed(() => this.clock() + this.clockOffset);
   readonly published = computed(() => this.live()?.status === 'published');
+  readonly boardId = computed(() => this.view()?.boardId ?? null);
+  readonly latestRound = computed(() => this.rounds().at(-1) ?? null);
+  /** A later round than the one shown exists (someone started it, or this is an earlier day). */
+  readonly newerRound = computed(() => {
+    const latest = this.latestRound();
+    const view = this.view();
+    return latest && view && latest.round > view.round ? latest : null;
+  });
+  /** Head of League can start the next round from the latest one once it's published. */
+  readonly canStartRound = computed(() => {
+    const view = this.view();
+    const latest = this.latestRound();
+    return this.canPublish() && !!view && !!latest && latest.boardId === view.boardId && this.published() && latest.kind !== 'divisions';
+  });
+  readonly nextPlacementDay = computed(() => this.rounds().filter(r => r.kind === 'placement').length + 1);
   readonly layout = computed(() => {
     const view = this.view();
     const live = this.live();
@@ -123,16 +147,13 @@ export class AdminLobbiesComponent implements OnDestroy {
     );
   });
   readonly lobbyOptions = computed(() => Array.from({ length: this.live()?.lobbyCount ?? 0 }, (_, i) => i + 1));
-  readonly visibleUnsorted = computed(() => {
-    const cards = this.layout()?.unsorted ?? [];
-    const query = this.filter().trim().toLowerCase();
-    if (!query) return cards;
-    return cards.filter(
-      card =>
-        card.team.teamName.toLowerCase().includes(query) ||
-        card.team.players.some(player => player.displayName.toLowerCase().includes(query)),
-    );
-  });
+  readonly visibleUnsorted = computed(() => this.matching(this.layout()?.unsorted ?? []));
+  readonly visibleWaitlist = computed(() => this.matching(this.layout()?.waitlist ?? []));
+  /** Teams that signed up and haven't dropped or been rejected, for the lobby count table. */
+  readonly signedUp = computed(
+    () => this.view()?.teams.filter(team => team.teamStatus !== 'dropped' && team.reviewStatus !== 'rejected').length ?? 0,
+  );
+  readonly countOptions = computed(() => lobbyCountOptions(this.signedUp(), this.live()?.lobbyCount ?? 1));
   readonly placedCount = computed(() => this.layout()?.lobbies.reduce((sum, column) => sum + column.cards.length, 0) ?? 0);
   readonly undoable = computed(() => undoableIds(this.live()?.log ?? []));
   readonly seasonName = computed(() => this.view()?.seasonName ?? '');
@@ -141,7 +162,11 @@ export class AdminLobbiesComponent implements OnDestroy {
   private timers: ReturnType<typeof setInterval>[] = [];
   private offlineSince: number | null = null;
   private lastPoll = 0;
-  private drag: { teamId: string; claim: Promise<boolean>; dropped: boolean } | null = null;
+  private drag: {
+    teamId: string;
+    claim: Promise<boolean>;
+    dropped: boolean;
+  } | null = null;
   private reloadingTeams = false;
   private lastAccessReload = 0;
 
@@ -189,9 +214,10 @@ export class AdminLobbiesComponent implements OnDestroy {
     }
   }
 
-  async openSeason(seasonId: string): Promise<void> {
+  async openSeason(seasonId: string, round: number | null = null): Promise<void> {
     this.stopLive?.();
     this.stopLive = null;
+    if (this.seasonId() !== seasonId) this.rounds.set([]);
     this.seasonId.set(seasonId);
     this.view.set(null);
     this.live.set(null);
@@ -199,38 +225,57 @@ export class AdminLobbiesComponent implements OnDestroy {
     this.error.set(null);
     this.notice.set(null);
     this.confirming.set(null);
-    void this.router.navigate([], { queryParams: { season: seasonId }, replaceUrl: true });
     this.loading.set(true);
-    const loaded = await this.board.load(seasonId);
+    const loaded = await this.board.load(seasonId, round);
     this.loading.set(false);
     if (this.seasonId() !== seasonId) return;
     if (!loaded.ok) {
       this.error.set(loaded.error);
       return;
     }
-    this.applyView(loaded.value);
+    const view = loaded.value;
+    this.applyView(view);
+    const latest = view.rounds.at(-1)?.round === view.round;
+    void this.router.navigate([], {
+      queryParams: { season: seasonId, round: latest ? null : view.round },
+      replaceUrl: true,
+    });
     this.stopLive = this.board.live(
       seasonId,
-      board => this.onLiveBoard(seasonId, board),
+      view.boardId,
+      board => this.onLiveBoard(view.boardId, board),
+      rounds => this.rounds.set(rounds),
       status => this.onLiveStatus(status),
     );
+  }
+
+  openRound(value: string): void {
+    const seasonId = this.seasonId();
+    if (seasonId) void this.openSeason(seasonId, Number(value));
+  }
+
+  /** The round on screen, for reloads that must not jump to a newer one. */
+  private shownRound(): number | null {
+    return this.view()?.round ?? null;
   }
 
   private applyView(view: LobbyBoardView): void {
     this.clockOffset = new Date(view.serverTime).getTime() - Date.now();
     this.view.set(view);
+    this.rounds.set(view.rounds);
     this.live.set(liveFromView(view));
   }
 
-  private onLiveBoard(seasonId: string, board: LiveBoard | null): void {
-    if (this.seasonId() !== seasonId) return;
+  private onLiveBoard(boardId: string, board: LiveBoard | null): void {
+    if (this.boardId() !== boardId) return;
     if (!board) {
       // Hasura hides the board once this browser's read access has run out
       // (e.g. the laptop slept through a renewal). Loading it again renews
       // the access, or shows why it can't (no longer a league admin).
-      void this.reloadAfterLapse(seasonId);
+      void this.reloadAfterLapse();
       return;
     }
+    const seen = new Set(this.live()?.log.map(entry => entry.id));
     this.live.set(board);
     // Drop sent moves the stream now shows where the server put them.
     const placed = new Map(board.placements.map(p => [p.teamId, p]));
@@ -242,16 +287,21 @@ export class AdminLobbiesComponent implements OnDestroy {
       }),
     );
     // A team signed up (or was reviewed) after the page loaded: reload the team list.
+    // Or someone moved a team between accepted and waitlisted.
     const known = new Set(this.view()?.teams.map(team => team.teamId));
-    if (board.placements.some(p => !known.has(p.teamId))) {
+    if (
+      board.placements.some(p => !known.has(p.teamId)) ||
+      board.log.some(entry => (entry.action === 'waitlist' || entry.action === 'accept') && !seen.has(entry.id))
+    ) {
       void this.reloadTeams();
     }
   }
 
-  private async reloadAfterLapse(seasonId: string): Promise<void> {
-    if (Date.now() - this.lastAccessReload < RELOAD_THROTTLE_MS) return;
+  private async reloadAfterLapse(): Promise<void> {
+    const seasonId = this.seasonId();
+    if (!seasonId || Date.now() - this.lastAccessReload < RELOAD_THROTTLE_MS) return;
     this.lastAccessReload = Date.now();
-    const loaded = await this.board.load(seasonId);
+    const loaded = await this.board.load(seasonId, this.shownRound());
     if (this.seasonId() !== seasonId) return;
     if (loaded.ok) this.applyView(loaded.value);
     else this.error.set(loaded.error);
@@ -274,7 +324,7 @@ export class AdminLobbiesComponent implements OnDestroy {
     if (!seasonId || this.offlineSince === null || Date.now() - this.offlineSince < CLOCK_TICK_MS) return;
     if (Date.now() - this.lastPoll < FALLBACK_POLL_MS) return;
     this.lastPoll = Date.now();
-    const loaded = await this.board.load(seasonId);
+    const loaded = await this.board.load(seasonId, this.shownRound());
     if (loaded.ok && this.seasonId() === seasonId && this.liveStatus() !== 'live') {
       this.applyView(loaded.value);
     }
@@ -284,7 +334,7 @@ export class AdminLobbiesComponent implements OnDestroy {
     const seasonId = this.seasonId();
     if (!seasonId || this.reloadingTeams) return;
     this.reloadingTeams = true;
-    const loaded = await this.board.load(seasonId);
+    const loaded = await this.board.load(seasonId, this.shownRound());
     this.reloadingTeams = false;
     const view = this.view();
     if (loaded.ok && view && this.seasonId() === seasonId) {
@@ -295,7 +345,7 @@ export class AdminLobbiesComponent implements OnDestroy {
   async refresh(): Promise<void> {
     const seasonId = this.seasonId();
     if (!seasonId) return;
-    const loaded = await this.board.load(seasonId);
+    const loaded = await this.board.load(seasonId, this.shownRound());
     if (loaded.ok && this.seasonId() === seasonId) this.applyView(loaded.value);
     else if (!loaded.ok) this.error.set(loaded.error);
   }
@@ -314,8 +364,8 @@ export class AdminLobbiesComponent implements OnDestroy {
   }
 
   onDragStart(event: DragEvent, card: BoardCard): void {
-    const seasonId = this.seasonId();
-    if (!seasonId || !this.canDrag(card)) {
+    const boardId = this.boardId();
+    if (!boardId || !this.canDrag(card)) {
       event.preventDefault();
       return;
     }
@@ -323,7 +373,7 @@ export class AdminLobbiesComponent implements OnDestroy {
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
     this.draggingTeamId.set(card.team.teamId);
     const teamName = card.team.teamName;
-    const claim = this.board.claim(seasonId, card.team.teamId).then(result => {
+    const claim = this.board.claim(boardId, card.team.teamId).then(result => {
       if (!result.ok) {
         this.error.set(result.error);
         return false;
@@ -405,15 +455,9 @@ export class AdminLobbiesComponent implements OnDestroy {
     await this.sendMove(card.team.teamId, lobby, cards, cards.length, Promise.resolve(true));
   }
 
-  private async sendMove(
-    teamId: string,
-    lobby: number | null,
-    cards: BoardCard[],
-    index: number,
-    claim: Promise<boolean>,
-  ): Promise<void> {
-    const seasonId = this.seasonId();
-    if (!seasonId) return;
+  private async sendMove(teamId: string, lobby: number | null, cards: BoardCard[], index: number, claim: Promise<boolean>): Promise<void> {
+    const boardId = this.boardId();
+    if (!boardId) return;
     const spot = lobby === null ? { afterTeamId: null, beforeTeamId: null, rank: 0 } : dropSpot(cards, teamId, index);
     const current = this.layout()
       ?.lobbies.flatMap(column => column.cards)
@@ -423,7 +467,13 @@ export class AdminLobbiesComponent implements OnDestroy {
       this.releaseDrag();
       return;
     }
-    const move: SentMove = { teamId, lobby, rank: spot.rank, confirmed: null, sentAt: Date.now() };
+    const move: SentMove = {
+      teamId,
+      lobby,
+      rank: spot.rank,
+      confirmed: null,
+      sentAt: Date.now(),
+    };
     this.sent.update(moves => [...moves.filter(m => m.teamId !== teamId), move]);
     this.error.set(null);
 
@@ -431,7 +481,7 @@ export class AdminLobbiesComponent implements OnDestroy {
       this.sent.update(moves => moves.filter(m => m !== move));
       return;
     }
-    const result = await this.board.move(seasonId, teamId, lobby, spot.afterTeamId, spot.beforeTeamId);
+    const result = await this.board.move(boardId, teamId, lobby, spot.afterTeamId, spot.beforeTeamId);
     if (!result.ok) {
       this.sent.update(moves => moves.filter(m => m !== move));
       this.error.set(result.error);
@@ -443,83 +493,151 @@ export class AdminLobbiesComponent implements OnDestroy {
     }
     // Keep showing it until the stream has it where the server put it.
     this.sent.update(moves =>
-      moves.map(m => (m === move ? { ...m, rank: result.value.rank ?? m.rank, confirmed: { lobby: result.value.lobby, rank: result.value.rank } } : m)),
+      moves.map(m =>
+        m === move
+          ? {
+              ...m,
+              rank: result.value.rank ?? m.rank,
+              confirmed: { lobby: result.value.lobby, rank: result.value.rank },
+            }
+          : m,
+      ),
     );
   }
 
   private releaseDrag(): void {
-    const seasonId = this.seasonId();
+    const boardId = this.boardId();
     const drag = this.drag;
-    if (!seasonId || !drag) return;
+    if (!boardId || !drag) return;
     void drag.claim.then(held => {
-      if (held) void this.board.release(seasonId, drag.teamId);
+      if (held) void this.board.release(boardId, drag.teamId);
     });
   }
 
   // ---- Board actions --------------------------------------------------------
 
-  async changeLobbyCount(delta: number): Promise<void> {
-    const seasonId = this.seasonId();
-    const live = this.live();
-    if (!seasonId || !live) return;
-    await this.run(() => this.board.setLobbyCount(seasonId, live.lobbyCount + delta));
+  /** Head of League only; the server checks it too. */
+  async setLobbyCount(lobbyCount: number): Promise<void> {
+    const boardId = this.boardId();
+    if (!boardId) return;
+    const result = await this.run(() => this.board.setLobbyCount(boardId, lobbyCount));
+    if (result?.changed) {
+      this.confirming.set(null);
+      this.notice.set(`${result.lobbyCount} ${result.lobbyCount === 1 ? 'lobby' : 'lobbies'} for this round.`);
+    }
   }
 
   async seed(): Promise<void> {
-    const seasonId = this.seasonId();
-    if (!seasonId) return;
+    const boardId = this.boardId();
+    if (!boardId) return;
     this.confirming.set(null);
     this.sent.set([]);
-    const seeded = await this.run(() => this.board.seed(seasonId, this.lobbySize()));
+    const seeded = await this.run(() => this.board.seed(boardId));
     if (seeded) {
       this.notice.set(
-        `Seeded ${seeded.placed} teams by ELO into ${seeded.lobbyCount} ${seeded.lobbyCount === 1 ? 'lobby' : 'lobbies'} of ${seeded.lobbySize}. Adjust by hand from here.`,
+        `Seeded ${seeded.placed} accepted teams by ELO into ${seeded.lobbyCount} ${seeded.lobbyCount === 1 ? 'lobby' : 'lobbies'}.` +
+          (seeded.left > 0 ? ` ${seeded.left} didn't fit and stay unsorted.` : '') +
+          ' Adjust by hand from here.',
       );
     }
   }
 
   async publish(): Promise<void> {
-    const seasonId = this.seasonId();
-    if (!seasonId) return;
+    const boardId = this.boardId();
+    if (!boardId) return;
     this.confirming.set(null);
-    const result = await this.run(() => this.board.publish(seasonId));
+    const result = await this.run(() => this.board.publish(boardId));
     if (result) {
       this.notice.set(
         result.unsorted > 0
-          ? `Lobbies published. ${result.unsorted} eligible ${result.unsorted === 1 ? 'team was' : 'teams were'} left unsorted.`
+          ? `Lobbies published. ${result.unsorted} accepted ${result.unsorted === 1 ? 'team was' : 'teams were'} left unsorted.`
           : 'Lobbies published.',
       );
     }
   }
 
   async reopen(): Promise<void> {
+    const boardId = this.boardId();
+    if (!boardId) return;
+    await this.run(() => this.board.reopen(boardId), 'Reopened: this round is a draft again.');
+  }
+
+  /** Starts the next placement day, or the final divisions, as a copy of this round. */
+  async startRound(kind: LobbyRoundKind): Promise<void> {
     const seasonId = this.seasonId();
     if (!seasonId) return;
-    await this.run(() => this.board.reopen(seasonId), 'Reopened: the board is a draft again.');
+    this.confirming.set(null);
+    const started = await this.run(() => this.board.startRound(seasonId, kind));
+    if (started) {
+      await this.openSeason(seasonId, started.round);
+      this.notice.set(`${started.label} started with ${started.copied} teams where they were. Move teams by the results.`);
+    }
   }
 
   async undo(entry: LiveLogEntry): Promise<void> {
-    const seasonId = this.seasonId();
-    if (!seasonId) return;
-    await this.run(() => this.board.undo(seasonId, entry.id));
+    const boardId = this.boardId();
+    if (!boardId) return;
+    await this.run(() => this.board.undo(boardId, entry.id));
   }
 
-  /** Head of League (manage_seasons) publishes and reopens; core checks it too. */
+  /** Moves a team between accepted and waitlisted. Where it sits doesn't change. */
+  async toggleWaitlist(card: BoardCard): Promise<void> {
+    const boardId = this.boardId();
+    if (!boardId) return;
+    const waitlisted = !card.team.waitlisted;
+    const result = await this.run(() => this.board.setWaitlisted(boardId, card.team.teamId, waitlisted));
+    if (!result) return;
+    this.view.update(view =>
+      view
+        ? {
+            ...view,
+            teams: view.teams.map(team =>
+              team.teamId === card.team.teamId ? { ...team, reviewStatus: result.reviewStatus, waitlisted } : team,
+            ),
+          }
+        : view,
+    );
+    this.notice.set(`${card.team.teamName} ${waitlisted ? 'moved to the waitlist' : 'accepted'}.`);
+  }
+
+  /** Head of League (manage_seasons) sets the lobby count, publishes, reopens and starts rounds; core checks it too. */
   canPublish(): boolean {
     return this.auth.can('manage_seasons');
+  }
+
+  canToggleWaitlist(card: BoardCard): boolean {
+    return (
+      !!this.view()?.requiresAcceptance &&
+      card.team.teamStatus !== 'dropped' &&
+      (card.team.reviewStatus === 'accepted' || card.team.reviewStatus === 'waitlisted')
+    );
+  }
+
+  /** For a team on the waitlist: the lobby its ELO fits best, as a hint for filling a spot. */
+  fitsLobby(card: BoardCard): number | null {
+    const layout = this.layout();
+    return layout ? closestLobby(card.team, layout.lobbies) : null;
   }
 
   setExportLobby(value: string): void {
     this.exportLobby.set(value === '' ? null : Number(value));
   }
 
-  private exportTable(): { rows: string[][]; teams: number; name: string } | null {
+  private exportTable(): {
+    rows: string[][];
+    teams: number;
+    name: string;
+  } | null {
     const layout = this.layout();
     if (!layout) return null;
     const lobby = this.exportLobby();
     const rows = exportRows(layout.lobbies, lobby);
     const season = this.seasonName() || 'season';
-    return { rows: [EXPORT_HEADERS, ...rows], teams: rows.length, name: lobby === null ? `${season} lobbies` : `${season} lobby ${lobby}` };
+    return {
+      rows: [EXPORT_HEADERS, ...rows],
+      teams: rows.length,
+      name: lobby === null ? `${season} lobbies` : `${season} lobby ${lobby}`,
+    };
   }
 
   /** Copies the lobbies as tab-separated rows, which paste into Google Sheets as cells. */
@@ -537,7 +655,9 @@ export class AdminLobbiesComponent implements OnDestroy {
   downloadExport(): void {
     const table = this.exportTable();
     if (!table) return;
-    const blob = new Blob([toCsv(table.rows)], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob([toCsv(table.rows)], {
+      type: 'text/csv;charset=utf-8',
+    });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = `${table.name.replace(/\s+/g, '-').toLowerCase()}.csv`;
@@ -546,15 +666,7 @@ export class AdminLobbiesComponent implements OnDestroy {
     this.notice.set(`Downloaded ${table.teams} teams (${table.name}).`);
   }
 
-  setLobbySize(value: string): void {
-    const size = Number(value);
-    if (Number.isInteger(size) && size >= 2 && size <= 40) this.lobbySize.set(size);
-  }
-
-  private async run<T>(
-    action: () => Promise<{ ok: true; value: T } | { ok: false; error: string }>,
-    success?: string,
-  ): Promise<T | null> {
+  private async run<T>(action: () => Promise<{ ok: true; value: T } | { ok: false; error: string }>, success?: string): Promise<T | null> {
     this.busy.set(true);
     this.error.set(null);
     this.notice.set(null);
@@ -601,7 +713,22 @@ export class AdminLobbiesComponent implements OnDestroy {
     if (team.teamStatus === 'dropped') return 'Dropped';
     if (team.eligible) return null;
     if (!team.reviewStatus) return 'No application';
-    return { pending: 'Not reviewed', waitlisted: 'Waitlisted', rejected: 'Not accepted', accepted: null }[team.reviewStatus];
+    return {
+      pending: 'Not reviewed',
+      waitlisted: 'Waitlisted',
+      rejected: 'Not accepted',
+      accepted: null,
+    }[team.reviewStatus];
+  }
+
+  private matching(cards: BoardCard[]): BoardCard[] {
+    const query = this.filter().trim().toLowerCase();
+    if (!query) return cards;
+    return cards.filter(
+      card =>
+        card.team.teamName.toLowerCase().includes(query) ||
+        card.team.players.some(player => player.displayName.toLowerCase().includes(query)),
+    );
   }
 
   ago(iso: string): string {
