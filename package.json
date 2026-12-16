@@ -32,6 +32,8 @@
     "@angular/router": "^22.3.2",
     "@nhost/nhost-js": "^3.3.0",
     "@vesa-gg/core": "github:vesa-gg/core#v0.12.0",
+    "graphql": "^16.15.0",
+    "graphql-ws": "^6.5.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.1"

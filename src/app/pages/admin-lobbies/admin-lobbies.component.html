@@ -1,0 +1,235 @@
+<div class="page">
+  <div class="page-header">
+    <a routerLink="/league" class="back-link">← League Overview</a>
+    <h1>Lobby Sorting</h1>
+    <p class="lede">Lobby 1 is the strongest. Drag teams into place; everyone on this page sees each move as it happens.</p>
+  </div>
+
+  @if (!authReady()) {
+    <p class="muted center">Loading…</p>
+  } @else if (!auth.signedIn()) {
+    <div class="card narrow">
+      <h2>Sign In to Sort Lobbies</h2>
+      <p>League admins sort accepted teams into lobbies here.</p>
+      <button type="button" class="btn primary" (click)="signIn()">Sign in with Discord</button>
+    </div>
+  } @else {
+    <div class="toolbar">
+      <label class="field">
+        <span>Season</span>
+        <select [value]="seasonId() ?? ''" (change)="openSeason($any($event.target).value)" [disabled]="loading()">
+          @for (season of seasons(); track season.id) {
+            <option [value]="season.id">{{ season.name }}</option>
+          }
+        </select>
+      </label>
+
+      @if (live(); as board) {
+        <span class="status" [class.published]="board.status === 'published'">
+          @if (board.status === 'published') {
+            Published{{ board.publishedByName ? ' by ' + board.publishedByName : '' }}{{ board.publishedAt ? ', ' + ago(board.publishedAt) : '' }}
+          } @else {
+            Draft
+          }
+        </span>
+        <span class="live" [class.on]="liveStatus() === 'live'" [title]="liveStatus() === 'live' ? 'Changes appear as they happen' : 'Reconnecting; the board reloads every few seconds meanwhile'">
+          <span class="dot"></span>{{ liveStatus() === 'live' ? 'Live' : liveStatus() === 'connecting' ? 'Connecting' : 'Reconnecting' }}
+        </span>
+
+        <span class="spacer"></span>
+
+        <span class="counts">{{ placedCount() }} placed · {{ layout()?.unsorted?.length ?? 0 }} unsorted</span>
+
+        @if (board.status === 'draft') {
+          <div class="group" role="group" aria-label="Lobby count">
+            <button type="button" class="btn small ghost" (click)="changeLobbyCount(-1)" [disabled]="busy() || board.lobbyCount <= 1" aria-label="Remove the last lobby">−</button>
+            <span class="num">{{ board.lobbyCount }} {{ board.lobbyCount === 1 ? 'lobby' : 'lobbies' }}</span>
+            <button type="button" class="btn small ghost" (click)="changeLobbyCount(1)" [disabled]="busy() || board.lobbyCount >= 50" aria-label="Add a lobby">+</button>
+          </div>
+          <button type="button" class="btn small ghost" (click)="confirming.set('seed')" [disabled]="busy()">Seed by ELO</button>
+          <button type="button" class="btn small primary" (click)="confirming.set('publish')" [disabled]="busy()">Publish lobbies</button>
+        } @else {
+          <button type="button" class="btn small ghost" (click)="reopen()" [disabled]="busy()">Reopen for changes</button>
+        }
+        <button type="button" class="btn small ghost" (click)="refresh()" title="Reload the whole board">Reload</button>
+      }
+    </div>
+
+    @if (confirming() === 'seed') {
+      <div class="confirm">
+        <span>
+          Replace {{ placedCount() > 0 ? 'every placement' : 'the empty board' }} with all eligible teams sorted by combined ELO,
+          <label class="inline">
+            <input type="number" min="2" max="40" [value]="lobbySize()" (change)="setLobbySize($any($event.target).value)" />
+          </label>
+          to a lobby?
+        </span>
+        <button type="button" class="btn small primary" (click)="seed()" [disabled]="busy()">Seed</button>
+        <button type="button" class="btn small ghost" (click)="confirming.set(null)">Cancel</button>
+      </div>
+    }
+    @if (confirming() === 'publish') {
+      <div class="confirm">
+        <span>
+          Publish and freeze these lobbies?
+          @if ((layout()?.unsorted?.length ?? 0) > 0) {
+            <strong>{{ layout()?.unsorted?.length }} eligible teams are still unsorted.</strong>
+          }
+          Anyone can reopen them later.
+        </span>
+        <button type="button" class="btn small primary" (click)="publish()" [disabled]="busy()">Publish</button>
+        <button type="button" class="btn small ghost" (click)="confirming.set(null)">Cancel</button>
+      </div>
+    }
+
+    @if (error()) {
+      <div class="message error" role="alert">
+        {{ error() }}
+        <button type="button" class="close" (click)="error.set(null)" aria-label="Dismiss">×</button>
+      </div>
+    }
+    @if (notice()) {
+      <div class="message notice" role="status">
+        {{ notice() }}
+        <button type="button" class="close" (click)="notice.set(null)" aria-label="Dismiss">×</button>
+      </div>
+    }
+
+    @if (loading()) {
+      <p class="muted center">Loading the board…</p>
+    }
+
+    @if (layout(); as layout) {
+      <div class="board" [class.frozen]="published()">
+        <!-- Unsorted pool -->
+        <section
+          class="column pool"
+          [class.drop-target]="dropHint()?.lobby === null && draggingTeamId()"
+          (dragover)="onColumnDragOver($event, null, layout.unsorted)"
+          (drop)="onDrop($event, null)"
+          aria-label="Unsorted teams"
+        >
+          <header class="column-head">
+            <h2>Unsorted</h2>
+            <span class="meta">{{ layout.unsorted.length }} teams · strongest first</span>
+          </header>
+          <input class="search" type="search" placeholder="Find a team or player" [value]="filter()" (input)="filter.set($any($event.target).value)" />
+          <div class="cards">
+            @for (card of visibleUnsorted(); track card.team.teamId) {
+              <ng-container *ngTemplateOutlet="cardTpl; context: { card: card, lobby: null, cards: layout.unsorted }" />
+            } @empty {
+              <p class="empty">{{ filter() ? 'No match' : 'Every eligible team is placed' }}</p>
+            }
+          </div>
+          @if (layout.ineligible.length > 0) {
+            <details class="ineligible">
+              <summary>{{ layout.ineligible.length }} not eligible</summary>
+              <p class="hint">
+                @if (view()?.requiresAcceptance) { Teams that dropped or whose application isn't accepted. }
+                @else { Teams that dropped. }
+              </p>
+              @for (card of layout.ineligible; track card.team.teamId) {
+                <ng-container *ngTemplateOutlet="cardTpl; context: { card: card, lobby: null, cards: layout.ineligible }" />
+              }
+            </details>
+          }
+        </section>
+
+        <!-- Lobbies -->
+        <div class="lobbies">
+          @for (column of layout.lobbies; track column.lobby) {
+            <section
+              class="column"
+              [class.drop-target]="dropHint()?.lobby === column.lobby && draggingTeamId()"
+              (dragover)="onColumnDragOver($event, column.lobby, column.cards)"
+              (drop)="onDrop($event, column.lobby)"
+              [attr.aria-label]="'Lobby ' + column.lobby"
+            >
+              <header class="column-head">
+                <h2>Lobby {{ column.lobby }}</h2>
+                <span class="meta">
+                  <span [class.over]="column.cards.length > lobbyCapacity" [title]="'An Apex lobby holds ' + lobbyCapacity + ' teams'">{{ column.cards.length }}/{{ lobbyCapacity }}</span>
+                  @if (column.averageElo !== null) { · avg {{ column.averageElo.toLocaleString() }} }
+                </span>
+              </header>
+              <div class="cards">
+                @for (card of column.cards; track card.team.teamId) {
+                  @if (hintAt(column.lobby, column.cards, card)) { <div class="marker"></div> }
+                  <ng-container *ngTemplateOutlet="cardTpl; context: { card: card, lobby: column.lobby, cards: column.cards }" />
+                }
+                @if (hintAt(column.lobby, column.cards, null)) { <div class="marker"></div> }
+                @if (column.cards.length === 0) {
+                  <p class="empty">Drop teams here</p>
+                }
+              </div>
+            </section>
+          }
+        </div>
+      </div>
+
+      <!-- Activity -->
+      @if (live(); as board) {
+        <section class="activity">
+          <h2>Activity</h2>
+          @for (entry of board.log; track entry.id) {
+            <div class="entry">
+              <span class="who">{{ entry.actorName }}</span>
+              <span class="what">{{ describe(entry) }}</span>
+              <span class="when" [title]="entry.createdAt">{{ ago(entry.createdAt) }}</span>
+              @if (undoable().has(entry.id) && board.status === 'draft') {
+                <button type="button" class="btn tiny ghost" (click)="undo(entry)" [disabled]="busy()">Undo</button>
+              }
+            </div>
+          } @empty {
+            <p class="empty">No changes yet.</p>
+          }
+        </section>
+      }
+    }
+  }
+</div>
+
+<ng-template #cardTpl let-card="card" let-lobby="lobby" let-cards="cards">
+  <article
+    class="team"
+    [class.held]="!!card.heldBy"
+    [class.mine]="card.heldByMe"
+    [class.pending]="card.pending"
+    [class.dragging]="draggingTeamId() === card.team.teamId"
+    [class.flagged]="!!flag(card)"
+    [attr.draggable]="canDrag(card)"
+    (dragstart)="onDragStart($event, card)"
+    (dragend)="onDragEnd()"
+    (dragover)="onCardDragOver($event, lobby, cards, card)"
+  >
+    <div class="row">
+      <span class="name">{{ card.team.teamName }}</span>
+      <span class="elo" [title]="eloTitle(card)">{{ elo(card) }}</span>
+    </div>
+    <div class="players">{{ players(card) }}</div>
+    <div class="foot">
+      <div class="badges">
+        @for (division of prevDivisions(card); track division) {
+          <span class="badge" title="Previous season division">{{ division }}</span>
+        }
+        @if (card.team.affinityScore !== null) {
+          <span class="badge score" title="Reviewers' affinity score">Fit {{ card.team.affinityScore }}</span>
+        }
+        @if (flag(card); as text) {
+          <span class="badge warn">{{ text }}</span>
+        }
+      </div>
+      @if (!published() && !card.heldBy && (card.team.eligible || card.lobby !== null)) {
+        <select class="move" [attr.aria-label]="'Move ' + card.team.teamName" title="Move to another lobby" (change)="moveTo(card, $any($event.target).value)">
+          <option value="" [selected]="card.lobby === null">Unsorted</option>
+          @for (n of lobbyOptions(); track n) {
+            <option [value]="n" [selected]="card.lobby === n">L{{ n }}</option>
+          }
+        </select>
+      }
+    </div>
+    @if (card.heldBy) {
+      <div class="holder">{{ card.heldBy }} is moving this</div>
+    }
+  </article>
+</ng-template>

@@ -13,6 +13,7 @@ import { handleLeagueSeasonsRoute } from './league-seasons';
 import { handleLeagueTeamsRoute } from './league-teams';
 import { handleLeagueSignup, LEAGUE_SIGNUP_PATH } from './league-signup';
 import { handleSignupEditRoute } from './league-signup-edit';
+import { handleLobbyBoardRoute } from './lobby-board';
 import { handleMeRoute } from './me';
 import { proxyHuggingFace } from './proxies';
 import { handleVtsSignupsRoute } from './vts';
@@ -73,6 +74,11 @@ export default {
     const leagueSeasons = handleLeagueSeasonsRoute(request, url, env, ctx);
     if (leagueSeasons) {
       return leagueSeasons;
+    }
+
+    const lobbyBoard = handleLobbyBoardRoute(request, url, env, ctx);
+    if (lobbyBoard) {
+      return lobbyBoard;
     }
 
     const vtsSignups = handleVtsSignupsRoute(request, url, env, ctx);

@@ -38,6 +38,8 @@ export const environment = {
     // VESA Ultimate Team cards: /vut gallery and the "Season rewards" section
     // on player profiles. Mock-up, built from the existing scrim/league files.
     vutCards: true,
+    // /admin/lobbies (league admins sort teams into lobbies together) and its account-menu link.
+    lobbyBoard: true,
     // /admin preview: mock data until Discord login (#78).
     adminPreview: true
   }
