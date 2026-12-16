@@ -25,6 +25,8 @@ import { resolveCaller } from './me';
 //   POST /api/admin/league/lobby-board/seed     { seasonId, lobbySize? } -> SeedResult
 //   POST /api/admin/league/lobby-board/publish  { seasonId }             -> { unsorted }
 //   POST /api/admin/league/lobby-board/reopen   { seasonId }             -> { status: 'draft' }
+//   POST /api/admin/league/lobby-board/keep-viewing                      -> { viewerExpiresAt }
+//        renews the caller's Hasura read access; the open page calls it every 30 minutes
 //
 //   Authorization: Bearer <Nhost access token>
 //
@@ -34,7 +36,7 @@ import { resolveCaller } from './me';
 export const LOBBY_BOARD_PATH = '/api/admin/league/lobby-board';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ACTIONS = ['claim', 'release', 'move', 'undo', 'lobbies', 'seed', 'publish', 'reopen'] as const;
+const ACTIONS = ['claim', 'release', 'move', 'undo', 'lobbies', 'seed', 'publish', 'reopen', 'keep-viewing'] as const;
 type Action = (typeof ACTIONS)[number];
 
 export function handleLobbyBoardRoute(
@@ -65,6 +67,10 @@ export function handleLobbyBoardRoute(
     return jsonResponse({ error: 'Method not allowed' }, 405);
   }
   return respond(url, async () => {
+    if (action === 'keep-viewing') {
+      const caller = await resolveCaller(request, url, env, ctx);
+      return service(env).keepViewing(actorFor(caller), caller.user.id);
+    }
     const body = await readJson(request);
     const seasonId = uuid(body['seasonId'], 'seasonId');
     const actor = actorFor(await resolveCaller(request, url, env, ctx));

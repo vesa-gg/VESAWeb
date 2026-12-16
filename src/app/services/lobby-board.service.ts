@@ -151,6 +151,11 @@ export class LobbyBoardService {
     return this.post('reopen', { seasonId });
   }
 
+  /** Renews this browser's read access to the board (the live subscription) for a few more hours. */
+  keepViewing(): Promise<ApiResult<{ viewerExpiresAt: string }>> {
+    return this.post('keep-viewing', {});
+  }
+
   /**
    * Streams the board from Hasura until the returned function is called.
    * Reconnects on its own (Hasura closes the socket when the access token

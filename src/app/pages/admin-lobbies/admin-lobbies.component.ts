@@ -39,6 +39,13 @@ const PENDING_TIMEOUT_MS = 8000;
 /** While the stream is down, reload the board this often. */
 const FALLBACK_POLL_MS = 10000;
 const DEFAULT_LOBBY_SIZE = 20;
+/**
+ * Renew the browser's read access this often. The Worker grants a few
+ * hours, so the page keeps its live updates however long it stays open.
+ */
+const KEEP_VIEWING_MS = 30 * 60 * 1000;
+/** At most one reload this often when the stream says access lapsed. */
+const RELOAD_THROTTLE_MS = 10000;
 /** Teams an Apex custom lobby holds. */
 const LOBBY_CAPACITY = 20;
 
@@ -130,6 +137,7 @@ export class AdminLobbiesComponent implements OnDestroy {
   private lastPoll = 0;
   private drag: { teamId: string; claim: Promise<boolean>; dropped: boolean } | null = null;
   private reloadingTeams = false;
+  private lastAccessReload = 0;
 
   constructor() {
     void this.auth.ready.then(() => {
@@ -142,6 +150,7 @@ export class AdminLobbiesComponent implements OnDestroy {
         this.expirePending();
         void this.pollWhileOffline();
       }, CLOCK_TICK_MS),
+      setInterval(() => void this.keepViewing(), KEEP_VIEWING_MS),
     );
   }
 
@@ -208,7 +217,14 @@ export class AdminLobbiesComponent implements OnDestroy {
   }
 
   private onLiveBoard(seasonId: string, board: LiveBoard | null): void {
-    if (this.seasonId() !== seasonId || !board) return;
+    if (this.seasonId() !== seasonId) return;
+    if (!board) {
+      // Hasura hides the board once this browser's read access has run out
+      // (e.g. the laptop slept through a renewal). Loading it again renews
+      // the access, or shows why it can't (no longer a league admin).
+      void this.reloadAfterLapse(seasonId);
+      return;
+    }
     this.live.set(board);
     // Drop sent moves the stream now shows where the server put them.
     const placed = new Map(board.placements.map(p => [p.teamId, p]));
@@ -224,6 +240,21 @@ export class AdminLobbiesComponent implements OnDestroy {
     if (board.placements.some(p => !known.has(p.teamId))) {
       void this.reloadTeams();
     }
+  }
+
+  private async reloadAfterLapse(seasonId: string): Promise<void> {
+    if (Date.now() - this.lastAccessReload < RELOAD_THROTTLE_MS) return;
+    this.lastAccessReload = Date.now();
+    const loaded = await this.board.load(seasonId);
+    if (this.seasonId() !== seasonId) return;
+    if (loaded.ok) this.applyView(loaded.value);
+    else this.error.set(loaded.error);
+  }
+
+  private async keepViewing(): Promise<void> {
+    if (!this.seasonId()) return;
+    const renewed = await this.board.keepViewing();
+    if (!renewed.ok && renewed.status === 403) this.error.set(renewed.error);
   }
 
   private onLiveStatus(status: LiveStatus): void {
