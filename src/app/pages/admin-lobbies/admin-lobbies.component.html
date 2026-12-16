@@ -47,10 +47,13 @@
             <button type="button" class="btn small ghost" (click)="changeLobbyCount(1)" [disabled]="busy() || board.lobbyCount >= 50" aria-label="Add a lobby">+</button>
           </div>
           <button type="button" class="btn small ghost" (click)="confirming.set('seed')" [disabled]="busy()">Seed by ELO</button>
-          <button type="button" class="btn small primary" (click)="confirming.set('publish')" [disabled]="busy()">Publish lobbies</button>
-        } @else {
+          @if (canPublish()) {
+            <button type="button" class="btn small primary" (click)="confirming.set('publish')" [disabled]="busy()">Publish lobbies</button>
+          }
+        } @else if (canPublish()) {
           <button type="button" class="btn small ghost" (click)="reopen()" [disabled]="busy()">Reopen for changes</button>
         }
+        <button type="button" class="btn small ghost" (click)="confirming.set(confirming() === 'export' ? null : 'export')">Export</button>
         <button type="button" class="btn small ghost" (click)="refresh()" title="Reload the whole board">Reload</button>
       }
     </div>
@@ -66,6 +69,25 @@
         </span>
         <button type="button" class="btn small primary" (click)="seed()" [disabled]="busy()">Seed</button>
         <button type="button" class="btn small ghost" (click)="confirming.set(null)">Cancel</button>
+      </div>
+    }
+    @if (confirming() === 'export') {
+      <div class="confirm">
+        <span>
+          Export
+          <label class="inline">
+            <select [value]="exportLobby() ?? ''" (change)="setExportLobby($any($event.target).value)" aria-label="Lobbies to export">
+              <option value="">all lobbies</option>
+              @for (n of lobbyOptions(); track n) {
+                <option [value]="n">lobby {{ n }}</option>
+              }
+            </select>
+          </label>
+          : each team in board order with its players and Discord IDs.
+        </span>
+        <button type="button" class="btn small primary" (click)="copyExport()">Copy for Sheets</button>
+        <button type="button" class="btn small ghost" (click)="downloadExport()">Download CSV</button>
+        <button type="button" class="btn small ghost" (click)="confirming.set(null)">Close</button>
       </div>
     }
     @if (confirming() === 'publish') {

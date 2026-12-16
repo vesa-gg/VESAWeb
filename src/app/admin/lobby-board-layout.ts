@@ -216,3 +216,59 @@ export function timeAgo(iso: string, now: number): string {
   if (hours < 24) return `${hours}h ago`;
   return new Date(iso).toLocaleDateString();
 }
+
+export const EXPORT_HEADERS = [
+  'Lobby',
+  'Seed',
+  'Team',
+  'Combined ELO',
+  'Player 1',
+  'Player 1 Discord ID',
+  'Player 2',
+  'Player 2 Discord ID',
+  'Player 3',
+  'Player 3 Discord ID',
+];
+
+/**
+ * One row per team for the export: lobby, its place in the lobby (1 = top),
+ * team, combined ELO and the three players. `lobby` null exports every lobby.
+ */
+export function exportRows(lobbies: LobbyColumn[], lobby: number | null): string[][] {
+  const rows: string[][] = [];
+  for (const column of lobbies) {
+    if (lobby !== null && column.lobby !== lobby) continue;
+    column.cards.forEach((card, i) => {
+      const players = [0, 1, 2].flatMap(slot => {
+        const player = card.team.players[slot];
+        return [player?.displayName ?? '', player?.discordId ?? ''];
+      });
+      rows.push([
+        String(column.lobby),
+        String(i + 1),
+        card.team.teamName,
+        card.team.combinedElo === null ? '' : String(card.team.combinedElo),
+        ...players,
+      ]);
+    });
+  }
+  return rows;
+}
+
+/** Tab-separated, for pasting into Google Sheets. Tabs and newlines in names become spaces. */
+export function toTsv(rows: string[][]): string {
+  return rows.map(row => row.map(cell => cell.replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
+}
+
+/**
+ * CSV for a download. Cells that a spreadsheet would read as a formula
+ * (starting with = + - @) get a leading apostrophe, so a team name can't run
+ * as one; Discord IDs are quoted so they stay text.
+ */
+export function toCsv(rows: string[][]): string {
+  const cell = (value: string) => {
+    const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+    return /[",\n\r]/.test(safe) || /^\d{15,}$/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  return rows.map(row => row.map(cell).join(',')).join('\r\n') + '\r\n';
+}

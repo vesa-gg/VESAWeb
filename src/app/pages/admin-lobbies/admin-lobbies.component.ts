@@ -8,7 +8,11 @@ import {
   BoardCard,
   PendingMove,
   buildLayout,
+  EXPORT_HEADERS,
   describeLogEntry,
+  exportRows,
+  toCsv,
+  toTsv,
   dropIndex,
   dropSpot,
   lobbyLabel,
@@ -31,7 +35,7 @@ interface SentMove extends PendingMove {
   sentAt: number;
 }
 
-type Confirming = 'seed' | 'publish' | null;
+type Confirming = 'seed' | 'publish' | 'export' | null;
 
 const CLOCK_TICK_MS = 5000;
 /** Stop showing a sent move after this long even if the stream never confirms it. */
@@ -89,6 +93,8 @@ export class AdminLobbiesComponent implements OnDestroy {
   readonly filter = signal('');
   readonly lobbySize = signal(DEFAULT_LOBBY_SIZE);
   readonly confirming = signal<Confirming>(null);
+  /** Which lobby the export covers; null for all of them. */
+  readonly exportLobby = signal<number | null>(null);
   readonly dropHint = signal<{ lobby: number | null; index: number } | null>(null);
   readonly draggingTeamId = signal<string | null>(null);
   private readonly sent = signal<SentMove[]>([]);
@@ -496,6 +502,48 @@ export class AdminLobbiesComponent implements OnDestroy {
     const seasonId = this.seasonId();
     if (!seasonId) return;
     await this.run(() => this.board.undo(seasonId, entry.id));
+  }
+
+  /** Head of League (manage_seasons) publishes and reopens; core checks it too. */
+  canPublish(): boolean {
+    return this.auth.can('manage_seasons');
+  }
+
+  setExportLobby(value: string): void {
+    this.exportLobby.set(value === '' ? null : Number(value));
+  }
+
+  private exportTable(): { rows: string[][]; teams: number; name: string } | null {
+    const layout = this.layout();
+    if (!layout) return null;
+    const lobby = this.exportLobby();
+    const rows = exportRows(layout.lobbies, lobby);
+    const season = this.seasonName() || 'season';
+    return { rows: [EXPORT_HEADERS, ...rows], teams: rows.length, name: lobby === null ? `${season} lobbies` : `${season} lobby ${lobby}` };
+  }
+
+  /** Copies the lobbies as tab-separated rows, which paste into Google Sheets as cells. */
+  async copyExport(): Promise<void> {
+    const table = this.exportTable();
+    if (!table) return;
+    try {
+      await navigator.clipboard.writeText(toTsv(table.rows));
+      this.notice.set(`Copied ${table.teams} teams (${table.name}). Paste into the sheet.`);
+    } catch {
+      this.error.set('The browser blocked copying; use Download instead');
+    }
+  }
+
+  downloadExport(): void {
+    const table = this.exportTable();
+    if (!table) return;
+    const blob = new Blob([toCsv(table.rows)], { type: 'text/csv;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${table.name.replace(/\s+/g, '-').toLowerCase()}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    this.notice.set(`Downloaded ${table.teams} teams (${table.name}).`);
   }
 
   setLobbySize(value: string): void {

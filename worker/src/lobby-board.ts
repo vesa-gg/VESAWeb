@@ -30,7 +30,8 @@ import { resolveCaller } from './me';
 //
 //   Authorization: Bearer <Nhost access token>
 //
-// The caller is verified like /api/me; core checks league_admin itself.
+// The caller is verified like /api/me; core checks league_admin itself, and
+// manage_seasons (Head of League) for publish and reopen.
 // Errors: 400 bad request, 403 not a league admin, 409 the board can't do
 // that now (published, someone else holds the team, it changed meanwhile).
 export const LOBBY_BOARD_PATH = '/api/admin/league/lobby-board';
@@ -112,7 +113,9 @@ async function respond(url: URL, run: () => Promise<unknown>): Promise<Response>
     });
   } catch (err) {
     if (err instanceof UnauthorizedError) {
-      return jsonResponse({ error: 'League admins only' }, 403);
+      const message =
+        err.permission === 'manage_seasons' ? 'Only Head of League can publish or reopen the lobbies' : 'League admins only';
+      return jsonResponse({ error: message }, 403);
     }
     if (err instanceof LobbyBoardValidationError) {
       return jsonResponse({ error: err.message }, 400);

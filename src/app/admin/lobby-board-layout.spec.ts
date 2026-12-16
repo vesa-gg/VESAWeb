@@ -1,5 +1,5 @@
 import type { LobbyBoardTeam, LobbyClaim, LobbyPlacement } from '@vesa-gg/core/web';
-import { buildLayout, describeLogEntry, dropIndex, dropSpot, undoableIds } from './lobby-board-layout';
+import { buildLayout, describeLogEntry, dropIndex, dropSpot, exportRows, toCsv, toTsv, undoableIds } from './lobby-board-layout';
 import type { LiveLogEntry } from '../services/lobby-board.service';
 
 const team = (teamId: string, combinedElo: number | null, eligible = true): LobbyBoardTeam => ({
@@ -132,5 +132,40 @@ describe('activity log', () => {
       entry({ id: 'seed-1', action: 'seed' }),
     ];
     expect([...undoableIds(log)].sort()).toEqual(['move-2', 'undo-1']);
+  });
+});
+
+describe('export', () => {
+  const withPlayers = (teamId: string, elo: number | null): LobbyBoardTeam => ({
+    ...team(teamId, elo),
+    players: [1, 2, 3].map(n => ({
+      playerId: `${teamId}${n}`,
+      displayName: `${teamId.toUpperCase()} P${n}`,
+      discordId: `10000000000000000${n}`,
+      elo: null,
+      apexRank: null,
+      platform: null,
+      prevSeasonDivision: null,
+    })),
+  });
+  const teams = [withPlayers('a', 9000), withPlayers('b', 8000), withPlayers('c', null)];
+  const layout = buildLayout(teams, 2, [placed('b', 1, 1), placed('a', 1, 2), placed('c', 2, 1)], [], [], NOW, null);
+
+  it('lists each lobby in board order, or one lobby', () => {
+    const all = exportRows(layout.lobbies, null);
+    expect(all.map(row => row.slice(0, 4))).toEqual([
+      ['1', '1', 'B', '8000'],
+      ['1', '2', 'A', '9000'],
+      ['2', '1', 'C', ''],
+    ]);
+    expect(all[0].slice(4, 6)).toEqual(['B P1', '100000000000000001']);
+    expect(exportRows(layout.lobbies, 2).map(row => row[2])).toEqual(['C']);
+  });
+
+  it('keeps names from breaking or running as formulas', () => {
+    expect(toTsv([['a\tb', 'c']])).toBe('a b\tc');
+    expect(toCsv([['=HYPERLINK("x")', 'Team, Inc', '100000000000000001']])).toBe(
+      `"'=HYPERLINK(""x"")","Team, Inc","100000000000000001"\r\n`,
+    );
   });
 });
