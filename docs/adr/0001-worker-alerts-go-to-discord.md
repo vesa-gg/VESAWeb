@@ -1,6 +1,6 @@
 # 0001. The Worker's alerts go to the Discord alert channel
 
-_Status: proposed._
+_Status: accepted (2026-12-16)._
 
 ## Context
 
