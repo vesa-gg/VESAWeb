@@ -4,6 +4,7 @@ import {
   ApplicationQuestion,
   ApplicationSection,
   LeagueApplicationAnswers,
+  answerProblem,
   visibleQuestions,
 } from '../../services/league-application.service';
 
@@ -11,7 +12,9 @@ import {
  * Renders one section of a league application from its questions (stored in
  * Nhost). Follow-up questions appear only when their condition is met. In
  * edit mode answers are changed in place on `answers` and `changed` fires
- * after every edit; with `readonly` it shows the answers as text.
+ * after every edit; with `readonly` it shows the answers as text. With
+ * `showErrors` (after the person tried to continue) each question that still
+ * needs an answer says so.
  */
 @Component({
   selector: 'app-application-questions',
@@ -19,7 +22,7 @@ import {
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @for (q of visibleQuestions(); track q.key) {
-      <div class="field-group" [class.follow-up]="q.showIf">
+      <div class="field-group" [class.follow-up]="q.showIf" [id]="'q-' + q.key" tabindex="-1">
         <label class="question" [attr.for]="!readonly && q.type === 'text' ? 'app-' + q.key : null" [id]="'label-' + q.key">
           {{ q.label }}
           @if (!readonly) {
@@ -83,6 +86,9 @@ import {
               </div>
             }
           }
+          @if (showErrors && problem(q); as message) {
+            <span class="field-error" [id]="'err-' + q.key">{{ message }}</span>
+          }
         }
       </div>
     }
@@ -91,6 +97,8 @@ import {
   // defines for its own inputs don't reach these; they're repeated here.
   styles: [`
     .field-group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1.25rem; }
+    .field-group:focus { outline: none; }
+    .field-error { font-size: 0.76rem; color: var(--vesa-red); line-height: 1.5; }
     .question { font-size: 0.95rem; line-height: 1.5; color: var(--vesa-text); }
     .required { color: var(--vesa-red); margin-left: 2px; }
     .field-hint { font-size: 0.76rem; color: var(--vesa-faint); line-height: 1.5; }
@@ -151,11 +159,17 @@ export class ApplicationQuestionsComponent {
   @Input({ required: true }) section!: ApplicationSection;
   @Input({ required: true }) answers: LeagueApplicationAnswers = {};
   @Input() readonly = false;
+  /** Shows what each question still needs; set once the person tried to continue. */
+  @Input() showErrors = false;
   @Output() changed = new EventEmitter<void>();
 
   visibleQuestions(): ApplicationQuestion[] {
     // All sections: a follow-up's parent can be in another section.
     return visibleQuestions(this.questions, this.answers).filter(q => q.section === this.section);
+  }
+
+  problem(q: ApplicationQuestion): string | null {
+    return answerProblem(q, this.answers);
   }
 
   textAnswer(key: string): string {

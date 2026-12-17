@@ -87,23 +87,41 @@ export function visibleQuestions(
   });
 }
 
+/** Why a shown question's answer isn't valid yet, for the person filling it in; null when it is. */
+export function answerProblem(question: ApplicationQuestion, answers: LeagueApplicationAnswers): string | null {
+  const answer = currentAnswer(question, answers[question.key]);
+  if (question.type === 'text') {
+    const text = (answer as string).trim();
+    if (question.maxLength && text.length > question.maxLength) {
+      return `Keep it to ${question.maxLength} characters`;
+    }
+    return question.required && !text ? 'Answer this question' : null;
+  }
+  if (!question.required || answer.length > 0) return null;
+  return question.type === 'multi' ? 'Pick at least one answer' : 'Pick an answer';
+}
+
+/** The shown questions in a section whose answers aren't valid yet, in form order. */
+export function sectionProblems(
+  questions: ApplicationQuestion[],
+  section: ApplicationSection,
+  answers: LeagueApplicationAnswers,
+): { question: ApplicationQuestion; message: string }[] {
+  return visibleQuestions(questions, answers)
+    .filter(q => q.section === section)
+    .flatMap(question => {
+      const message = answerProblem(question, answers);
+      return message ? [{ question, message }] : [];
+    });
+}
+
 /** Whether every shown, required question in a section has a valid answer. */
 export function isSectionComplete(
   questions: ApplicationQuestion[],
   section: ApplicationSection,
   answers: LeagueApplicationAnswers,
 ): boolean {
-  return visibleQuestions(questions, answers)
-    .filter(q => q.section === section)
-    .every(q => {
-      const answer = currentAnswer(q, answers[q.key]);
-      if (q.type === 'text') {
-        const text = (answer as string).trim();
-        if (q.maxLength && text.length > q.maxLength) return false;
-        return !q.required || text.length > 0;
-      }
-      return !q.required || answer.length > 0;
-    });
+  return sectionProblems(questions, section, answers).length === 0;
 }
 
 /**

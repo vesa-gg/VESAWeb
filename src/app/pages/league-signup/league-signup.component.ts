@@ -1,4 +1,4 @@
-import { Component, DoCheck, OnInit, ChangeDetectionStrategy, effect, inject, untracked } from '@angular/core';
+import { Component, DoCheck, ElementRef, OnInit, ChangeDetectionStrategy, ViewChild, effect, inject, untracked } from '@angular/core';
 
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -25,6 +25,7 @@ import {
   LeagueApplicationService,
   answersToSubmit,
   isSectionComplete,
+  sectionProblems,
 } from '../../services/league-application.service';
 import { CurrentApplicationService } from '../../services/current-application.service';
 import {
@@ -72,6 +73,13 @@ interface SignupDraft {
   form: SignupForm;
   members: (LeagueMember | null)[];
   answers: LeagueApplicationAnswers;
+}
+
+/** Something on the current step that needs fixing before it can go on. */
+export interface FormProblem {
+  /** The id of the field to focus, as the error summary links to it. */
+  target: string;
+  message: string;
 }
 
 interface SignupStep {
@@ -128,6 +136,13 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   editResult: SignupEditResult | null = null;
   withdrawing = false;
   readonly requestStatusLabels = REQUEST_STATUS_LABELS;
+  /**
+   * Set when Next or Submit was pressed with something missing: the step then
+   * lists its problems at the top and beside each field until they're fixed.
+   * The buttons are never disabled (docs/adr/0002 in VESAWeb).
+   */
+  showErrors = false;
+  @ViewChild('errorSummary') private errorSummary?: ElementRef<HTMLElement>;
 
   submitted = false;
   /** The new team's id, for the link to its application. */
@@ -353,6 +368,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     this.formLoaded = false;
     this.formError = null;
     this.resetConfirmed = false;
+    this.showErrors = false;
     this.editResult = null;
     this.submitted = false;
   }
@@ -450,26 +466,96 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     localStorage.setItem(DISCORD_JOINED_KEY, 'true');
   }
 
-  /** Whether the current step is filled in. Step 1 also relies on the form's own validation. */
-  canContinue(step1Invalid: boolean): boolean {
-    if (!this.formLoaded) return false;
-    const section = this.currentSection();
-    if (!section) return !step1Invalid && this.rosterComplete();
-    return isSectionComplete(this.questions, section, this.answers);
-  }
-
   /** The application section the current step shows, or null on Team & Roster. */
   currentSection(): ApplicationSection | null {
     return this.steps[this.step - 1]?.section ?? null;
   }
 
-  next() {
-    if (this.step === 1) {
-      for (let i = 0; i < 3; i++) {
-        this.onOverstatBlur(i);
-        if (this.overstatErrors[i]) return;
-      }
+  /** What still needs fixing on the current step, in the order it appears. */
+  problems(): FormProblem[] {
+    if (!this.formLoaded) return [];
+    const section = this.currentSection();
+    const problems: FormProblem[] = section
+      ? sectionProblems(this.questions, section, this.answers).map(({ question, message }) => ({
+          target: `q-${question.key}`,
+          message: `${message}: ${question.label}`,
+        }))
+      : this.rosterProblems();
+    if (this.step === this.steps.length && this.confirmMissing()) {
+      problems.push({
+        target: 'resetConfirmed',
+        message: 'Confirm that saving sends your application back to pending review',
+      });
     }
+    return problems;
+  }
+
+  /** Team & Roster's problems: required fields, the three players, their Overstat links. */
+  private rosterProblems(): FormProblem[] {
+    const problems: FormProblem[] = [];
+    if (!this.form.teamName.trim()) problems.push({ target: 'teamName', message: 'Enter a team name' });
+    if (!this.form.compExperience.trim()) {
+      problems.push({ target: 'compExperience', message: "Describe your team's competitive experience" });
+    }
+    for (const idx of this.playerIndices) {
+      const n = idx + 1;
+      const player = this.form.players[idx];
+      if (!this.memberSelections[idx]) {
+        problems.push({ target: `disc-${idx}`, message: `Pick player ${n} from the League Discord` });
+      } else if (this.duplicateMember(idx)) {
+        problems.push({ target: `player-${idx}`, message: `Player ${n} is already on the roster` });
+      }
+      if (!player.rank) problems.push({ target: `rank-${idx}`, message: `Pick player ${n}'s rank` });
+      if (!player.vesaDivision) {
+        problems.push({ target: `div-${idx}`, message: `Pick player ${n}'s previous VESA division` });
+      }
+      if (this.overstatErrors[idx]) {
+        // A linked (locked) link has no field to focus, only the Linked pill.
+        const target = this.playerMeta[idx].overstatLocked ? `player-${idx}` : `overstat-${idx}`;
+        problems.push({ target, message: `Player ${n}'s Overstat link: ${this.overstatErrors[idx]}` });
+      } else if (!this.playerMeta[idx].overstatLocked && !player.overstatLink.trim()) {
+        problems.push({ target: `overstat-${idx}`, message: `Enter player ${n}'s Overstat link, or None` });
+      }
+      if (!player.platform) problems.push({ target: `platform-${idx}`, message: `Pick player ${n}'s platform` });
+    }
+    return problems;
+  }
+
+  /** The message beside one field, once the person has tried to go on. */
+  fieldProblem(target: string): string | null {
+    if (!this.showErrors) return null;
+    return this.problems().find(problem => problem.target === target)?.message ?? null;
+  }
+
+  /**
+   * Whether the current step can go on. If not, shows its problems and moves
+   * focus to the summary, so keyboard and screen reader users hear them too.
+   */
+  private checkStep(): boolean {
+    if (this.step === 1) this.playerIndices.forEach(i => this.onOverstatBlur(i));
+    if (this.problems().length === 0) {
+      this.showErrors = false;
+      return true;
+    }
+    this.showErrors = true;
+    setTimeout(() => {
+      const summary = this.errorSummary?.nativeElement;
+      summary?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      summary?.focus({ preventScroll: true });
+    });
+    return false;
+  }
+
+  /** A link in the error summary: focus its field. */
+  focusField(event: Event, target: string) {
+    event.preventDefault();
+    const field = document.getElementById(target);
+    field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    field?.focus({ preventScroll: true });
+  }
+
+  next() {
+    if (!this.checkStep()) return;
     if (this.step < this.steps.length) {
       this.step += 1;
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -479,6 +565,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   back() {
     if (this.step > 1) {
       this.step -= 1;
+      this.showErrors = false;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
@@ -548,21 +635,11 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     if (this.submitting) return;
     // Enter in a step-1 field submits the form; treat it as Next.
     if (this.step < this.steps.length) {
-      if (this.canContinue(false)) this.next();
+      this.next();
       return;
     }
-    if (!this.canContinue(false)) return;
+    if (!this.checkStep()) return;
     this.submitError = null;
-
-    for (let i = 0; i < 3; i++) {
-      this.onOverstatBlur(i);
-      if (this.overstatErrors[i]) {
-        this.step = 1;
-        return;
-      }
-    }
-
-    if (this.team && this.confirmMissing()) return;
     this.submitting = true;
 
     const players = this.playerIndices.map((idx): SignupPlayer => ({

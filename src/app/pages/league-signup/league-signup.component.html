@@ -138,6 +138,19 @@
           </ol>
         }
 
+        @if (showErrors && problems().length > 0) {
+          <div class="error-summary" #errorSummary tabindex="-1" role="alert" aria-labelledby="error-summary-title">
+            <h3 id="error-summary-title">
+              {{ problems().length === 1 ? 'There is a problem' : 'There are ' + problems().length + ' problems' }}
+            </h3>
+            <ul>
+              @for (p of problems(); track p.target) {
+                <li><a [href]="'#' + p.target" (click)="focusField($event, p.target)">{{ p.message }}</a></li>
+              }
+            </ul>
+          </div>
+        }
+
         <form (ngSubmit)="onSubmit()" #signupForm="ngForm">
           <!-- Step 1: team and roster. Hidden, not removed, so the form keeps validating it. -->
           <div [hidden]="step !== 1">
@@ -146,12 +159,20 @@
               <div class="field-group">
                 <label for="teamName">Team Name <span class="required">*</span></label>
                 <input id="teamName" type="text" [(ngModel)]="form.teamName" name="teamName"
-                  required maxlength="100" placeholder="e.g. Night Owls" class="input" />
+                  required maxlength="100" placeholder="e.g. Night Owls" class="input"
+                  [class.input-error]="fieldProblem('teamName')" [attr.aria-invalid]="!!fieldProblem('teamName')" />
+                @if (fieldProblem('teamName'); as message) {
+                  <span class="field-error">{{ message }}</span>
+                }
               </div>
               <div class="field-group">
                 <label for="compExperience">Competitive Experience <span class="required">*</span></label>
                 <input id="compExperience" type="text" [(ngModel)]="form.compExperience" name="compExperience"
-                  required maxlength="500" placeholder="e.g. ~2 days/wk for 2 yrs, EEC" class="input" />
+                  required maxlength="500" placeholder="e.g. ~2 days/wk for 2 yrs, EEC" class="input"
+                  [class.input-error]="fieldProblem('compExperience')" [attr.aria-invalid]="!!fieldProblem('compExperience')" />
+                @if (fieldProblem('compExperience'); as message) {
+                  <span class="field-error">{{ message }}</span>
+                }
                 <span class="field-hint">Scrim frequency, how long you've been playing competitively, main servers (EEC, NAE, NAW, etc.)</span>
               </div>
               <div class="field-group">
@@ -164,7 +185,7 @@
             </div>
 
             @for (idx of playerIndices; track idx) {
-              <div class="form-section">
+              <div class="form-section" [id]="'player-' + idx" tabindex="-1">
                 <h3>
                   Player {{ idx + 1 }}
                   @if (idx === 0) {
@@ -180,27 +201,35 @@
                   }
                   @if (duplicateMember(idx)) {
                     <span class="field-error">This member is already on the roster.</span>
+                  } @else if (fieldProblem('disc-' + idx); as message) {
+                    <span class="field-error">{{ message }}</span>
                   }
                 </div>
                 <div class="field-grid-2">
                   <div class="field-group">
                     <label [for]="'rank-' + idx">Rank <span class="required">*</span></label>
-                    <select [id]="'rank-' + idx" [(ngModel)]="form.players[idx].rank" [name]="'rank' + idx" required class="input">
+                    <select [id]="'rank-' + idx" [(ngModel)]="form.players[idx].rank" [name]="'rank' + idx" required class="input" [class.input-error]="fieldProblem('rank-' + idx)">
                       <option value="">Select…</option>
                       @for (r of ranks; track r) {
                         <option [value]="r.value">{{ r.label }}</option>
                       }
                     </select>
+                    @if (fieldProblem('rank-' + idx); as message) {
+                      <span class="field-error">{{ message }}</span>
+                    }
                     <span class="field-hint">Highest rank achieved in the most recent ranked split with a decent number of games played.</span>
                   </div>
                   <div class="field-group">
                     <label [for]="'div-' + idx">Previous VESA Division <span class="required">*</span></label>
-                    <select [id]="'div-' + idx" [(ngModel)]="form.players[idx].vesaDivision" [name]="'div' + idx" required class="input">
+                    <select [id]="'div-' + idx" [(ngModel)]="form.players[idx].vesaDivision" [name]="'div' + idx" required class="input" [class.input-error]="fieldProblem('div-' + idx)">
                       <option value="">Select…</option>
                       @for (d of vesaDivisions; track d) {
                         <option [value]="d.value">{{ d.label }}</option>
                       }
                     </select>
+                    @if (fieldProblem('div-' + idx); as message) {
+                      <span class="field-error">{{ message }}</span>
+                    }
                     <span class="field-hint">Select "None" if this player hasn't been on a VESA roster (subbing doesn't count).</span>
                   </div>
                 </div>
@@ -230,6 +259,7 @@
                           placeholder="https://overstat.gg/… or None"
                           class="input"
                           [class.input-loading]="playerMeta[idx].overstatLoading"
+                          [class.input-error]="fieldProblem('overstat-' + idx)"
                           [readonly]="playerMeta[idx].overstatLoading"
                           (blur)="onOverstatBlur(idx)"
                           />
@@ -239,6 +269,8 @@
                       </div>
                       @if (overstatErrors[idx]) {
                         <span class="field-error">{{ overstatErrors[idx] }}</span>
+                      } @else if (fieldProblem('overstat-' + idx); as message) {
+                        <span class="field-error">{{ message }}</span>
                       }
                     } @else {
                       <div class="linked-pill">
@@ -251,12 +283,15 @@
                   </div>
                   <div class="field-group">
                     <label [for]="'platform-' + idx">Platform <span class="required">*</span></label>
-                    <select [id]="'platform-' + idx" [(ngModel)]="form.players[idx].platform" [name]="'platform' + idx" required class="input">
+                    <select [id]="'platform-' + idx" [(ngModel)]="form.players[idx].platform" [name]="'platform' + idx" required class="input" [class.input-error]="fieldProblem('platform-' + idx)">
                       <option value="">Select…</option>
                       @for (p of platforms; track p) {
                         <option [value]="p.value">{{ p.label }}</option>
                       }
                     </select>
+                    @if (fieldProblem('platform-' + idx); as message) {
+                      <span class="field-error">{{ message }}</span>
+                    }
                   </div>
                 </div>
               </div>
@@ -279,7 +314,7 @@
                 Help admins understand who you are and how you play. There are no wrong answers;
                 honest ones help us place you in the right division.
               </p>
-              <app-application-questions [questions]="questions" section="team" [answers]="answers" />
+              <app-application-questions [questions]="questions" section="team" [answers]="answers" [showErrors]="showErrors" />
             </div>
           }
 
@@ -290,7 +325,7 @@
               <p class="section-intro">
                 Answer from the <a href="https://discord.com/channels/1292412338749837383/1353862533152243724" target="_blank" rel="noopener">league rules</a> on Discord.
               </p>
-              <app-application-questions [questions]="questions" section="rules" [answers]="answers" />
+              <app-application-questions [questions]="questions" section="rules" [answers]="answers" [showErrors]="showErrors" />
             </div>
           }
 
@@ -304,7 +339,7 @@
             }
             @if (team?.editResetsReview && step === steps.length) {
               <label class="reset-confirm">
-                <input type="checkbox" [(ngModel)]="resetConfirmed" name="resetConfirmed" />
+                <input type="checkbox" id="resetConfirmed" [(ngModel)]="resetConfirmed" name="resetConfirmed" />
                 <span>
                   Admins have already reviewed this application. I understand that saving these changes sends it
                   back to <strong>pending review</strong>, and admins will see what changed.
@@ -319,9 +354,9 @@
                 <button type="button" class="btn-outline" (click)="back()">Back</button>
               }
               @if (step < steps.length) {
-                <button type="button" class="btn-submit" [disabled]="!canContinue(signupForm.invalid ?? true)" (click)="next()">Next</button>
+                <button type="button" class="btn-submit" (click)="next()">Next</button>
               } @else {
-                <button type="submit" class="btn-submit" [disabled]="signupForm.invalid || !canContinue(false) || submitting || confirmMissing()">
+                <button type="submit" class="btn-submit" [disabled]="submitting">
                   {{ submitLabel() }}
                 </button>
               }

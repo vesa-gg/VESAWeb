@@ -477,3 +477,25 @@ label {
   cursor: pointer;
 }
 .reset-confirm input { margin-top: 0.25rem; }
+
+/* Problems, shown once Next or Submit was pressed (docs/adr/0002) */
+.input.input-error { border-color: var(--vesa-red); }
+.form-section:focus { outline: none; }
+.error-summary {
+  border: 2px solid var(--vesa-red);
+  border-radius: 6px;
+  background: var(--vesa-red-dim);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.error-summary:focus { outline: 3px solid rgba(255, 44, 92, 0.45); outline-offset: 2px; }
+.error-summary h3 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0 0 0.5rem;
+  color: var(--vesa-text);
+}
+.error-summary ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.error-summary a { color: var(--vesa-red); font-size: 0.88rem; line-height: 1.5; }
