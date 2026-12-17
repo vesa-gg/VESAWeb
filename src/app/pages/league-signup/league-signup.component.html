@@ -144,8 +144,12 @@
               {{ problems().length === 1 ? 'There is a problem' : 'There are ' + problems().length + ' problems' }}
             </h3>
             <ul>
-              @for (p of problems(); track p.target) {
-                <li><a [href]="'#' + p.target" (click)="focusField($event, p.target)">{{ p.message }}</a></li>
+              @for (p of problems(); track p.message) {
+                @if (p.target; as target) {
+                  <li><a [href]="'#' + target" (click)="focusField($event, target)">{{ p.message }}</a></li>
+                } @else {
+                  <li>{{ p.message }}</li>
+                }
               }
             </ul>
           </div>

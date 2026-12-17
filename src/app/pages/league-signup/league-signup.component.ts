@@ -77,8 +77,8 @@ interface SignupDraft {
 
 /** Something on the current step that needs fixing before it can go on. */
 export interface FormProblem {
-  /** The id of the field to focus, as the error summary links to it. */
-  target: string;
+  /** The id of the field to focus, as the error summary links to it; null when there's no field. */
+  target: string | null;
   message: string;
 }
 
@@ -483,7 +483,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   problems(): FormProblem[] {
     // Nothing can be checked, or sent, until the form (and, when editing, the
     // team) has loaded: without it a signup would go without its application.
-    if (!this.formLoaded) return [{ target: 'formLoading', message: 'The form is still loading. Try again in a moment' }];
+    if (!this.formLoaded) return [{ target: null, message: 'The form is still loading. Try again in a moment' }];
     const section = this.currentSection();
     const problems: FormProblem[] = section
       ? sectionProblems(this.questions, section, this.answers).map(({ question, message }) => ({
