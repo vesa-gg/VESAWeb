@@ -79,7 +79,7 @@ import {
                       Admins have reviewed it, so a change sends it back to pending review.
                     }
                   </span>
-                  <a class="btn-primary" [routerLink]="['/league/signup/edit', item.application.teamId]">Edit Signup</a>
+                  <a class="btn-primary" [routerLink]="['/league/signup/edit', item.application.teamId]">Edit Application</a>
                 } @else {
                   <span class="muted">Placements have started, so changes go to League admins as a request.</span>
                   <a class="btn-outline" [routerLink]="['/league/signup/edit', item.application.teamId]">Request a Change</a>

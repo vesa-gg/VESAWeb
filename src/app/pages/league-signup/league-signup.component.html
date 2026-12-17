@@ -3,9 +3,9 @@
     <a routerLink="/league" class="back-link">← League Overview</a>
     <span class="badge">Season {{ season }}</span>
     @if (editTeamId) {
-    <h1>Change Your Signup</h1>
+    <h1>Edit Your Application</h1>
     <p class="sub">
-      Any of your team's three players can change its signup. Until the priority deadline changes
+      Any of your team's three players can edit its application. Until the priority deadline changes
       are saved straight away; after it, they go to League admins to approve.
     </p>
     } @else {
@@ -46,7 +46,7 @@
     <!-- Signups closed, or the signup failed to load: nothing to fill in -->
     @if (discordJoined && !submitted && formError) {
       <div class="discord-gate">
-        <h2>{{ signupsClosed ? 'Signups Are Closed' : 'Signup Unavailable' }}</h2>
+        <h2>{{ signupsClosed ? 'Signups Are Closed' : editTeamId ? 'Application Unavailable' : 'Signup Unavailable' }}</h2>
         <p>{{ formError }}</p>
       </div>
     }
@@ -83,7 +83,7 @@
             </p>
           } @else {
             <p>
-              Placements have started, so a change goes to League admins as a request. Your signup stays
+              Placements have started, so a change goes to League admins as a request. Your application stays
               as it is until an admin approves it.
               @if (team.pendingRequest) {
                 Changing it again replaces your open request.
@@ -338,7 +338,7 @@
         @if (editResult.status === 'saved') {
           <h2>Changes Saved</h2>
           <p>
-            <strong>{{ form.teamName }}</strong>'s signup is updated.
+            <strong>{{ form.teamName }}</strong>'s application is updated.
             @if (team?.editResetsReview) {
               Your application is back in the review queue, and admins can see what changed.
             }
@@ -346,7 +346,7 @@
         } @else {
           <h2>Request Sent</h2>
           <p>
-            League admins will approve or deny your change. Until then your signup stays as it was, and
+            League admins will approve or deny your change. Until then your application stays as it was, and
             any of your players can update or withdraw the request.
           </p>
         }

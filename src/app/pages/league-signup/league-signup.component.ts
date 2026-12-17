@@ -377,7 +377,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
         this.formLoaded = true;
       },
       error: (err: Error) => {
-        this.formError = err.message || 'Your signup failed to load. Refresh the page, or reach out in Discord if it keeps failing.';
+        this.formError = err.message || 'Your application failed to load. Refresh the page, or reach out in Discord if it keeps failing.';
         console.error('Loading the team signup failed', err);
       },
     });
