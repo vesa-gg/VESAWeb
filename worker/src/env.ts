@@ -2,7 +2,7 @@
 export interface Env {
   /** The Angular build (assets binding, SPA fallback). */
   ASSETS: Fetcher;
-  /** Secret: NEWT's bot token, for /api/discord-users, /api/league-members and /api/me role lookups. */
+  /** Secret: NEWT's bot token, for /api/discord-users, /api/league-members and /api/me role lookups, and to post alerts to the alert channel. */
   DISCORD_BOT_TOKEN?: string;
   /** Var: the Nhost project (/api/me, /api/vts/signups). */
   NHOST_SUBDOMAIN?: string;
