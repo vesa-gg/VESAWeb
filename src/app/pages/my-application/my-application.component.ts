@@ -71,14 +71,7 @@ import {
                 </span>
               </div>
 
-              <h3>About Your Team</h3>
-              <app-application-questions [questions]="item.form.questions" section="team"
-                [answers]="item.application.answers" [readonly]="true" />
-              <h3>League Rules</h3>
-              <app-application-questions [questions]="item.form.questions" section="rules"
-                [answers]="item.application.answers" [readonly]="true" />
-
-              <div class="card-foot">
+              <div class="card-actions">
                 @if (editable(item)) {
                   <span class="muted">
                     You can change your team, roster and answers until {{ item.application.signupPrioEndDate | date: 'MMM d, y, h:mm a' }}.
@@ -92,6 +85,14 @@ import {
                   <a class="btn-outline" [routerLink]="['/league/signup/edit', item.application.teamId]">Request a Change</a>
                 }
               </div>
+
+              <h3>About Your Team</h3>
+              <app-application-questions [questions]="item.form.questions" section="team"
+                [answers]="item.application.answers" [readonly]="true" />
+              <h3>League Rules</h3>
+              <app-application-questions [questions]="item.form.questions" section="rules"
+                [answers]="item.application.answers" [readonly]="true" />
+
             </div>
           }
         }
@@ -135,8 +136,7 @@ import {
       border-top: 1px solid var(--vesa-line);
     }
     .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-    .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.75rem; flex-wrap: wrap; }
-    .card-foot.end { justify-content: flex-end; }
+    .card-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; flex-wrap: wrap; }
     .muted { color: var(--vesa-faint); font-size: 13px; margin: 0; }
     .status {
       font-family: var(--font-mono);
