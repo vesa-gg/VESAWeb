@@ -183,20 +183,6 @@ export class LeagueApplicationService {
     return from(this.request<OwnLeagueApplication[]>(`${API}/mine`, { method: 'GET' }));
   }
 
-  /**
-   * Saves new answers. `loadedUpdatedAt` is the application's updatedAt as
-   * loaded, passed back unchanged; the save is refused if a teammate saved since.
-   */
-  update(teamId: string, answers: LeagueApplicationAnswers, loadedUpdatedAt: string): Observable<LeagueApplicationView> {
-    return from(
-      this.request<LeagueApplicationView>(`${API}/teams/${encodeURIComponent(teamId)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers, updatedAt: loadedUpdatedAt }),
-      }),
-    );
-  }
-
   private async request<T>(url: string, init: RequestInit): Promise<T> {
     const token = this.nhost.auth.getAccessToken();
     if (!token) throw new Error('Sign in with Discord first');

@@ -8,7 +8,6 @@ import {
   MirrorLeagueRepository,
   NhostDb,
   OverstatService,
-  SignupSheetMirror,
   type AlertSink,
 } from '@vesa-gg/core/web';
 import type { Env } from './env';
@@ -41,22 +40,9 @@ function nhostDb(env: Env): NhostDb {
   return new NhostDb(env.NHOST_ADMIN_SECRET, env.NHOST_REGION, env.NHOST_SUBDOMAIN);
 }
 
-/**
- * LeagueApplicationService. Where signups are on, answer edits are copied to
- * the season's signup sheet too, like the rest of a signup (see leagueService).
- */
 export function leagueApplicationService(env: Env): LeagueApplicationService {
   const db = nhostDb(env);
-  const authService = new AuthService(db);
-  const sheetSync =
-    leagueSignupsEnabled(env) && env.GOOGLE_SERVICE_ACCOUNT_KEY
-      ? new SignupSheetMirror(
-          new LeagueDbRepository(db, new OverstatService(db, authService)),
-          new LeagueSheetRepository(db, sheetsClient(env.GOOGLE_SERVICE_ACCOUNT_KEY)),
-          consoleAlerts,
-        )
-      : undefined;
-  return new LeagueApplicationService(db, authService, undefined, sheetSync);
+  return new LeagueApplicationService(db, new AuthService(db));
 }
 
 /** The ID of the season whose signups are open, or null if none is. */

@@ -61,8 +61,8 @@ import {
                   <h2>{{ item.application.teamName }}</h2>
                   <p class="muted">
                     Submitted {{ item.application.submittedAt | date: 'MMM d, y' }}
-                    @if (item.application.updatedAt !== item.application.submittedAt) {
-                      · Edited {{ item.application.updatedAt | date: 'MMM d, y, h:mm a' }}
+                    @if (item.lastEditedAt) {
+                      · Edited {{ item.lastEditedAt | date: 'MMM d, y, h:mm a' }}
                     }
                   </p>
                 </div>
