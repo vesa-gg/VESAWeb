@@ -38,15 +38,15 @@ import { leagueMemberName } from './league-members';
 export const LEAGUE_SIGNUP_PATH = '/api/league-signup';
 
 const ROUTE = LEAGUE_SIGNUP_PATH;
-const MAX_TEXT = 2000;
-const MAX_NAME = 100;
+export const MAX_TEXT = 2000;
+export const MAX_NAME = 100;
 /** Messages core's NhostDb throws; they can name tables and constraints. */
 const DB_ERROR = /Graph ql error|^Db Error|^Changes not made/;
 const UNKNOWN_OUTCOME =
   'Something went wrong, and your team may already be signed up. Check with a League admin in Discord before submitting again.';
 const DISCORD_ID = /^\d{17,20}$/;
 /** The unique constraint on players.overstat_id (named for the old column). */
-const OVERSTAT_TAKEN = /players_overstat_link_key/;
+export const OVERSTAT_TAKEN = /players_overstat_link_key/;
 
 interface SignupBody {
   teamName: string;
@@ -123,7 +123,7 @@ export async function handleLeagueSignup(request: Request, env: Env): Promise<Re
  * the database ones are told apart by NhostDb's messages. Other error classes
  * (TypeError, ...) are bugs or network failures.
  */
-function isLeagueRuleError(err: unknown): err is Error {
+export function isLeagueRuleError(err: unknown): err is Error {
   return err instanceof Error && err.name === 'Error' && !DB_ERROR.test(err.message);
 }
 
@@ -131,7 +131,7 @@ function isLeagueRuleError(err: unknown): err is Error {
  * Names the players whose Overstat link is already linked to someone else.
  * Falls back to a general message if the lookup fails or finds nobody.
  */
-async function overstatTakenMessage(players: SheetsPlayer[], env: Env): Promise<string> {
+export async function overstatTakenMessage(players: SheetsPlayer[], env: Env): Promise<string> {
   const fallback =
     "One of the Overstat links is already linked to another player. Check each player's link, or ask a League admin in Discord.";
   const ids = players.map((player) => overstatId(player.overstatLink));
@@ -208,7 +208,7 @@ async function openSignup(env: Env): Promise<Response> {
  * Each player's name from the League Discord, which also checks they're in it.
  * The browser's name is never used: core saves it as the player's display name.
  */
-async function fillNames(players: SheetsPlayer[], env: Env): Promise<void> {
+export async function fillNames(players: SheetsPlayer[], env: Env): Promise<void> {
   const names = await Promise.all(players.map((player) => leagueMemberName(player.discordId, env)));
   names.forEach((name, i) => {
     if (name === null) {
@@ -219,7 +219,7 @@ async function fillNames(players: SheetsPlayer[], env: Env): Promise<void> {
 }
 
 /** Each player's ELO from their players row, if they have one. */
-async function fillElo(players: SheetsPlayer[], env: Env): Promise<void> {
+export async function fillElo(players: SheetsPlayer[], env: Env): Promise<void> {
   const data = await hasura<{ players: { discord_id: string; elo: number | null }[] }>(
     `query SignupElo($discordIds: [String!]!) {
       players(where: { discord_id: { _in: $discordIds } }) {
@@ -280,7 +280,7 @@ function parseBody(raw: unknown): SignupBody {
   };
 }
 
-function parsePlayer(raw: unknown, number: number): SheetsPlayer {
+export function parsePlayer(raw: unknown, number: number): SheetsPlayer {
   const value = raw as Record<string, unknown> | null;
   if (!value || typeof value !== 'object') {
     throw new HttpError(400, `Player ${number} is missing`);
@@ -304,7 +304,7 @@ function parsePlayer(raw: unknown, number: number): SheetsPlayer {
   };
 }
 
-function text(value: Record<string, unknown>, key: string, max: number, required: boolean): string {
+export function text(value: Record<string, unknown>, key: string, max: number, required: boolean): string {
   const raw = value[key];
   if (raw === undefined || raw === null) {
     if (required) throw new HttpError(400, `${key} is required`);

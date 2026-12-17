@@ -28,7 +28,9 @@ import { LeagueMember, LeagueMembersService } from '../../services/league-member
       <div class="player-chip">
         <img [src]="picked.avatarUrl" class="chip-avatar" alt="" />
         <span class="chip-name">{{ picked.displayName }}</span>
-        <span class="chip-username">&#64;{{ picked.username }}</span>
+        @if (picked.username) {
+          <span class="chip-username">&#64;{{ picked.username }}</span>
+        }
         <button #changeButton type="button" class="chip-clear" (click)="clear()"
           [attr.aria-label]="'Change ' + picked.displayName">Change</button>
       </div>

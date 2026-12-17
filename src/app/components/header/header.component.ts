@@ -77,6 +77,9 @@ import { CurrentApplicationService } from '../../services/current-application.se
                   @if (environment.features.adminSeasons && (auth.can('league_admin') || auth.can('manage_seasons'))) {
                     <a role="menuitem" routerLink="/admin/seasons" (click)="closeAccountMenu()">League seasons</a>
                   }
+                  @if (environment.features.adminSignupRequests && (auth.can('league_admin') || auth.can('manage_signups'))) {
+                    <a role="menuitem" routerLink="/admin/signup-requests" (click)="closeAccountMenu()">Signup requests</a>
+                  }
                   @if (environment.features.adminPreview) {
                     <a role="menuitem" routerLink="/admin" (click)="closeAccountMenu()">Admin tools</a>
                   }
@@ -134,6 +137,9 @@ import { CurrentApplicationService } from '../../services/current-application.se
             }
             @if (environment.features.adminSeasons && (auth.can('league_admin') || auth.can('manage_seasons'))) {
               <a routerLink="/admin/seasons" routerLinkActive="active" (click)="closeNav()">League seasons</a>
+            }
+            @if (environment.features.adminSignupRequests && (auth.can('league_admin') || auth.can('manage_signups'))) {
+              <a routerLink="/admin/signup-requests" routerLinkActive="active" (click)="closeNav()">Signup requests</a>
             }
             @if (environment.features.adminPreview) {
               <a routerLink="/admin" routerLinkActive="active" (click)="closeNav()">Admin tools</a>

@@ -5,19 +5,18 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { ApplicationQuestionsComponent } from '../../components/league/application-questions.component';
 import {
-  LeagueApplicationAnswers,
   LeagueApplicationService,
   OwnLeagueApplication,
   REVIEW_STATUS_LABELS,
   isEditable,
-  isSectionComplete,
-  answersToSubmit,
 } from '../../services/league-application.service';
 
 /**
  * A team's own league applications: answers and review status, for any of
- * the team's three players. Editable until the season's signups close, while
- * the application is still pending. Scores and admin notes are never sent here.
+ * the team's three players. Changes are made on the signup page's edit mode
+ * (/league/signup/edit/:teamId): saved straight away until the season's
+ * priority deadline, sent to League admins as a request after it. Scores
+ * and admin notes are never sent here.
  */
 @Component({
   selector: 'app-my-application',
@@ -55,7 +54,7 @@ import {
             </div>
           }
 
-          @for (item of applications; track item.application.teamId; let i = $index) {
+          @for (item of applications; track item.application.teamId) {
             <div class="card" [class.highlight]="item.application.teamId === focusTeamId" [id]="'team-' + item.application.teamId">
               <div class="card-head">
                 <div>
@@ -72,41 +71,27 @@ import {
                 </span>
               </div>
 
-              @if (editingIndex !== i) {
-                <h3>About Your Team</h3>
-                <app-application-questions [questions]="item.form.questions" section="team"
-                  [answers]="item.application.answers" [readonly]="true" />
-                <h3>League Rules</h3>
-                <app-application-questions [questions]="item.form.questions" section="rules"
-                  [answers]="item.application.answers" [readonly]="true" />
+              <h3>About Your Team</h3>
+              <app-application-questions [questions]="item.form.questions" section="team"
+                [answers]="item.application.answers" [readonly]="true" />
+              <h3>League Rules</h3>
+              <app-application-questions [questions]="item.form.questions" section="rules"
+                [answers]="item.application.answers" [readonly]="true" />
 
-                <div class="card-foot">
-                  @if (editable(item)) {
-                    <span class="muted">You can edit until {{ item.application.signupEndDate | date: 'MMM d, y, h:mm a' }}.</span>
-                    <button type="button" class="btn-primary" (click)="startEdit(i)" [disabled]="editingIndex !== null">Edit Application</button>
-                  } @else {
-                    <span class="muted">
-                      {{ item.application.reviewStatus === 'pending'
-                        ? 'Signups have closed, so this application can no longer be edited.'
-                        : 'Admins have reviewed this application, so it can no longer be edited.' }}
-                    </span>
-                  }
-                </div>
-              } @else {
-                <h3>About Your Team</h3>
-                <app-application-questions [questions]="item.form.questions" section="team" [answers]="draft" />
-                <h3>League Rules</h3>
-                <app-application-questions [questions]="item.form.questions" section="rules" [answers]="draft" />
-                @if (saveError) {
-                  <p class="error-banner">{{ saveError }}</p>
+              <div class="card-foot">
+                @if (editable(item)) {
+                  <span class="muted">
+                    You can change your team, roster and answers until {{ item.application.signupPrioEndDate | date: 'MMM d, y, h:mm a' }}.
+                    @if (item.application.reviewStatus !== 'pending') {
+                      Admins have reviewed it, so a change sends it back to pending review.
+                    }
+                  </span>
+                  <a class="btn-primary" [routerLink]="['/league/signup/edit', item.application.teamId]">Edit Signup</a>
+                } @else {
+                  <span class="muted">Placements have started, so changes go to League admins as a request.</span>
+                  <a class="btn-outline" [routerLink]="['/league/signup/edit', item.application.teamId]">Request a Change</a>
                 }
-                <div class="card-foot end">
-                  <button type="button" class="btn-outline" (click)="cancelEdit()" [disabled]="saving">Cancel</button>
-                  <button type="button" class="btn-primary" (click)="save(item)" [disabled]="!canSave(item) || saving">
-                    {{ saving ? 'Saving…' : 'Save Changes' }}
-                  </button>
-                </div>
-              }
+              </div>
             </div>
           }
         }
@@ -204,11 +189,6 @@ export class MyApplicationComponent implements OnInit {
   loaded = false;
   loadError: string | null = null;
 
-  editingIndex: number | null = null;
-  draft: LeagueApplicationAnswers = {};
-  saving = false;
-  saveError: string | null = null;
-
   authReady = false;
   private loadSub: Subscription | null = null;
 
@@ -245,10 +225,6 @@ export class MyApplicationComponent implements OnInit {
     this.loading = false;
     this.loaded = false;
     this.loadError = null;
-    this.editingIndex = null;
-    this.draft = {};
-    this.saving = false;
-    this.saveError = null;
   }
 
   load() {
@@ -270,40 +246,6 @@ export class MyApplicationComponent implements OnInit {
         this.loading = false;
         this.loadError = 'Your applications failed to load. Refresh the page, or reach out in Discord if it keeps failing.';
         console.error('Loading league applications failed', err);
-      },
-    });
-  }
-
-  startEdit(index: number) {
-    this.editingIndex = index;
-    this.saveError = null;
-    // Deep copy so Cancel leaves the saved answers untouched.
-    this.draft = JSON.parse(JSON.stringify(this.applications[index].application.answers));
-  }
-
-  cancelEdit() {
-    this.editingIndex = null;
-    this.draft = {};
-  }
-
-  canSave(item: OwnLeagueApplication): boolean {
-    const questions = item.form.questions;
-    return isSectionComplete(questions, 'team', this.draft) && isSectionComplete(questions, 'rules', this.draft);
-  }
-
-  save(item: OwnLeagueApplication) {
-    this.saving = true;
-    this.saveError = null;
-    const answers = answersToSubmit(item.form.questions, this.draft);
-    this.leagueApplicationService.update(item.application.teamId, answers, item.application.updatedAt).subscribe({
-      next: application => {
-        item.application = application;
-        this.saving = false;
-        this.editingIndex = null;
-      },
-      error: err => {
-        this.saving = false;
-        this.saveError = (err as Error).message || 'Saving failed. Please try again.';
       },
     });
   }

@@ -128,7 +128,7 @@ async function respond(url: URL, run: () => Promise<{ body: unknown; status?: nu
   }
 }
 
-async function actorFor(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Actor> {
+export async function actorFor(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Actor> {
   const caller = await resolveCaller(request, url, env, ctx);
   if (!caller.discordId) {
     throw new HttpError(403, 'Link your Discord account first');

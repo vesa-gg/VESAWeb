@@ -2,12 +2,20 @@
   <div class="signup-header">
     <a routerLink="/league" class="back-link">← League Overview</a>
     <span class="badge">Season {{ season }}</span>
+    @if (editTeamId) {
+    <h1>Change Your Signup</h1>
+    <p class="sub">
+      Any of your team's three players can change its signup. Until the priority deadline changes
+      are saved straight away; after it, they go to League admins to approve.
+    </p>
+    } @else {
     <h1>League Signup & Application</h1>
     <p class="sub">
       Register your team for VESA League play and tell us why you're a good fit. Provide accurate
       rank and experience info — it directly affects division placement.
       If spots are full or a season is underway, your team is added to the waitlist automatically.
     </p>
+    }
   </div>
 
   <div class="signup-body">
@@ -51,12 +59,73 @@
           Sign in with Discord so admins know who submitted your team's application.
           You'll come straight back to this page.
         </p>
-        <button type="button" class="btn-submit centered" (click)="auth.signIn('/league/signup')">Sign in with Discord</button>
+        <button type="button" class="btn-submit centered" (click)="auth.signIn(signInReturn)">Sign in with Discord</button>
       </div>
     }
 
+    <!-- Editing: how a change is handled now, the open request, past requests -->
+    @if (team && !submitted && auth.signedIn()) {
+      @if (team.editMode === 'closed') {
+        <div class="discord-gate">
+          <h2>Changes Are Closed</h2>
+          <p>{{ team.closedReason }}</p>
+          <a routerLink="/league/application" [queryParams]="{ team: team.teamId }" class="btn-outline">My Application</a>
+        </div>
+      } @else {
+        <div class="edit-notice" [attr.data-mode]="team.editMode">
+          @if (team.editMode === 'edit') {
+            <p>
+              Changes are saved straight away until the priority deadline,
+              <strong>{{ team.signupPrioEndDate | date: 'MMM d, y, h:mm a' }}</strong>.
+              @if (team.editResetsReview) {
+                Admins have already reviewed your application, so saving a change sends it back to pending review.
+              }
+            </p>
+          } @else {
+            <p>
+              Placements have started, so a change goes to League admins as a request. Your signup stays
+              as it is until an admin approves it.
+              @if (team.pendingRequest) {
+                Changing it again replaces your open request.
+              }
+            </p>
+          }
+          @if (team.pendingRequest; as pending) {
+            <div class="pending-request">
+              <p>
+                <strong>Request waiting on an admin</strong>, sent by {{ pending.requestedBy.name || pending.requestedBy.discordId }}
+                on {{ pending.requestedAt | date: 'MMM d, y, h:mm a' }}. The form below shows the requested version.
+              </p>
+              <button type="button" class="btn-outline" (click)="withdrawRequest()" [disabled]="withdrawing || submitting">
+                {{ withdrawing ? 'Withdrawing…' : 'Withdraw Request' }}
+              </button>
+            </div>
+          }
+        </div>
+      }
+      @if (team.pastRequests.length > 0) {
+        <details class="past-requests">
+          <summary>Earlier requests ({{ team.pastRequests.length }})</summary>
+          <ul>
+            @for (r of team.pastRequests; track r.id) {
+              <li>
+                <span class="request-status" [attr.data-status]="r.status">{{ requestStatusLabels[r.status] }}</span>
+                Sent {{ r.requestedAt | date: 'MMM d, y' }}
+                @if (r.decidedAt) {
+                  · decided {{ r.decidedAt | date: 'MMM d, y' }}
+                }
+                @if (r.decisionNote) {
+                  <p class="decision-note">“{{ r.decisionNote }}”</p>
+                }
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    }
+
     <!-- Form -->
-    @if (discordJoined && !submitted && !formError && auth.signedIn()) {
+    @if (discordJoined && !submitted && !formError && auth.signedIn() && (!editTeamId || (team && team.editMode !== 'closed'))) {
       <div class="form-card">
         @if (steps.length > 1) {
           <ol class="stepper" aria-label="Signup steps">
@@ -226,12 +295,21 @@
           }
 
           <div class="form-footer">
-            @if (step === 1) {
+            @if (step === 1 && !editTeamId) {
               <p class="form-note">
                 Inaccurate rank or experience info affects division placement for every team in
                 your lobby. Admins will reach out via Discord once your {{ formId ? 'application' : 'signup' }} is reviewed.
                 Teams are waitlisted automatically if spots are full or the season is underway.
               </p>
+            }
+            @if (team?.editResetsReview && step === steps.length) {
+              <label class="reset-confirm">
+                <input type="checkbox" [(ngModel)]="resetConfirmed" name="resetConfirmed" />
+                <span>
+                  Admins have already reviewed this application. I understand that saving these changes sends it
+                  back to <strong>pending review</strong>, and admins will see what changed.
+                </span>
+              </label>
             }
             @if (submitError) {
               <p class="error-banner">{{ submitError }}</p>
@@ -243,8 +321,8 @@
               @if (step < steps.length) {
                 <button type="button" class="btn-submit" [disabled]="!canContinue(signupForm.invalid ?? true)" (click)="next()">Next</button>
               } @else {
-                <button type="submit" class="btn-submit" [disabled]="signupForm.invalid || !canContinue(false) || submitting">
-                  {{ submitting ? 'Submitting…' : formId ? 'Submit Application' : 'Submit Signup' }}
+                <button type="submit" class="btn-submit" [disabled]="signupForm.invalid || !canContinue(false) || submitting || confirmMissing()">
+                  {{ submitLabel() }}
                 </button>
               }
             </div>
@@ -253,8 +331,33 @@
       </div>
     }
 
+    <!-- Edit saved, or sent as a request -->
+    @if (submitted && editResult) {
+      <div class="success-card">
+        <div class="success-icon">✓</div>
+        @if (editResult.status === 'saved') {
+          <h2>Changes Saved</h2>
+          <p>
+            <strong>{{ form.teamName }}</strong>'s signup is updated.
+            @if (team?.editResetsReview) {
+              Your application is back in the review queue, and admins can see what changed.
+            }
+          </p>
+        } @else {
+          <h2>Request Sent</h2>
+          <p>
+            League admins will approve or deny your change. Until then your signup stays as it was, and
+            any of your players can update or withdraw the request.
+          </p>
+        }
+        <div class="success-actions">
+          <a routerLink="/league/application" [queryParams]="{ team: editTeamId }" class="btn-outline">My Application</a>
+        </div>
+      </div>
+    }
+
     <!-- Success -->
-    @if (submitted) {
+    @if (submitted && !editResult) {
       <div class="success-card">
         <div class="success-icon">✓</div>
         <h2>{{ formId ? 'Application' : 'Signup' }} Received</h2>
@@ -264,8 +367,9 @@
         </p>
         @if (formId && showApplicationLink) {
           <p>
-            Any of your three players can view or edit it on
-            <a routerLink="/league/application" [queryParams]="teamId ? { team: teamId } : {}">My Application</a> until signups close or admins review it.
+            Any of your three players can view or change it from
+            <a routerLink="/league/application" [queryParams]="teamId ? { team: teamId } : {}">My Application</a>. Changes save straight
+            away until the priority deadline; after that, they go to League admins as a request.
           </p>
         }
         <div class="success-actions">

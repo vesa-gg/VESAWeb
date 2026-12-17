@@ -126,9 +126,13 @@ export function answersToSubmit(
   return result;
 }
 
-/** Whether the team can still change its application. */
+/**
+ * Whether the team can still change its signup itself: until the season's
+ * priority deadline, whatever the review status (a reviewed application goes
+ * back to pending). After it, changes are requests League admins decide.
+ */
 export function isEditable(application: LeagueApplicationView, now = new Date()): boolean {
-  return application.reviewStatus === 'pending' && now <= new Date(application.signupEndDate);
+  return now <= new Date(application.signupPrioEndDate);
 }
 
 @Injectable({ providedIn: 'root' })
