@@ -245,7 +245,7 @@ async function listRequests(request: Request, url: URL, env: Env, ctx: Execution
     const requests = await leagueService(env).listSignupEditRequests(
       actor,
       seasonId.toLowerCase(),
-      status === 'all' ? undefined : (status as SignupEditRequestStatus),
+      status as SignupEditRequestStatus | 'all',
     );
     return new Response(JSON.stringify(requests.map(adminRequest)), {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
