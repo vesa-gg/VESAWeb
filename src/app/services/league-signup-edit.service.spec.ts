@@ -1,5 +1,5 @@
 import type { SignupSnapshot } from '@vesa-gg/core/web';
-import { fieldLabel, fieldValue, playerSummary, wireSnapshot } from './league-signup-edit.service';
+import { fieldLabel, fieldValue, playerSummary } from './league-signup-edit.service';
 import { isEditable } from './league-application.service';
 import type { LeagueApplicationView } from './league-application.service';
 
@@ -43,40 +43,6 @@ describe('fieldValue', () => {
 
   it('says when a player is new to VESA or has no Overstat', () => {
     expect(playerSummary(SNAPSHOT.players[1])).toBe('name-2 · Low Diamond · PC · New to VESA · No Overstat');
-  });
-});
-
-describe('wireSnapshot', () => {
-  it('turns the signup page shape into the snapshot shape', () => {
-    const snapshot = wireSnapshot({
-      teamName: 'A',
-      compExperience: 'exp',
-      daysUnableToPlay: 'Wed',
-      additionalComments: 'hi',
-      players: [
-        {
-          discordId: '1',
-          name: 'one',
-          rank: 'Gold',
-          vesaDivision: 'None',
-          previousTeamName: '',
-          overstatLink: 'https://overstat.gg/player/42/overview',
-          platform: 'xbox',
-        },
-      ],
-      answers: { goals: 'win' },
-    });
-    expect(snapshot.teamNoDays).toBe('Wed');
-    expect(snapshot.teamCompKnowledge).toBe('exp');
-    expect(snapshot.players[0]).toEqual({
-      discordId: '1',
-      name: 'one',
-      rank: 'Gold',
-      platform: 'xbox',
-      previousSeasonDivision: 'None',
-      previousSeasonTeamName: null,
-      overstatId: '42',
-    });
   });
 });
 

@@ -205,14 +205,11 @@ async function openSignup(env: Env): Promise<Response> {
 }
 
 /**
- * Each player's name from the League Discord, which also checks they're in it.
- * The browser's name is never used: core saves it as the player's display name.
- */
-/**
- * Each player's name from the League Discord. A player who isn't in it is
- * refused, unless `onRoster` has them: a player already on the team being
- * edited keeps their saved name, so one leaving the Discord doesn't stop the
- * team changing anything else (or replacing them).
+ * Each player's name from the League Discord. The browser's name is never
+ * used: core saves it as the player's display name. A player who isn't in the
+ * Discord is refused, unless `onRoster` has them: a player already on the team
+ * being edited keeps their saved name, so one leaving the Discord doesn't stop
+ * the team changing anything else (or replacing them).
  */
 export async function fillNames(
   players: SheetsPlayer[],

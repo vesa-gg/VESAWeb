@@ -191,26 +191,6 @@ export function sameFieldValue(a: SignupSnapshot, b: SignupSnapshot, field: stri
   return fieldValue(a, field) === fieldValue(b, field);
 }
 
-/** A signup as the Worker sends it, in the snapshot shape, to compare a request with what's saved. */
-export function wireSnapshot(signup: SignupWire): SignupSnapshot {
-  return {
-    teamName: signup.teamName,
-    teamNoDays: signup.daysUnableToPlay,
-    teamCompKnowledge: signup.compExperience,
-    additionalComments: signup.additionalComments,
-    players: signup.players.map(player => ({
-      discordId: player.discordId,
-      name: player.name,
-      rank: player.rank,
-      platform: player.platform,
-      previousSeasonDivision: player.vesaDivision,
-      previousSeasonTeamName: player.previousTeamName || null,
-      overstatId: /[0-9]+/.exec(player.overstatLink)?.[0] ?? null,
-    })) as SignupSnapshot['players'],
-    answers: signup.answers,
-  };
-}
-
 @Injectable({ providedIn: 'root' })
 export class LeagueSignupEditService {
   private readonly nhost = inject(NhostService);
