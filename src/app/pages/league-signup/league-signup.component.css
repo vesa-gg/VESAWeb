@@ -499,3 +499,7 @@ label {
 }
 .error-summary ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
 .error-summary a { color: var(--vesa-red); font-size: 0.88rem; line-height: 1.5; }
+
+.left-discord {
+  color: #f1c40f;
+}

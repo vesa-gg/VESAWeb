@@ -208,13 +208,24 @@ async function openSignup(env: Env): Promise<Response> {
  * Each player's name from the League Discord, which also checks they're in it.
  * The browser's name is never used: core saves it as the player's display name.
  */
-export async function fillNames(players: SheetsPlayer[], env: Env): Promise<void> {
+/**
+ * Each player's name from the League Discord. A player who isn't in it is
+ * refused, unless `onRoster` has them: a player already on the team being
+ * edited keeps their saved name, so one leaving the Discord doesn't stop the
+ * team changing anything else (or replacing them).
+ */
+export async function fillNames(
+  players: SheetsPlayer[],
+  env: Env,
+  onRoster: ReadonlyMap<string, string> = new Map(),
+): Promise<void> {
   const names = await Promise.all(players.map((player) => leagueMemberName(player.discordId, env)));
   names.forEach((name, i) => {
-    if (name === null) {
+    const savedName = onRoster.get(players[i]!.discordId);
+    if (name === null && savedName === undefined) {
       throw new HttpError(400, `Player ${i + 1} isn't in the League Discord`);
     }
-    players[i]!.name = name;
+    players[i]!.name = name ?? savedName!;
   });
 }
 

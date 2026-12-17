@@ -71,6 +71,8 @@ export interface TeamSignup {
   editResetsReview: boolean;
   pendingRequest: TeamSignupRequest | null;
   pastRequests: TeamSignupRequest[];
+  /** Discord IDs of the team's players who have left the League Discord: they can stay, but a new player must be in it. */
+  notInLeagueDiscord: string[];
 }
 
 export interface SignupEditPayload {

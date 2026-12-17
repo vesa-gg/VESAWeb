@@ -16,6 +16,7 @@ import {
 import type { Env } from './env';
 import { HttpError, signedInDiscordUser } from './auth';
 import { leagueService } from './core-services';
+import { leagueMemberName } from './league-members';
 import { errorResponse, jsonResponse } from './http';
 import { applicationErrorResponse } from './league-application';
 import { actorFor } from './league-seasons';
@@ -109,6 +110,8 @@ export interface TeamSignupResponse {
   editResetsReview: boolean;
   pendingRequest: TeamSignupRequestWire | null;
   pastRequests: TeamSignupRequestWire[];
+  /** Discord IDs of the team's players who have left the League Discord. */
+  notInLeagueDiscord: string[];
 }
 
 /** A request as League admins see it: the signup before, as asked, and now. */
@@ -173,7 +176,7 @@ async function getTeam(request: Request, teamId: string, env: Env): Promise<Resp
   try {
     const caller = await signedInDiscordUser(request, env);
     const view = await leagueService(env).getTeamSignup(caller, teamId);
-    return new Response(JSON.stringify(teamResponse(view)), {
+    return new Response(JSON.stringify(teamResponse(view, await notInLeagueDiscord(view, env))), {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
     });
   } catch (err) {
@@ -193,9 +196,12 @@ async function editTeam(request: Request, teamId: string, env: Env): Promise<Res
     const body = parseEdit(raw);
     players = body.players;
     const caller = await signedInDiscordUser(request, env);
-    await fillNames(body.players, env);
+    const service = leagueService(env);
+    // Players already on the team needn't still be in the League Discord.
+    const saved = await service.getTeamSignup(caller, teamId);
+    await fillNames(body.players, env, new Map(saved.players.map((p) => [p.discordId, p.name])));
     await fillElo(body.players, env);
-    const outcome = await leagueService(env).editSignup(
+    const outcome = await service.editSignup(
       teamId,
       {
         teamName: body.teamName,
@@ -339,7 +345,22 @@ function parseEdit(raw: unknown): EditBody {
   };
 }
 
-function teamResponse(view: TeamSignupView): TeamSignupResponse {
+/**
+ * Discord IDs of the team's players who aren't in the League Discord now, so
+ * the edit page can say who to replace. Empty if Discord can't be asked: the
+ * page still works without it.
+ */
+async function notInLeagueDiscord(view: TeamSignupView, env: Env): Promise<string[]> {
+  try {
+    const names = await Promise.all(view.players.map((player) => leagueMemberName(player.discordId, env)));
+    return view.players.filter((_, i) => names[i] === null).map((player) => player.discordId);
+  } catch (err) {
+    console.error('League Discord check for the edit page failed:', err);
+    return [];
+  }
+}
+
+function teamResponse(view: TeamSignupView, notInDiscord: string[]): TeamSignupResponse {
   return {
     teamId: view.teamId,
     seasonId: view.seasonId,
@@ -359,6 +380,7 @@ function teamResponse(view: TeamSignupView): TeamSignupResponse {
     editResetsReview: view.editResetsReview,
     pendingRequest: view.pendingEditRequest ? requestWire(view.pendingEditRequest) : null,
     pastRequests: view.pastEditRequests.map(requestWire),
+    notInLeagueDiscord: notInDiscord,
   };
 }
 

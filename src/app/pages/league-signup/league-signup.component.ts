@@ -441,6 +441,12 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     return 'Save Changes';
   }
 
+  /** Whether the player in this slot is on the saved team but has left the League Discord. */
+  leftLeagueDiscord(idx: number): boolean {
+    const discordId = this.memberSelections[idx]?.discordId;
+    return !!discordId && !!this.team?.notInLeagueDiscord?.includes(discordId);
+  }
+
   /** Whether the change can be sent: a reviewed application needs "I understand" first. */
   confirmMissing(): boolean {
     return !!this.team?.editResetsReview && !this.resetConfirmed;
