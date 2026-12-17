@@ -57,7 +57,7 @@ interface SignupBody {
   application?: SignupApplicationInput;
 }
 
-export async function handleLeagueSignup(request: Request, env: Env): Promise<Response> {
+export async function handleLeagueSignup(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (request.method === 'GET') {
     return openSignup(env);
   }
@@ -87,7 +87,7 @@ export async function handleLeagueSignup(request: Request, env: Env): Promise<Re
   }
 
   try {
-    const result = await leagueService(env).signup(
+    const result = await leagueService(env, ctx).signup(
       body.teamName,
       body.daysUnableToPlay || 'Open schedule',
       body.compExperience,

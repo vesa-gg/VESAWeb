@@ -11,11 +11,14 @@ type AlertSettings = Pick<StaticValueService, 'getAlertChannelId' | 'getAlertPin
  * as scrim-bot's AlertService does; an error also pings alert_ping_user_id.
  * Every alert is logged to the console too. Posting is best effort: a missing
  * token or channel, or a failed post, never fails the request that alerted.
+ * The post runs through waitUntil (the request's ctx.waitUntil), so the request
+ * that alerted never waits on Nhost or Discord.
  * See docs/adr/0001-worker-alerts-go-to-discord.md.
  */
 export function discordAlerts(
   botToken: string | undefined,
   settings: AlertSettings,
+  waitUntil: (promise: Promise<unknown>) => void,
   fetchFn: typeof fetch = fetch,
 ): AlertSink {
   const post = async (message: string, ping: boolean): Promise<void> => {
@@ -52,11 +55,11 @@ export function discordAlerts(
   return {
     warn: async (message) => {
       console.warn(message);
-      await post(message, false);
+      waitUntil(post(message, false));
     },
     error: async (message) => {
       console.error(message);
-      await post(message, true);
+      waitUntil(post(message, true));
     },
   };
 }

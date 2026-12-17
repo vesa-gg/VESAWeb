@@ -57,7 +57,7 @@ export function leagueSignupsEnabled(env: Env): boolean {
  * LeagueService writing Nhost first, then the active season's signup sheet
  * (league_seasons.signup_sheet in Nhost).
  */
-export function leagueService(env: Env): LeagueService {
+export function leagueService(env: Env, ctx: ExecutionContext): LeagueService {
   if (!leagueSignupsEnabled(env)) {
     throw new HttpError(503, 'League signups are turned off on this environment');
   }
@@ -69,8 +69,9 @@ export function leagueService(env: Env): LeagueService {
   const repository = new MirrorLeagueRepository(
     new LeagueDbRepository(db, overstatService),
     new LeagueSheetRepository(db, sheetsClient(env.GOOGLE_SERVICE_ACCOUNT_KEY)),
-    // Shadow (sheet) failures go to the Discord alert channel; the signup still succeeds.
-    discordAlerts(env.DISCORD_BOT_TOKEN, new StaticValueService(db)),
+    // Shadow (sheet) failures go to the Discord alert channel after the response;
+    // the signup still succeeds and never waits on the alert.
+    discordAlerts(env.DISCORD_BOT_TOKEN, new StaticValueService(db), (promise) => ctx.waitUntil(promise)),
   );
   return new LeagueService(repository, overstatService);
 }
