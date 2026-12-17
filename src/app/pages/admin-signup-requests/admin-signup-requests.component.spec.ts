@@ -48,6 +48,20 @@ describe('requestRows', () => {
     ]);
   });
 
+  it("doesn't mark a player who only renamed since", () => {
+    const renamed: SignupSnapshot = {
+      ...snapshot('Old', 'win'),
+      players: players.map((p, i) => (i === 1 ? { ...p, name: 'renamed' } : p)) as SignupSnapshot['players'],
+    };
+    const moved = { ...request(renamed), changedFields: ['player2'] };
+    expect(requestRows(moved)[0].changedSince).toBe(false);
+    const swapped: SignupSnapshot = {
+      ...renamed,
+      players: players.map((p, i) => (i === 1 ? { ...p, discordId: '9' } : p)) as SignupSnapshot['players'],
+    };
+    expect(requestRows({ ...request(swapped), changedFields: ['player2'] })[0].changedSince).toBe(true);
+  });
+
   it('marks fields that changed since the request was made', () => {
     const rows = requestRows(request(snapshot('Other', 'win')));
     expect(rows.map(row => row.changedSince)).toEqual([true, false]);

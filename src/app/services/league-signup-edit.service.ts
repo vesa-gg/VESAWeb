@@ -169,6 +169,26 @@ export function fieldValue(snapshot: SignupSnapshot | null, field: string): stri
   return typeof value === 'string' ? value : null;
 }
 
+/**
+ * Whether a field has the same value in two snapshots. Players are compared
+ * without their display names, like core's change history: a player renaming
+ * in Discord isn't a change to the signup.
+ */
+export function sameFieldValue(a: SignupSnapshot, b: SignupSnapshot, field: string): boolean {
+  const player = /^player(\d)$/.exec(field);
+  if (player) {
+    const index = Number(player[1]) - 1;
+    const withoutName = (snapshot: SignupSnapshot) => {
+      const value = snapshot.players[index];
+      if (!value) return null;
+      const { name: _name, ...rest } = value;
+      return JSON.stringify(rest);
+    };
+    return withoutName(a) === withoutName(b);
+  }
+  return fieldValue(a, field) === fieldValue(b, field);
+}
+
 /** A signup as the Worker sends it, in the snapshot shape, to compare a request with what's saved. */
 export function wireSnapshot(signup: SignupWire): SignupSnapshot {
   return {

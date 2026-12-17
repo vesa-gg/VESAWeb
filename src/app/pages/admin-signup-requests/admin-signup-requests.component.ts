@@ -13,6 +13,7 @@ import {
   RequestStatusFilter,
   fieldLabel,
   fieldValue,
+  sameFieldValue,
 } from '../../services/league-signup-edit.service';
 
 /** One changed field of a request, as the table shows it. */
@@ -38,7 +39,7 @@ export function requestRows(request: AdminSignupRequest): RequestFieldRow[] {
       before,
       requested: fieldValue(request.proposed, field),
       now,
-      changedSince: request.current !== null && now !== before,
+      changedSince: request.current !== null && !sameFieldValue(request.previous, request.current, field),
     };
   });
 }
