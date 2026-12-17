@@ -413,7 +413,9 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
               rank: player.rank,
               vesaDivision: player.vesaDivision,
               previousTeamName: player.previousTeamName,
-              overstatLink: player.overstatLink,
+              // Saved without a link means the team said "None" when it signed
+              // up; say it again so an unrelated change doesn't need it retyped.
+              overstatLink: player.overstatLink || 'None',
               platform: player.platform,
             }
           : emptyRosterPlayer();
@@ -473,7 +475,9 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
 
   /** What still needs fixing on the current step, in the order it appears. */
   problems(): FormProblem[] {
-    if (!this.formLoaded) return [];
+    // Nothing can be checked, or sent, until the form (and, when editing, the
+    // team) has loaded: without it a signup would go without its application.
+    if (!this.formLoaded) return [{ target: 'formLoading', message: 'The form is still loading. Try again in a moment' }];
     const section = this.currentSection();
     const problems: FormProblem[] = section
       ? sectionProblems(this.questions, section, this.answers).map(({ question, message }) => ({
