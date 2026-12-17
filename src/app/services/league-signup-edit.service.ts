@@ -180,13 +180,23 @@ export function sameFieldValue(a: SignupSnapshot, b: SignupSnapshot, field: stri
   const player = /^player(\d)$/.exec(field);
   if (player) {
     const index = Number(player[1]) - 1;
-    const withoutName = (snapshot: SignupSnapshot) => {
+    // A fixed list in a fixed order: "before" comes back from a jsonb column,
+    // which keeps keys in its own order, so the objects can't be compared
+    // as JSON text.
+    const key = (snapshot: SignupSnapshot) => {
       const value = snapshot.players[index];
-      if (!value) return null;
-      const { name: _name, ...rest } = value;
-      return JSON.stringify(rest);
+      return value
+        ? JSON.stringify([
+            value.discordId,
+            value.rank,
+            value.platform,
+            value.previousSeasonDivision,
+            value.previousSeasonTeamName ?? null,
+            value.overstatId ?? null,
+          ])
+        : null;
     };
-    return withoutName(a) === withoutName(b);
+    return key(a) === key(b);
   }
   return fieldValue(a, field) === fieldValue(b, field);
 }

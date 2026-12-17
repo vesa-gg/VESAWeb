@@ -62,6 +62,21 @@ describe('requestRows', () => {
     expect(requestRows({ ...request(swapped), changedFields: ['player2'] })[0].changedSince).toBe(true);
   });
 
+  it("doesn't depend on the order of a player's fields", () => {
+    // "Before" comes back from a jsonb column with its keys reordered.
+    const reordered = players.map(p => ({
+      overstatId: p.overstatId,
+      previousSeasonTeamName: p.previousSeasonTeamName,
+      previousSeasonDivision: p.previousSeasonDivision,
+      platform: p.platform,
+      rank: p.rank,
+      name: p.name,
+      discordId: p.discordId,
+    })) as SignupSnapshot['players'];
+    const stored = { ...request(snapshot('Old', 'win')), previous: { ...snapshot('Old', 'win'), players: reordered } };
+    expect(requestRows({ ...stored, changedFields: ['player2'] })[0].changedSince).toBe(false);
+  });
+
   it('marks fields that changed since the request was made', () => {
     const rows = requestRows(request(snapshot('Other', 'win')));
     expect(rows.map(row => row.changedSince)).toEqual([true, false]);
