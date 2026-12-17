@@ -42,6 +42,10 @@ jobs:
       - name: Worker bundle (dry run)
         run: npm run worker:bundle
 
+      # Worker unit tests (worker/src/**/*.spec.ts), outside the Angular test target.
+      - name: Worker tests
+        run: npm run worker:test
+
       # Vitest with jsdom (angular.json "test" target); no browser needed.
       - name: Test
         run: npx ng test --watch=false

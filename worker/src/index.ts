@@ -24,7 +24,7 @@ export default {
     }
 
     if (url.pathname === LEAGUE_SIGNUP_PATH) {
-      return handleLeagueSignup(request, env);
+      return handleLeagueSignup(request, env, ctx);
     }
 
     const leagueApplication = handleLeagueApplicationRoute(request, url, env);
