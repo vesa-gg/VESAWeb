@@ -43,7 +43,7 @@ import {
 //                                                     -> { status: "saved", updatedAt } | { status: "requested", requestId }
 //   DELETE /api/league-signup/teams/{teamId}/request  -> 204, withdraws the team's open request
 //
-//   GET    /api/admin/league/signup-requests?seasonId=&status=   -> AdminSignupRequest[] (manage_signups)
+//   GET    /api/admin/league/signup-requests?seasonId=&status=   -> AdminSignupRequest[] (manage_signups_league)
 //   POST   /api/admin/league/signup-requests/{id}/approve  { note? } -> { updatedAt }
 //   POST   /api/admin/league/signup-requests/{id}/deny     { note? } -> 204
 //

@@ -8,7 +8,7 @@ export type Permission =
   | 'league_admin'
   | 'moderator'
   | 'manage_seasons'
-  | 'manage_signups';
+  | 'manage_signups_league';
 
 /** Who is signed in: the shape of the Worker's planned `GET /me` response (#78, core step 5). */
 export interface Session {

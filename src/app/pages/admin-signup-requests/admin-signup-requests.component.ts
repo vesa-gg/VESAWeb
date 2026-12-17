@@ -55,7 +55,7 @@ export function newestFirst(seasons: SeasonRecord[]): SeasonRecord[] {
  * and approve or deny it with an optional note for the team. Approving
  * applies the change without touching the application's review status. A
  * request made against a signup that has changed since is stale: it can only
- * be denied. The Worker and core check `manage_signups`.
+ * be denied. The Worker and core check `manage_signups_league` (League Admin, Head of League).
  */
 @Component({
   selector: 'app-admin-signup-requests',
