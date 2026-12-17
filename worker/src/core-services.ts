@@ -70,11 +70,17 @@ export function leagueService(env: Env): LeagueService {
     throw new HttpError(503, 'League signup is not configured on this environment');
   }
   const db = nhostDb(env);
-  const overstatService = new OverstatService(db, new AuthService(db));
+  const authService = new AuthService(db);
+  const overstatService = new OverstatService(db, authService);
+  const nhostRepository = new LeagueDbRepository(db, overstatService);
   const repository = new MirrorLeagueRepository(
-    new LeagueDbRepository(db, overstatService),
+    nhostRepository,
     new LeagueSheetRepository(db, sheetsClient(env.GOOGLE_SERVICE_ACCOUNT_KEY)),
     consoleAlerts,
   );
-  return new LeagueService(repository, overstatService);
+  // Signup change requests and their admin decisions live in Nhost only.
+  return new LeagueService(repository, overstatService, {
+    editRequests: nhostRepository,
+    authService,
+  });
 }

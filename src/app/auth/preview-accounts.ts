@@ -2,7 +2,13 @@
  * Permissions, mirroring vesa-gg/core's `PERMISSIONS` and the `permissions`
  * enum table (see core auth-design.md). Keep in step with core.
  */
-export type Permission = 'scrim_admin' | 'lobby_host' | 'league_admin' | 'moderator' | 'manage_seasons';
+export type Permission =
+  | 'scrim_admin'
+  | 'lobby_host'
+  | 'league_admin'
+  | 'moderator'
+  | 'manage_seasons'
+  | 'manage_signups_league';
 
 /** Who is signed in: the shape of the Worker's planned `GET /me` response (#78, core step 5). */
 export interface Session {

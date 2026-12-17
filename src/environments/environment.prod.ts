@@ -29,6 +29,9 @@ export const environment = {
     leagueApplicationPage: true,
     // /admin/seasons (create and edit league seasons) and its account-menu link.
     adminSeasons: false,
+    // /admin/signup-requests: League admins approve or deny teams' signup
+    // change requests made after the priority deadline.
+    adminSignupRequests: true,
     // VESA Ultimate Team cards: /vut gallery and the "Season rewards" section
     // on player profiles. Mock-up, built from the existing scrim/league files.
     vutCards: false,

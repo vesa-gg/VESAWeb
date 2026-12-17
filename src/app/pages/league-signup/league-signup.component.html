@@ -2,12 +2,20 @@
   <div class="signup-header">
     <a routerLink="/league" class="back-link">← League Overview</a>
     <span class="badge">Season {{ season }}</span>
+    @if (editTeamId) {
+    <h1>Edit Your Application</h1>
+    <p class="sub">
+      Any of your team's three players can edit its application. Until the priority deadline changes
+      are saved straight away; after it, they go to League admins to approve.
+    </p>
+    } @else {
     <h1>League Signup & Application</h1>
     <p class="sub">
       Register your team for VESA League play and tell us why you're a good fit. Provide accurate
       rank and experience info — it directly affects division placement.
       If spots are full or a season is underway, your team is added to the waitlist automatically.
     </p>
+    }
   </div>
 
   <div class="signup-body">
@@ -38,7 +46,7 @@
     <!-- Signups closed, or the signup failed to load: nothing to fill in -->
     @if (discordJoined && !submitted && formError) {
       <div class="discord-gate">
-        <h2>{{ signupsClosed ? 'Signups Are Closed' : 'Signup Unavailable' }}</h2>
+        <h2>{{ signupsClosed ? 'Signups Are Closed' : editTeamId ? 'Application Unavailable' : 'Signup Unavailable' }}</h2>
         <p>{{ formError }}</p>
       </div>
     }
@@ -51,12 +59,73 @@
           Sign in with Discord so admins know who submitted your team's application.
           You'll come straight back to this page.
         </p>
-        <button type="button" class="btn-submit centered" (click)="auth.signIn('/league/signup')">Sign in with Discord</button>
+        <button type="button" class="btn-submit centered" (click)="auth.signIn(signInReturn)">Sign in with Discord</button>
       </div>
     }
 
+    <!-- Editing: how a change is handled now, the open request, past requests -->
+    @if (team && !submitted && auth.signedIn()) {
+      @if (team.editMode === 'closed') {
+        <div class="discord-gate">
+          <h2>Changes Are Closed</h2>
+          <p>{{ team.closedReason }}</p>
+          <a routerLink="/league/application" [queryParams]="{ team: team.teamId }" class="btn-outline">My Application</a>
+        </div>
+      } @else {
+        <div class="edit-notice" [attr.data-mode]="team.editMode">
+          @if (team.editMode === 'edit') {
+            <p>
+              Changes are saved straight away until the priority deadline,
+              <strong>{{ team.signupPrioEndDate | date: 'MMM d, y, h:mm a' }}</strong>.
+              @if (team.editResetsReview) {
+                Admins have already reviewed your application, so saving a change sends it back to pending review.
+              }
+            </p>
+          } @else {
+            <p>
+              Placements have started, so a change goes to League admins as a request. Your application stays
+              as it is until an admin approves it.
+              @if (team.pendingRequest) {
+                Changing it again replaces your open request.
+              }
+            </p>
+          }
+          @if (team.pendingRequest; as pending) {
+            <div class="pending-request">
+              <p>
+                <strong>Request waiting on an admin</strong>, sent by {{ pending.requestedBy.name || pending.requestedBy.discordId }}
+                on {{ pending.requestedAt | date: 'MMM d, y, h:mm a' }}. The form below shows the requested version.
+              </p>
+              <button type="button" class="btn-outline" (click)="withdrawRequest()" [disabled]="withdrawing || submitting">
+                {{ withdrawing ? 'Withdrawing…' : 'Withdraw Request' }}
+              </button>
+            </div>
+          }
+        </div>
+      }
+      @if (team.pastRequests.length > 0) {
+        <details class="past-requests">
+          <summary>Earlier requests ({{ team.pastRequests.length }})</summary>
+          <ul>
+            @for (r of team.pastRequests; track r.id) {
+              <li>
+                <span class="request-status" [attr.data-status]="r.status">{{ requestStatusLabels[r.status] }}</span>
+                Sent {{ r.requestedAt | date: 'MMM d, y' }}
+                @if (r.decidedAt) {
+                  · decided {{ r.decidedAt | date: 'MMM d, y' }}
+                }
+                @if (r.decisionNote) {
+                  <p class="decision-note">“{{ r.decisionNote }}”</p>
+                }
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    }
+
     <!-- Form -->
-    @if (discordJoined && !submitted && !formError && auth.signedIn()) {
+    @if (discordJoined && !submitted && !formError && auth.signedIn() && (!editTeamId || (team && team.editMode !== 'closed'))) {
       <div class="form-card">
         @if (steps.length > 1) {
           <ol class="stepper" aria-label="Signup steps">
@@ -69,6 +138,23 @@
           </ol>
         }
 
+        @if (showErrors && problems().length > 0) {
+          <div class="error-summary" #errorSummary tabindex="-1" role="alert" aria-labelledby="error-summary-title">
+            <h3 id="error-summary-title">
+              {{ problems().length === 1 ? 'There is a problem' : 'There are ' + problems().length + ' problems' }}
+            </h3>
+            <ul>
+              @for (p of problems(); track p.message) {
+                @if (p.target; as target) {
+                  <li><a [href]="'#' + target" (click)="focusField($event, target)">{{ p.message }}</a></li>
+                } @else {
+                  <li>{{ p.message }}</li>
+                }
+              }
+            </ul>
+          </div>
+        }
+
         <form (ngSubmit)="onSubmit()" #signupForm="ngForm">
           <!-- Step 1: team and roster. Hidden, not removed, so the form keeps validating it. -->
           <div [hidden]="step !== 1">
@@ -77,12 +163,20 @@
               <div class="field-group">
                 <label for="teamName">Team Name <span class="required">*</span></label>
                 <input id="teamName" type="text" [(ngModel)]="form.teamName" name="teamName"
-                  required maxlength="100" placeholder="e.g. Night Owls" class="input" />
+                  required maxlength="100" placeholder="e.g. Night Owls" class="input"
+                  [class.input-error]="fieldProblem('teamName')" [attr.aria-invalid]="!!fieldProblem('teamName')" />
+                @if (fieldProblem('teamName'); as message) {
+                  <span class="field-error">{{ message }}</span>
+                }
               </div>
               <div class="field-group">
                 <label for="compExperience">Competitive Experience <span class="required">*</span></label>
                 <input id="compExperience" type="text" [(ngModel)]="form.compExperience" name="compExperience"
-                  required maxlength="500" placeholder="e.g. ~2 days/wk for 2 yrs, EEC" class="input" />
+                  required maxlength="500" placeholder="e.g. ~2 days/wk for 2 yrs, EEC" class="input"
+                  [class.input-error]="fieldProblem('compExperience')" [attr.aria-invalid]="!!fieldProblem('compExperience')" />
+                @if (fieldProblem('compExperience'); as message) {
+                  <span class="field-error">{{ message }}</span>
+                }
                 <span class="field-hint">Scrim frequency, how long you've been playing competitively, main servers (EEC, NAE, NAW, etc.)</span>
               </div>
               <div class="field-group">
@@ -95,7 +189,7 @@
             </div>
 
             @for (idx of playerIndices; track idx) {
-              <div class="form-section">
+              <div class="form-section" [id]="'player-' + idx" tabindex="-1">
                 <h3>
                   Player {{ idx + 1 }}
                   @if (idx === 0) {
@@ -109,29 +203,45 @@
                   @if (idx === 0) {
                     <span class="field-hint">Every player must be in the League Discord, and you must be one of the three players.</span>
                   }
+                  @switch (leftLeagueDiscord(idx)) {
+                    @case ('on-team') {
+                      <span class="field-hint left-discord">Not in the League Discord. They can stay on the team, but anyone you add in their place must be in it.</span>
+                    }
+                    @case ('new') {
+                      <span class="field-hint left-discord">Not in the League Discord. They need to rejoin it before they can be added to the team.</span>
+                    }
+                  }
                   @if (duplicateMember(idx)) {
                     <span class="field-error">This member is already on the roster.</span>
+                  } @else if (fieldProblem('disc-' + idx); as message) {
+                    <span class="field-error">{{ message }}</span>
                   }
                 </div>
                 <div class="field-grid-2">
                   <div class="field-group">
                     <label [for]="'rank-' + idx">Rank <span class="required">*</span></label>
-                    <select [id]="'rank-' + idx" [(ngModel)]="form.players[idx].rank" [name]="'rank' + idx" required class="input">
+                    <select [id]="'rank-' + idx" [(ngModel)]="form.players[idx].rank" [name]="'rank' + idx" required class="input" [class.input-error]="fieldProblem('rank-' + idx)">
                       <option value="">Select…</option>
                       @for (r of ranks; track r) {
                         <option [value]="r.value">{{ r.label }}</option>
                       }
                     </select>
+                    @if (fieldProblem('rank-' + idx); as message) {
+                      <span class="field-error">{{ message }}</span>
+                    }
                     <span class="field-hint">Highest rank achieved in the most recent ranked split with a decent number of games played.</span>
                   </div>
                   <div class="field-group">
                     <label [for]="'div-' + idx">Previous VESA Division <span class="required">*</span></label>
-                    <select [id]="'div-' + idx" [(ngModel)]="form.players[idx].vesaDivision" [name]="'div' + idx" required class="input">
+                    <select [id]="'div-' + idx" [(ngModel)]="form.players[idx].vesaDivision" [name]="'div' + idx" required class="input" [class.input-error]="fieldProblem('div-' + idx)">
                       <option value="">Select…</option>
                       @for (d of vesaDivisions; track d) {
                         <option [value]="d.value">{{ d.label }}</option>
                       }
                     </select>
+                    @if (fieldProblem('div-' + idx); as message) {
+                      <span class="field-error">{{ message }}</span>
+                    }
                     <span class="field-hint">Select "None" if this player hasn't been on a VESA roster (subbing doesn't count).</span>
                   </div>
                 </div>
@@ -161,6 +271,7 @@
                           placeholder="https://overstat.gg/… or None"
                           class="input"
                           [class.input-loading]="playerMeta[idx].overstatLoading"
+                          [class.input-error]="fieldProblem('overstat-' + idx)"
                           [readonly]="playerMeta[idx].overstatLoading"
                           (blur)="onOverstatBlur(idx)"
                           />
@@ -170,6 +281,8 @@
                       </div>
                       @if (overstatErrors[idx]) {
                         <span class="field-error">{{ overstatErrors[idx] }}</span>
+                      } @else if (fieldProblem('overstat-' + idx); as message) {
+                        <span class="field-error">{{ message }}</span>
                       }
                     } @else {
                       <div class="linked-pill">
@@ -182,12 +295,15 @@
                   </div>
                   <div class="field-group">
                     <label [for]="'platform-' + idx">Platform <span class="required">*</span></label>
-                    <select [id]="'platform-' + idx" [(ngModel)]="form.players[idx].platform" [name]="'platform' + idx" required class="input">
+                    <select [id]="'platform-' + idx" [(ngModel)]="form.players[idx].platform" [name]="'platform' + idx" required class="input" [class.input-error]="fieldProblem('platform-' + idx)">
                       <option value="">Select…</option>
                       @for (p of platforms; track p) {
                         <option [value]="p.value">{{ p.label }}</option>
                       }
                     </select>
+                    @if (fieldProblem('platform-' + idx); as message) {
+                      <span class="field-error">{{ message }}</span>
+                    }
                   </div>
                 </div>
               </div>
@@ -210,7 +326,7 @@
                 Help admins understand who you are and how you play. There are no wrong answers;
                 honest ones help us place you in the right division.
               </p>
-              <app-application-questions [questions]="questions" section="team" [answers]="answers" />
+              <app-application-questions [questions]="questions" section="team" [answers]="answers" [showErrors]="showErrors" />
             </div>
           }
 
@@ -221,17 +337,26 @@
               <p class="section-intro">
                 Answer from the <a href="https://discord.com/channels/1292412338749837383/1353862533152243724" target="_blank" rel="noopener">league rules</a> on Discord.
               </p>
-              <app-application-questions [questions]="questions" section="rules" [answers]="answers" />
+              <app-application-questions [questions]="questions" section="rules" [answers]="answers" [showErrors]="showErrors" />
             </div>
           }
 
           <div class="form-footer">
-            @if (step === 1) {
+            @if (step === 1 && !editTeamId) {
               <p class="form-note">
                 Inaccurate rank or experience info affects division placement for every team in
                 your lobby. Admins will reach out via Discord once your {{ formId ? 'application' : 'signup' }} is reviewed.
                 Teams are waitlisted automatically if spots are full or the season is underway.
               </p>
+            }
+            @if (team?.editResetsReview && step === steps.length) {
+              <label class="reset-confirm">
+                <input type="checkbox" id="resetConfirmed" [(ngModel)]="resetConfirmed" name="resetConfirmed" />
+                <span>
+                  Admins have already reviewed this application. I understand that saving these changes sends it
+                  back to <strong>pending review</strong>, and admins will see what changed.
+                </span>
+              </label>
             }
             @if (submitError) {
               <p class="error-banner">{{ submitError }}</p>
@@ -241,10 +366,10 @@
                 <button type="button" class="btn-outline" (click)="back()">Back</button>
               }
               @if (step < steps.length) {
-                <button type="button" class="btn-submit" [disabled]="!canContinue(signupForm.invalid ?? true)" (click)="next()">Next</button>
+                <button type="button" class="btn-submit" (click)="next()">Next</button>
               } @else {
-                <button type="submit" class="btn-submit" [disabled]="signupForm.invalid || !canContinue(false) || submitting">
-                  {{ submitting ? 'Submitting…' : formId ? 'Submit Application' : 'Submit Signup' }}
+                <button type="submit" class="btn-submit" [disabled]="submitting">
+                  {{ submitLabel() }}
                 </button>
               }
             </div>
@@ -253,8 +378,33 @@
       </div>
     }
 
+    <!-- Edit saved, or sent as a request -->
+    @if (submitted && editResult) {
+      <div class="success-card">
+        <div class="success-icon">✓</div>
+        @if (editResult.status === 'saved') {
+          <h2>Changes Saved</h2>
+          <p>
+            <strong>{{ form.teamName }}</strong>'s application is updated.
+            @if (team?.editResetsReview) {
+              Your application is back in the review queue, and admins can see what changed.
+            }
+          </p>
+        } @else {
+          <h2>Request Sent</h2>
+          <p>
+            League admins will approve or deny your change. Until then your application stays as it was, and
+            any of your players can update or withdraw the request.
+          </p>
+        }
+        <div class="success-actions">
+          <a routerLink="/league/application" [queryParams]="{ team: editTeamId }" class="btn-outline">My Application</a>
+        </div>
+      </div>
+    }
+
     <!-- Success -->
-    @if (submitted) {
+    @if (submitted && !editResult) {
       <div class="success-card">
         <div class="success-icon">✓</div>
         <h2>{{ formId ? 'Application' : 'Signup' }} Received</h2>
@@ -264,8 +414,9 @@
         </p>
         @if (formId && showApplicationLink) {
           <p>
-            Any of your three players can view or edit it on
-            <a routerLink="/league/application" [queryParams]="teamId ? { team: teamId } : {}">My Application</a> until signups close or admins review it.
+            Any of your three players can view or change it from
+            <a routerLink="/league/application" [queryParams]="teamId ? { team: teamId } : {}">My Application</a>. Changes save straight
+            away until the priority deadline; after that, they go to League admins as a request.
           </p>
         }
         <div class="success-actions">
