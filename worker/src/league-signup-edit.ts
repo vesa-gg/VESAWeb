@@ -110,7 +110,7 @@ export interface TeamSignupResponse {
   editResetsReview: boolean;
   pendingRequest: TeamSignupRequestWire | null;
   pastRequests: TeamSignupRequestWire[];
-  /** Discord IDs of the team's players who have left the League Discord. */
+  /** Discord IDs of the team's players, or its open request's, who aren't in the League Discord. */
   notInLeagueDiscord: string[];
 }
 
@@ -135,6 +135,11 @@ export interface AdminSignupRequest {
   current: SignupSnapshot | null;
   /** Question labels by key, from the team's form, to name `answers.<key>` fields. */
   questionLabels: Record<string, string>;
+  /**
+   * Discord IDs of players a pending request adds who aren't in the League
+   * Discord now. Approving still works; the admin decides.
+   */
+  newPlayersNotInLeagueDiscord: string[];
 }
 
 export function handleSignupEditRoute(
@@ -253,7 +258,15 @@ async function listRequests(request: Request, url: URL, env: Env, ctx: Execution
       seasonId.toLowerCase(),
       status as SignupEditRequestStatus | 'all',
     );
-    return new Response(JSON.stringify(requests.map(adminRequest)), {
+    // Pending requests' new players must be in the League Discord to be
+    // added; flag any who have left, so the admin knows before approving.
+    const newPlayers = new Set(
+      requests
+        .filter((r) => r.status === 'pending')
+        .flatMap((r) => newPlayerIds(r)),
+    );
+    const missing = new Set(await missingFromLeagueDiscord([...newPlayers], env));
+    return new Response(JSON.stringify(requests.map((r) => adminRequest(r, missing))), {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
     });
   } catch (err) {
@@ -346,16 +359,25 @@ function parseEdit(raw: unknown): EditBody {
 }
 
 /**
- * Discord IDs of the team's players who aren't in the League Discord now, so
- * the edit page can say who to replace. Empty if Discord can't be asked: the
- * page still works without it.
+ * Discord IDs of the players on the team, or in its open request, who aren't
+ * in the League Discord now, so the edit page can say who to replace. Empty
+ * if Discord can't be asked: the page still works without it.
  */
 async function notInLeagueDiscord(view: TeamSignupView, env: Env): Promise<string[]> {
+  const ids = new Set([
+    ...view.players.map((player) => player.discordId),
+    ...(view.pendingEditRequest?.proposed.players.map((player) => player.discordId) ?? []),
+  ]);
+  return missingFromLeagueDiscord([...ids], env);
+}
+
+/** Of these Discord IDs, the ones not in the League Discord; empty if Discord can't be asked. */
+async function missingFromLeagueDiscord(discordIds: string[], env: Env): Promise<string[]> {
   try {
-    const names = await Promise.all(view.players.map((player) => leagueMemberName(player.discordId, env)));
-    return view.players.filter((_, i) => names[i] === null).map((player) => player.discordId);
+    const names = await Promise.all(discordIds.map((id) => leagueMemberName(id, env)));
+    return discordIds.filter((_, i) => names[i] === null);
   } catch (err) {
-    console.error('League Discord check for the edit page failed:', err);
+    console.error('League Discord check failed:', err);
     return [];
   }
 }
@@ -397,7 +419,13 @@ function requestWire(request: SignupEditRequest): TeamSignupRequestWire {
   };
 }
 
-function adminRequest(request: SignupEditRequestForReview): AdminSignupRequest {
+/** Players a request adds: in its proposal, not on the team when it was made. */
+function newPlayerIds(request: SignupEditRequest): string[] {
+  const onTeam = new Set(request.previous.players.map((player) => player.discordId));
+  return request.proposed.players.map((player) => player.discordId).filter((id) => !onTeam.has(id));
+}
+
+function adminRequest(request: SignupEditRequestForReview, notInDiscord: ReadonlySet<string>): AdminSignupRequest {
   const proposed = signupSnapshot(request.proposed);
   return {
     id: request.id,
@@ -414,6 +442,8 @@ function adminRequest(request: SignupEditRequestForReview): AdminSignupRequest {
     previous: request.previous,
     proposed,
     current: request.current ? currentSnapshot(request.current) : null,
+    newPlayersNotInLeagueDiscord:
+      request.status === 'pending' ? newPlayerIds(request).filter((id) => notInDiscord.has(id)) : [],
     questionLabels: Object.fromEntries(
       (request.current?.application?.form.questions ?? []).map((question) => [question.key, question.label]),
     ),

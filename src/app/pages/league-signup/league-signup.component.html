@@ -203,8 +203,13 @@
                   @if (idx === 0) {
                     <span class="field-hint">Every player must be in the League Discord, and you must be one of the three players.</span>
                   }
-                  @if (leftLeagueDiscord(idx)) {
-                    <span class="field-hint left-discord">Not in the League Discord. They can stay on the team, but anyone you add in their place must be in it.</span>
+                  @switch (leftLeagueDiscord(idx)) {
+                    @case ('on-team') {
+                      <span class="field-hint left-discord">Not in the League Discord. They can stay on the team, but anyone you add in their place must be in it.</span>
+                    }
+                    @case ('new') {
+                      <span class="field-hint left-discord">Not in the League Discord. They need to rejoin it before they can be added to the team.</span>
+                    }
                   }
                   @if (duplicateMember(idx)) {
                     <span class="field-error">This member is already on the roster.</span>

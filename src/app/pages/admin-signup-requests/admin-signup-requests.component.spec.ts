@@ -38,6 +38,7 @@ const request = (current: SignupSnapshot | null): AdminSignupRequest => ({
   proposed: snapshot('New', 'win more'),
   current,
   questionLabels: { goals: 'Main goals' },
+  newPlayersNotInLeagueDiscord: [],
 });
 
 describe('requestRows', () => {

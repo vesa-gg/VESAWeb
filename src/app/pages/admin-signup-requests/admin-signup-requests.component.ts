@@ -165,6 +165,12 @@ export function newestFirst(seasons: SeasonRecord[]): SeasonRecord[] {
                 @if (!request.current) {
                   <p class="warning">This team is gone, so the request can only be denied.</p>
                 }
+                @if (newPlayersNotInDiscord(request); as names) {
+                  <p class="warning">
+                    {{ names }} {{ request.newPlayersNotInLeagueDiscord.length === 1 ? "isn't" : "aren't" }} in the League Discord.
+                    New players have to be in it to join a team; you can still approve if you know why.
+                  </p>
+                }
                 <label class="note">
                   Note for the team <span class="muted">(optional)</span>
                   <textarea class="input" rows="2" maxlength="1000" [(ngModel)]="notes[request.id]"
@@ -359,6 +365,16 @@ export class AdminSignupRequestsComponent implements OnInit {
         this.loadError = err.message || 'The requests failed to load.';
       },
     });
+  }
+
+  /** Names of the players this request adds who aren't in the League Discord, or null. */
+  newPlayersNotInDiscord(request: AdminSignupRequest): string | null {
+    const ids = request.newPlayersNotInLeagueDiscord ?? [];
+    if (ids.length === 0) return null;
+    return request.proposed.players
+      .filter(player => ids.includes(player.discordId))
+      .map(player => player.name)
+      .join(' and ');
   }
 
   decide(request: AdminSignupRequest, decision: 'approve' | 'deny') {

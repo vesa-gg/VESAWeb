@@ -441,10 +441,15 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     return 'Save Changes';
   }
 
-  /** Whether the player in this slot is on the saved team but has left the League Discord. */
-  leftLeagueDiscord(idx: number): boolean {
+  /**
+   * Whether the player in this slot isn't in the League Discord: "on-team"
+   * when they're on the saved team (they can stay), "new" when the open
+   * request adds them (they must rejoin first), null when they're in it.
+   */
+  leftLeagueDiscord(idx: number): 'on-team' | 'new' | null {
     const discordId = this.memberSelections[idx]?.discordId;
-    return !!discordId && !!this.team?.notInLeagueDiscord?.includes(discordId);
+    if (!discordId || !this.team?.notInLeagueDiscord?.includes(discordId)) return null;
+    return this.team.signup.players.some(player => player.discordId === discordId) ? 'on-team' : 'new';
   }
 
   /** Whether the change can be sent: a reviewed application needs "I understand" first. */

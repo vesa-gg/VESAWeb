@@ -71,7 +71,11 @@ export interface TeamSignup {
   editResetsReview: boolean;
   pendingRequest: TeamSignupRequest | null;
   pastRequests: TeamSignupRequest[];
-  /** Discord IDs of the team's players who have left the League Discord: they can stay, but a new player must be in it. */
+  /**
+   * Discord IDs of the team's players, or its open request's, who aren't in
+   * the League Discord. A player on the saved team can stay; one the request
+   * adds must rejoin before they can be added.
+   */
   notInLeagueDiscord: string[];
 }
 
@@ -106,6 +110,8 @@ export interface AdminSignupRequest {
   proposed: SignupSnapshot;
   current: SignupSnapshot | null;
   questionLabels: Record<string, string>;
+  /** Discord IDs of players a pending request adds who aren't in the League Discord now. */
+  newPlayersNotInLeagueDiscord: string[];
 }
 
 export type RequestStatusFilter = SignupEditRequestStatus | 'all';
