@@ -209,7 +209,8 @@ async function openSignup(env: Env): Promise<Response> {
  * used: core saves it as the player's display name. A player who isn't in the
  * Discord is refused, unless `onRoster` has them: a player already on the team
  * being edited keeps their saved name, so one leaving the Discord doesn't stop
- * the team changing anything else (or replacing them).
+ * the team changing anything else (or replacing them). The rule is core's
+ * ADR 0006 (docs/adr/0006-only-new-players-must-be-in-the-league-discord.md).
  */
 export async function fillNames(
   players: SheetsPlayer[],
