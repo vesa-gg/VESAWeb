@@ -87,23 +87,41 @@ export function visibleQuestions(
   });
 }
 
+/** Why a shown question's answer isn't valid yet, for the person filling it in; null when it is. */
+export function answerProblem(question: ApplicationQuestion, answers: LeagueApplicationAnswers): string | null {
+  const answer = currentAnswer(question, answers[question.key]);
+  if (question.type === 'text') {
+    const text = (answer as string).trim();
+    if (question.maxLength && text.length > question.maxLength) {
+      return `Keep it to ${question.maxLength} characters`;
+    }
+    return question.required && !text ? 'Answer this question' : null;
+  }
+  if (!question.required || answer.length > 0) return null;
+  return question.type === 'multi' ? 'Pick at least one answer' : 'Pick an answer';
+}
+
+/** The shown questions in a section whose answers aren't valid yet, in form order. */
+export function sectionProblems(
+  questions: ApplicationQuestion[],
+  section: ApplicationSection,
+  answers: LeagueApplicationAnswers,
+): { question: ApplicationQuestion; message: string }[] {
+  return visibleQuestions(questions, answers)
+    .filter(q => q.section === section)
+    .flatMap(question => {
+      const message = answerProblem(question, answers);
+      return message ? [{ question, message }] : [];
+    });
+}
+
 /** Whether every shown, required question in a section has a valid answer. */
 export function isSectionComplete(
   questions: ApplicationQuestion[],
   section: ApplicationSection,
   answers: LeagueApplicationAnswers,
 ): boolean {
-  return visibleQuestions(questions, answers)
-    .filter(q => q.section === section)
-    .every(q => {
-      const answer = currentAnswer(q, answers[q.key]);
-      if (q.type === 'text') {
-        const text = (answer as string).trim();
-        if (q.maxLength && text.length > q.maxLength) return false;
-        return !q.required || text.length > 0;
-      }
-      return !q.required || answer.length > 0;
-    });
+  return sectionProblems(questions, section, answers).length === 0;
 }
 
 /**
@@ -126,9 +144,13 @@ export function answersToSubmit(
   return result;
 }
 
-/** Whether the team can still change its application. */
+/**
+ * Whether the team can still change its signup itself: until the season's
+ * priority deadline, whatever the review status (a reviewed application goes
+ * back to pending). After it, changes are requests League admins decide.
+ */
 export function isEditable(application: LeagueApplicationView, now = new Date()): boolean {
-  return application.reviewStatus === 'pending' && now <= new Date(application.signupEndDate);
+  return now <= new Date(application.signupPrioEndDate);
 }
 
 @Injectable({ providedIn: 'root' })
@@ -159,20 +181,6 @@ export class LeagueApplicationService {
   /** Applications the signed-in player is on, newest first. */
   mine(): Observable<OwnLeagueApplication[]> {
     return from(this.request<OwnLeagueApplication[]>(`${API}/mine`, { method: 'GET' }));
-  }
-
-  /**
-   * Saves new answers. `loadedUpdatedAt` is the application's updatedAt as
-   * loaded, passed back unchanged; the save is refused if a teammate saved since.
-   */
-  update(teamId: string, answers: LeagueApplicationAnswers, loadedUpdatedAt: string): Observable<LeagueApplicationView> {
-    return from(
-      this.request<LeagueApplicationView>(`${API}/teams/${encodeURIComponent(teamId)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers, updatedAt: loadedUpdatedAt }),
-      }),
-    );
   }
 
   private async request<T>(url: string, init: RequestInit): Promise<T> {

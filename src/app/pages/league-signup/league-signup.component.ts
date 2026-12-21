@@ -1,6 +1,7 @@
-import { Component, DoCheck, OnInit, ChangeDetectionStrategy, effect, inject, untracked } from '@angular/core';
+import { Component, DoCheck, ElementRef, OnInit, ChangeDetectionStrategy, ViewChild, effect, inject, untracked } from '@angular/core';
 
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NhostService, Player } from '../../services/nhost.service';
 import { LeagueScheduleComponent } from '../../components/league/league-schedule.component';
@@ -24,8 +25,16 @@ import {
   LeagueApplicationService,
   answersToSubmit,
   isSectionComplete,
+  sectionProblems,
 } from '../../services/league-application.service';
 import { CurrentApplicationService } from '../../services/current-application.service';
+import {
+  LeagueSignupEditService,
+  REQUEST_STATUS_LABELS,
+  SignupEditResult,
+  SignupWire,
+  TeamSignup,
+} from '../../services/league-signup-edit.service';
 import { LeagueMember } from '../../services/league-members.service';
 import { AuthService } from '../../auth/auth.service';
 import { environment } from '../../../environments/environment';
@@ -66,6 +75,13 @@ interface SignupDraft {
   answers: LeagueApplicationAnswers;
 }
 
+/** Something on the current step that needs fixing before it can go on. */
+export interface FormProblem {
+  /** The id of the field to focus, as the error summary links to it; null when there's no field. */
+  target: string | null;
+  message: string;
+}
+
 interface SignupStep {
   label: string;
   /** The application section this step shows; none for Team & Roster. */
@@ -76,6 +92,9 @@ const APPLICATION_STEPS: SignupStep[] = [
   { label: 'About Your Team', section: 'team' },
   { label: 'League Rules', section: 'rules' },
 ];
+
+/** Discord's default avatar, for players loaded from a saved signup (it doesn't store theirs). */
+const DEFAULT_AVATAR = 'https://cdn.discordapp.com/embed/avatars/0.png';
 
 function emptyRosterPlayer(): RosterPlayer {
   return { rank: '', vesaDivision: '', previousTeamName: '', overstatLink: '', platform: '' };
@@ -88,10 +107,15 @@ function emptyRosterPlayer(): RosterPlayer {
  * come from the season's form in Nhost (core's LeagueApplicationService, via
  * the Worker). Players are picked from League Discord members, and the
  * signed-in user must be one of them; the Worker checks both again.
+ *
+ * At /league/signup/edit/:teamId the same form changes a team's signup
+ * instead (docs/features/signup-change-requests.md in core): saved straight
+ * away until the season's priority deadline, sent to League admins as a
+ * request after it. No draft is kept while editing.
  */
 @Component({
     selector: 'app-league-signup',
-    imports: [RouterModule, FormsModule, LeagueScheduleComponent, ApplicationQuestionsComponent, LeagueMemberPickerComponent],
+    imports: [RouterModule, FormsModule, DatePipe, LeagueScheduleComponent, ApplicationQuestionsComponent, LeagueMemberPickerComponent],
     templateUrl: './league-signup.component.html',
     styleUrl: './league-signup.component.css',
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -101,6 +125,24 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   private readonly nhostService = inject(NhostService);
   private readonly leagueSignupService = inject(LeagueSignupService);
   private readonly leagueApplicationService = inject(LeagueApplicationService);
+  private readonly signupEditService = inject(LeagueSignupEditService);
+
+  /** Set at /league/signup/edit/:teamId: the form changes this team's signup. */
+  readonly editTeamId = inject(ActivatedRoute).snapshot.paramMap.get('teamId');
+  /** The team's signup as loaded, with how it can be changed now. */
+  team: TeamSignup | null = null;
+  /** The team ticked "I understand" for a change that sends their reviewed application back to review. */
+  resetConfirmed = false;
+  editResult: SignupEditResult | null = null;
+  withdrawing = false;
+  readonly requestStatusLabels = REQUEST_STATUS_LABELS;
+  /**
+   * Set when Next or Submit was pressed with something missing: the step then
+   * lists its problems at the top and beside each field until they're fixed.
+   * The buttons are never disabled (docs/adr/0002 in VESAWeb).
+   */
+  showErrors = false;
+  @ViewChild('errorSummary') private errorSummary?: ElementRef<HTMLElement>;
 
   submitted = false;
   /** The new team's id, for the link to its application. */
@@ -174,9 +216,17 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     untracked(() => this.onUserChange(userId));
   });
 
+  /** Where signing in comes back to. */
+  get signInReturn(): string {
+    return this.editTeamId ? `/league/signup/edit/${this.editTeamId}` : '/league/signup';
+  }
+
   ngOnInit() {
-    this.discordJoined = localStorage.getItem(DISCORD_JOINED_KEY) === 'true';
+    // A team changing its signup is already in the League Discord.
+    this.discordJoined = !!this.editTeamId || localStorage.getItem(DISCORD_JOINED_KEY) === 'true';
     void this.auth.ready.then(() => (this.authReady = true));
+    // Editing loads the team once someone is signed in (onUserChange).
+    if (this.editTeamId) return;
     this.leagueApplicationService.openSignup().subscribe({
       next: signup => {
         if (!signup) {
@@ -279,6 +329,13 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
 
   private onUserChange(userId: string | null) {
     if (userId === this.draftUser) return;
+    if (this.editTeamId) {
+      // Another player's view of the team mustn't stay on screen after they sign out.
+      if (this.draftUser !== null) this.resetSignup();
+      this.draftUser = userId;
+      if (userId) this.loadTeam();
+      return;
+    }
     if (this.draftUser !== null) {
       // Signed out, or another account: drop what the last user entered. (A
       // null before the session is restored isn't a sign-out, so it keeps the
@@ -307,6 +364,114 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     this.overstatErrors = [null, null, null];
     this.submitError = null;
     this.savedDraft = '';
+    this.team = null;
+    this.formLoaded = false;
+    this.formError = null;
+    this.resetConfirmed = false;
+    this.showErrors = false;
+    this.editResult = null;
+    this.submitted = false;
+  }
+
+  /** Loads the team's signup to change it: the open request's version if there is one. */
+  private loadTeam() {
+    const teamId = this.editTeamId!;
+    this.signupEditService.getTeam(teamId).subscribe({
+      next: team => {
+        if (this.editTeamId !== teamId || !this.draftUser) return;
+        this.team = team;
+        if (team.application) {
+          this.formId = team.application.form.id;
+          this.formUpdatedAt = team.application.form.updatedAt;
+          this.questions = team.application.form.questions;
+          this.steps = [
+            { label: 'Team & Roster' },
+            ...APPLICATION_STEPS.filter(s => this.questions.some(q => q.section === s.section)),
+          ];
+        }
+        this.prefill(team.pendingRequest?.proposed ?? team.signup);
+        this.formLoaded = true;
+      },
+      error: (err: Error) => {
+        this.formError = err.message || 'Your application failed to load. Refresh the page, or reach out in Discord if it keeps failing.';
+        console.error('Loading the team signup failed', err);
+      },
+    });
+  }
+
+  private prefill(signup: SignupWire) {
+    this.form = {
+      teamName: signup.teamName,
+      compExperience: signup.compExperience,
+      // The Worker saves a blank as "Open schedule"; show it as blank again.
+      daysUnableToPlay: signup.daysUnableToPlay === 'Open schedule' ? '' : signup.daysUnableToPlay,
+      additionalComments: signup.additionalComments,
+      players: this.playerIndices.map(i => {
+        const player = signup.players[i];
+        return player
+          ? {
+              rank: player.rank,
+              vesaDivision: player.vesaDivision,
+              previousTeamName: player.previousTeamName,
+              // Saved without a link means the team said "None" when it signed
+              // up; say it again so an unrelated change doesn't need it retyped.
+              overstatLink: player.overstatLink || 'None',
+              platform: player.platform,
+            }
+          : emptyRosterPlayer();
+      }),
+    };
+    this.answers = JSON.parse(JSON.stringify(signup.answers ?? {}));
+    this.step = 1;
+    this.playerIndices.forEach(i => {
+      const player = signup.players[i];
+      this.memberSelections[i] = player
+        ? { discordId: player.discordId, displayName: player.name, username: '', avatarUrl: DEFAULT_AVATAR }
+        : null;
+      // Locks the Overstat link if the player has one on record, and finds their ELO.
+      if (player) this.lookupPlayer(i, player.discordId);
+    });
+  }
+
+  /** The Submit button: what happens to the change. */
+  submitLabel(): string {
+    if (this.submitting) return this.editTeamId ? 'Saving…' : 'Submitting…';
+    if (!this.team) return this.formId ? 'Submit Application' : 'Submit Signup';
+    if (this.team.editMode === 'request') return this.team.pendingRequest ? 'Update Request' : 'Send Request';
+    return 'Save Changes';
+  }
+
+  /**
+   * Whether the player in this slot isn't in the League Discord: "on-team"
+   * when they're on the saved team (they can stay), "new" when the open
+   * request adds them (they must rejoin first), null when they're in it.
+   */
+  leftLeagueDiscord(idx: number): 'on-team' | 'new' | null {
+    const discordId = this.memberSelections[idx]?.discordId;
+    if (!discordId || !this.team?.notInLeagueDiscord?.includes(discordId)) return null;
+    return this.team.signup.players.some(player => player.discordId === discordId) ? 'on-team' : 'new';
+  }
+
+  /** Whether the change can be sent: a reviewed application needs "I understand" first. */
+  confirmMissing(): boolean {
+    return !!this.team?.editResetsReview && !this.resetConfirmed;
+  }
+
+  withdrawRequest() {
+    if (!this.team || this.withdrawing) return;
+    this.withdrawing = true;
+    this.submitError = null;
+    this.signupEditService.withdrawRequest(this.team.teamId).subscribe({
+      next: () => {
+        this.withdrawing = false;
+        this.resetSignup();
+        this.loadTeam();
+      },
+      error: (err: Error) => {
+        this.withdrawing = false;
+        this.submitError = err.message || 'Withdrawing the request failed. Please try again.';
+      },
+    });
   }
 
   acknowledgeDiscordJoined() {
@@ -314,26 +479,98 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     localStorage.setItem(DISCORD_JOINED_KEY, 'true');
   }
 
-  /** Whether the current step is filled in. Step 1 also relies on the form's own validation. */
-  canContinue(step1Invalid: boolean): boolean {
-    if (!this.formLoaded) return false;
-    const section = this.currentSection();
-    if (!section) return !step1Invalid && this.rosterComplete();
-    return isSectionComplete(this.questions, section, this.answers);
-  }
-
   /** The application section the current step shows, or null on Team & Roster. */
   currentSection(): ApplicationSection | null {
     return this.steps[this.step - 1]?.section ?? null;
   }
 
-  next() {
-    if (this.step === 1) {
-      for (let i = 0; i < 3; i++) {
-        this.onOverstatBlur(i);
-        if (this.overstatErrors[i]) return;
-      }
+  /** What still needs fixing on the current step, in the order it appears. */
+  problems(): FormProblem[] {
+    // Nothing can be checked, or sent, until the form (and, when editing, the
+    // team) has loaded: without it a signup would go without its application.
+    if (!this.formLoaded) return [{ target: null, message: 'The form is still loading. Try again in a moment' }];
+    const section = this.currentSection();
+    const problems: FormProblem[] = section
+      ? sectionProblems(this.questions, section, this.answers).map(({ question, message }) => ({
+          target: `q-${question.key}`,
+          message: `${message}: ${question.label}`,
+        }))
+      : this.rosterProblems();
+    if (this.step === this.steps.length && this.confirmMissing()) {
+      problems.push({
+        target: 'resetConfirmed',
+        message: 'Confirm that saving sends your application back to pending review',
+      });
     }
+    return problems;
+  }
+
+  /** Team & Roster's problems: required fields, the three players, their Overstat links. */
+  private rosterProblems(): FormProblem[] {
+    const problems: FormProblem[] = [];
+    if (!this.form.teamName.trim()) problems.push({ target: 'teamName', message: 'Enter a team name' });
+    if (!this.form.compExperience.trim()) {
+      problems.push({ target: 'compExperience', message: "Describe your team's competitive experience" });
+    }
+    for (const idx of this.playerIndices) {
+      const n = idx + 1;
+      const player = this.form.players[idx];
+      if (!this.memberSelections[idx]) {
+        problems.push({ target: `disc-${idx}`, message: `Pick player ${n} from the League Discord` });
+      } else if (this.duplicateMember(idx)) {
+        problems.push({ target: `player-${idx}`, message: `Player ${n} is already on the roster` });
+      }
+      if (!player.rank) problems.push({ target: `rank-${idx}`, message: `Pick player ${n}'s rank` });
+      if (!player.vesaDivision) {
+        problems.push({ target: `div-${idx}`, message: `Pick player ${n}'s previous VESA division` });
+      }
+      if (this.overstatErrors[idx]) {
+        // A linked (locked) link has no field to focus, only the Linked pill.
+        const target = this.playerMeta[idx].overstatLocked ? `player-${idx}` : `overstat-${idx}`;
+        problems.push({ target, message: `Player ${n}'s Overstat link: ${this.overstatErrors[idx]}` });
+      } else if (!this.playerMeta[idx].overstatLocked && !player.overstatLink.trim()) {
+        problems.push({ target: `overstat-${idx}`, message: `Enter player ${n}'s Overstat link, or None` });
+      }
+      if (!player.platform) problems.push({ target: `platform-${idx}`, message: `Pick player ${n}'s platform` });
+    }
+    return problems;
+  }
+
+  /** The message beside one field, once the person has tried to go on. */
+  fieldProblem(target: string): string | null {
+    if (!this.showErrors) return null;
+    return this.problems().find(problem => problem.target === target)?.message ?? null;
+  }
+
+  /**
+   * Whether the current step can go on. If not, shows its problems and moves
+   * focus to the summary, so keyboard and screen reader users hear them too.
+   */
+  private checkStep(): boolean {
+    if (this.step === 1) this.playerIndices.forEach(i => this.onOverstatBlur(i));
+    if (this.problems().length === 0) {
+      this.showErrors = false;
+      return true;
+    }
+    this.showErrors = true;
+    setTimeout(() => {
+      const summary = this.errorSummary?.nativeElement;
+      summary?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      summary?.focus({ preventScroll: true });
+    });
+    return false;
+  }
+
+  /** A link in the error summary: focus its field. */
+  focusField(event: Event, target: string) {
+    event.preventDefault();
+    const field = document.getElementById(target);
+    field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    field?.focus({ preventScroll: true });
+  }
+
+  next() {
+    if (!this.checkStep()) return;
     if (this.step < this.steps.length) {
       this.step += 1;
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -343,6 +580,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   back() {
     if (this.step > 1) {
       this.step -= 1;
+      this.showErrors = false;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
@@ -412,20 +650,11 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     if (this.submitting) return;
     // Enter in a step-1 field submits the form; treat it as Next.
     if (this.step < this.steps.length) {
-      if (this.canContinue(false)) this.next();
+      this.next();
       return;
     }
-    if (!this.canContinue(false)) return;
+    if (!this.checkStep()) return;
     this.submitError = null;
-
-    for (let i = 0; i < 3; i++) {
-      this.onOverstatBlur(i);
-      if (this.overstatErrors[i]) {
-        this.step = 1;
-        return;
-      }
-    }
-
     this.submitting = true;
 
     const players = this.playerIndices.map((idx): SignupPlayer => ({
@@ -454,6 +683,11 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
       }),
     };
 
+    if (this.team) {
+      this.submitEdit(this.team, payload);
+      return;
+    }
+
     this.leagueSignupService.submit(payload).subscribe({
       next: teamId => {
         this.submitting = false;
@@ -470,5 +704,31 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
         console.error('League signup submission failed', err);
       }
     });
+  }
+
+  private submitEdit(team: TeamSignup, payload: SignupPayload) {
+    this.signupEditService
+      .edit(team.teamId, {
+        teamName: payload.teamName,
+        compExperience: payload.compExperience,
+        daysUnableToPlay: payload.daysUnableToPlay,
+        additionalComments: payload.additionalComments,
+        players: payload.players,
+        ...(payload.application && { answers: payload.application.answers }),
+        updatedAt: team.application!.updatedAt,
+      })
+      .subscribe({
+        next: result => {
+          this.submitting = false;
+          this.submitted = true;
+          this.editResult = result;
+          this.currentApplication.refresh();
+        },
+        error: (err: Error) => {
+          this.submitting = false;
+          this.submitError = err.message || 'Saving your changes failed. Please try again, or reach out in Discord if it keeps failing.';
+          console.error('League signup edit failed', err);
+        },
+      });
   }
 }

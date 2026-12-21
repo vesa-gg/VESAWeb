@@ -65,13 +65,19 @@ export function leagueService(env: Env, ctx: ExecutionContext): LeagueService {
     throw new HttpError(503, 'League signup is not configured on this environment');
   }
   const db = nhostDb(env);
-  const overstatService = new OverstatService(db, new AuthService(db));
+  const authService = new AuthService(db);
+  const overstatService = new OverstatService(db, authService);
+  const nhostRepository = new LeagueDbRepository(db, overstatService);
   const repository = new MirrorLeagueRepository(
-    new LeagueDbRepository(db, overstatService),
+    nhostRepository,
     new LeagueSheetRepository(db, sheetsClient(env.GOOGLE_SERVICE_ACCOUNT_KEY)),
     // Shadow (sheet) failures go to the Discord alert channel after the response;
     // the signup still succeeds and never waits on the alert.
     discordAlerts(env.DISCORD_BOT_TOKEN, new StaticValueService(db), (promise) => ctx.waitUntil(promise)),
   );
-  return new LeagueService(repository, overstatService);
+  // Signup change requests and their admin decisions live in Nhost only.
+  return new LeagueService(repository, overstatService, {
+    editRequests: nhostRepository,
+    authService,
+  });
 }
