@@ -152,10 +152,10 @@ export function handleSignupEditRoute(
   if (team) {
     const teamId = team[1]!.toLowerCase();
     if (team[2]) {
-      return request.method === 'DELETE' ? withdraw(request, teamId, env) : methodNotAllowed();
+      return request.method === 'DELETE' ? withdraw(request, teamId, env, ctx) : methodNotAllowed();
     }
-    if (request.method === 'GET') return getTeam(request, teamId, env);
-    if (request.method === 'PUT') return editTeam(request, teamId, env);
+    if (request.method === 'GET') return getTeam(request, teamId, env, ctx);
+    if (request.method === 'PUT') return editTeam(request, teamId, env, ctx);
     return methodNotAllowed();
   }
   if (url.pathname === SIGNUP_REQUESTS_PATH) {
@@ -177,10 +177,10 @@ function methodNotAllowed(): Response {
   return jsonResponse({ error: 'Method not allowed' }, 405);
 }
 
-async function getTeam(request: Request, teamId: string, env: Env): Promise<Response> {
+async function getTeam(request: Request, teamId: string, env: Env, ctx: ExecutionContext): Promise<Response> {
   try {
     const caller = await signedInDiscordUser(request, env);
-    const view = await leagueService(env).getTeamSignup(caller, teamId);
+    const view = await leagueService(env, ctx).getTeamSignup(caller, teamId);
     return new Response(JSON.stringify(teamResponse(view, await notInLeagueDiscord(view, env))), {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
     });
@@ -189,7 +189,7 @@ async function getTeam(request: Request, teamId: string, env: Env): Promise<Resp
   }
 }
 
-async function editTeam(request: Request, teamId: string, env: Env): Promise<Response> {
+async function editTeam(request: Request, teamId: string, env: Env, ctx: ExecutionContext): Promise<Response> {
   let raw: unknown;
   try {
     raw = await request.json();
@@ -201,7 +201,7 @@ async function editTeam(request: Request, teamId: string, env: Env): Promise<Res
     const body = parseEdit(raw);
     players = body.players;
     const caller = await signedInDiscordUser(request, env);
-    const service = leagueService(env);
+    const service = leagueService(env, ctx);
     // Players already on the team needn't still be in the League Discord.
     const saved = await service.getTeamSignup(caller, teamId);
     await fillNames(body.players, env, new Map(saved.players.map((p) => [p.discordId, p.name])));
@@ -232,10 +232,10 @@ async function editTeam(request: Request, teamId: string, env: Env): Promise<Res
   }
 }
 
-async function withdraw(request: Request, teamId: string, env: Env): Promise<Response> {
+async function withdraw(request: Request, teamId: string, env: Env, ctx: ExecutionContext): Promise<Response> {
   try {
     const caller = await signedInDiscordUser(request, env);
-    await leagueService(env).withdrawSignupEditRequest(caller, teamId);
+    await leagueService(env, ctx).withdrawSignupEditRequest(caller, teamId);
     return new Response(null, { status: 204 });
   } catch (err) {
     return editErrorResponse(`DELETE ${SIGNUP_EDIT_PATH}`, err);
@@ -253,7 +253,7 @@ async function listRequests(request: Request, url: URL, env: Env, ctx: Execution
   }
   try {
     const actor = await actorFor(request, url, env, ctx);
-    const requests = await leagueService(env).listSignupEditRequests(
+    const requests = await leagueService(env, ctx).listSignupEditRequests(
       actor,
       seasonId.toLowerCase(),
       status as SignupEditRequestStatus | 'all',
@@ -291,7 +291,7 @@ async function decideRequest(
   }
   try {
     const actor = await actorFor(request, url, env, ctx);
-    const service = leagueService(env);
+    const service = leagueService(env, ctx);
     if (decision === 'approve') {
       const { updatedAt } = await service.approveSignupEditRequest(actor, requestId, note);
       console.log(`Signup request ${requestId} approved by ${actor.id}`);

@@ -8,20 +8,15 @@ import {
   MirrorLeagueRepository,
   NhostDb,
   OverstatService,
-  type AlertSink,
+  StaticValueService,
 } from '@vesa-gg/core/web';
 import type { Env } from './env';
 import { HttpError } from './auth';
+import { discordAlerts } from './discord-alerts';
 
 // Core's services, built the way scrim-bot builds them (src/services/index.ts),
 // with one difference: the website writes Nhost first and mirrors to the
 // signup sheet, so Nhost is the source of truth and the sheet a backup.
-
-/** Shadow (sheet) failures are logged; the signup still succeeds. */
-const consoleAlerts: AlertSink = {
-  warn: async (message) => console.warn(message),
-  error: async (message) => console.error(message),
-};
 
 // One Sheets client per isolate, so its access token is reused across requests.
 let sheets: { key: string; client: GoogleSheetsClient } | null = null;
@@ -62,7 +57,7 @@ export function leagueSignupsEnabled(env: Env): boolean {
  * LeagueService writing Nhost first, then the active season's signup sheet
  * (league_seasons.signup_sheet in Nhost).
  */
-export function leagueService(env: Env): LeagueService {
+export function leagueService(env: Env, ctx: ExecutionContext): LeagueService {
   if (!leagueSignupsEnabled(env)) {
     throw new HttpError(503, 'League signups are turned off on this environment');
   }
@@ -76,7 +71,9 @@ export function leagueService(env: Env): LeagueService {
   const repository = new MirrorLeagueRepository(
     nhostRepository,
     new LeagueSheetRepository(db, sheetsClient(env.GOOGLE_SERVICE_ACCOUNT_KEY)),
-    consoleAlerts,
+    // Shadow (sheet) failures go to the Discord alert channel after the response;
+    // the signup still succeeds and never waits on the alert.
+    discordAlerts(env.DISCORD_BOT_TOKEN, new StaticValueService(db), (promise) => ctx.waitUntil(promise)),
   );
   // Signup change requests and their admin decisions live in Nhost only.
   return new LeagueService(repository, overstatService, {
