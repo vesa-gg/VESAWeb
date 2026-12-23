@@ -1,6 +1,7 @@
 import { CURRENT_SEASON } from '../config/season';
 import {
   LeagueSeasonDates,
+  formatDeadline,
   lastMinuteOf,
   scheduledSeason,
   shortSeasonName,
@@ -28,6 +29,21 @@ describe('lastMinuteOf', () => {
 
   it('keeps the day of a deadline at 11:59 PM', () => {
     expect(easternDay(lastMinuteOf('2026-12-29T04:59:00+00:00'))).toBe('Dec 28');
+  });
+});
+
+describe('formatDeadline', () => {
+  it('shows midnight Eastern as 11:59 PM the day before', () => {
+    expect(formatDeadline('2026-12-29T05:00:00+00:00')).toBe('Dec 28, 2026, 11:59 PM ET');
+  });
+
+  it('shows any other time as it is', () => {
+    expect(formatDeadline('2026-12-29T04:59:00+00:00')).toBe('Dec 28, 2026, 11:59 PM ET');
+    expect(formatDeadline('2026-12-29T06:00:00+00:00')).toBe('Dec 29, 2026, 1:00 AM ET');
+  });
+
+  it('follows daylight saving time', () => {
+    expect(formatDeadline('2027-04-11T04:00:00+00:00')).toBe('Apr 10, 2027, 11:59 PM ET');
   });
 });
 

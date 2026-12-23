@@ -10,6 +10,7 @@ import {
   REVIEW_STATUS_LABELS,
   isEditable,
 } from '../../services/league-application.service';
+import { formatDeadline } from '../../services/league-season.service';
 
 /**
  * A team's own league applications: answers and review status, for any of
@@ -74,7 +75,7 @@ import {
               <div class="card-actions">
                 @if (editable(item)) {
                   <span class="muted">
-                    You can change your team, roster and answers until {{ item.application.signupPrioEndDate | date: 'MMM d, y, h:mm a' }}.
+                    You can change your team, roster and answers until {{ formatDeadline(item.application.signupPrioEndDate) }}.
                     @if (item.application.reviewStatus !== 'pending') {
                       Admins have reviewed it, so a change sends it back to pending review.
                     }
@@ -183,6 +184,7 @@ export class MyApplicationComponent implements OnInit {
   readonly focusTeamId = inject(ActivatedRoute).snapshot.queryParamMap.get('team');
 
   readonly statusLabels = REVIEW_STATUS_LABELS;
+  readonly formatDeadline = formatDeadline;
 
   applications: OwnLeagueApplication[] = [];
   loading = false;

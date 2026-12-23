@@ -76,7 +76,7 @@
           @if (team.editMode === 'edit') {
             <p>
               Changes are saved straight away until the priority deadline,
-              <strong>{{ team.signupPrioEndDate | date: 'MMM d, y, h:mm a' }}</strong>.
+              <strong>{{ formatDeadline(team.signupPrioEndDate) }}</strong>.
               @if (team.editResetsReview) {
                 Admins have already reviewed your application, so saving a change sends it back to pending review.
               }

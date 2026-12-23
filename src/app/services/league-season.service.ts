@@ -37,12 +37,36 @@ export function signupCountdown(seasons: LeagueSeasons, now = new Date()): strin
   return days > 0 ? `T-${days} DAYS` : 'SIGNUPS OPEN';
 }
 
+const EASTERN_DEADLINE = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  hourCycle: 'h12',
+  timeZone: 'America/New_York',
+});
+const EASTERN_CLOCK = new Intl.DateTimeFormat('en-US', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'America/New_York',
+});
+
 /**
- * The moment to show for a deadline: its last minute. A deadline at midnight
- * ends the day before, so one at 12:00 AM on Dec 29 reads "December 28".
+ * The moment to show for a deadline. One at midnight Eastern ends the day
+ * before, so 12:00 AM on Dec 29 shows as 11:59 PM on Dec 28. Any other time
+ * shows as it is.
  */
 export function lastMinuteOf(deadline: string): Date {
-  return new Date(new Date(deadline).getTime() - 60_000);
+  const date = new Date(deadline);
+  return EASTERN_CLOCK.format(date) === '00:00' ? new Date(date.getTime() - 60_000) : date;
+}
+
+/** A deadline in Eastern time for every visitor, e.g. "Dec 28, 2026, 11:59 PM ET". */
+export function formatDeadline(deadline: string): string {
+  // Some browsers put a narrow no-break space before AM/PM.
+  return `${EASTERN_DEADLINE.format(lastMinuteOf(deadline)).replace(/\u202f/g, ' ')} ET`;
 }
 
 /** The season the site's schedule (config/season.ts) is for, if Nhost has it. */

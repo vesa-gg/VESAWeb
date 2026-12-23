@@ -27,7 +27,7 @@ import {
   isSectionComplete,
   sectionProblems,
 } from '../../services/league-application.service';
-import { LeagueSeasonService, signupScheduleEntries } from '../../services/league-season.service';
+import { LeagueSeasonService, formatDeadline, signupScheduleEntries } from '../../services/league-season.service';
 import { CurrentApplicationService } from '../../services/current-application.service';
 import {
   LeagueSignupEditService,
@@ -164,6 +164,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     ...SEASON_SCHEDULE,
   ]);
   readonly season = CURRENT_SEASON;
+  readonly formatDeadline = formatDeadline;
   readonly playerIndices = [0, 1, 2];
   readonly discordInviteUrl = environment.discord.inviteUrl;
   private readonly currentApplication = inject(CurrentApplicationService);
