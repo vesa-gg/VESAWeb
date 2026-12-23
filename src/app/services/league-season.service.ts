@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { Observable, from, shareReplay } from 'rxjs';
+import { Observable, defer } from 'rxjs';
 import { CURRENT_SEASON, ScheduleEntry } from '../config/season';
 
 /** Worker route (worker/src/league-season.ts): the season dates admins set in Nhost. */
@@ -29,12 +29,22 @@ export function shortSeasonName(name: string): string {
   return number ? `S${number}` : name;
 }
 
+/**
+ * The season taking signups, if any. `next` counts once its start passes, since
+ * the page may have loaded before then.
+ */
+export function openSeason(seasons: LeagueSeasons, now = new Date()): LeagueSeasonDates | null {
+  const { current, next } = seasons;
+  const latest = next && now >= new Date(next.signupStartDate) ? next : current;
+  return latest && now <= new Date(latest.signupEndDate) ? latest : null;
+}
+
 /** "SIGNUPS OPEN" while they are, else the days until the next season's open; '' when neither. */
 export function signupCountdown(seasons: LeagueSeasons, now = new Date()): string {
-  if (seasons.current && now <= new Date(seasons.current.signupEndDate)) return 'SIGNUPS OPEN';
+  if (openSeason(seasons, now)) return 'SIGNUPS OPEN';
   if (!seasons.next) return '';
   const days = Math.ceil((new Date(seasons.next.signupStartDate).getTime() - now.getTime()) / 86_400_000);
-  return days > 0 ? `T-${days} DAYS` : 'SIGNUPS OPEN';
+  return days > 0 ? `T-${days} DAYS` : '';
 }
 
 const EASTERN_DEADLINE = new Intl.DateTimeFormat('en-US', {
@@ -85,27 +95,51 @@ export function signupScheduleEntries(season: LeagueSeasonDates | null): Schedul
 }
 
 /**
- * League season dates from Nhost, fetched once and shared. Pages leave dates
+ * League season dates from Nhost, fetched once and shared until refresh(). Pages leave dates
  * out while they load or if they fail, rather than show dates from the code.
  */
 @Injectable({ providedIn: 'root' })
 export class LeagueSeasonService {
-  readonly seasons$: Observable<LeagueSeasons> = from(this.load()).pipe(shareReplay(1));
+  private loading = this.load();
+  /** The latest dates; completes after one value. */
+  readonly seasons$: Observable<LeagueSeasons> = defer(() => this.loading);
 
+  /** Requests made, and the one now shown, so an older, slower answer is dropped. */
+  private requests = 0;
+  private shown = 0;
   private readonly state = signal<LeagueSeasons | null>(null);
   /** Null until loaded, and if loading fails. */
   readonly seasons = this.state.asReadonly();
   readonly scheduled = computed(() => scheduledSeason(this.seasons()));
 
   constructor() {
-    this.seasons$.subscribe({
-      next: (seasons) => this.state.set(seasons),
-      error: (err) => console.warn('Season dates failed to load', err),
-    });
+    void this.show(this.loading);
   }
 
-  private async load(): Promise<LeagueSeasons> {
-    const res = await fetch(LEAGUE_SEASON_API);
+  /** Fetches again past the browser's cache, e.g. after an admin saves a season. Keeps the old dates if it fails. */
+  async refresh(): Promise<void> {
+    const previous = this.loading;
+    const request = this.load('reload');
+    this.loading = request.catch(() => previous);
+    // Handled here too, so a failure with no subscriber isn't an unhandled rejection.
+    this.loading.catch(() => {});
+    await this.show(request);
+  }
+
+  private async show(request: Promise<LeagueSeasons>): Promise<void> {
+    const order = ++this.requests;
+    try {
+      const seasons = await request;
+      if (order < this.shown) return;
+      this.shown = order;
+      this.state.set(seasons);
+    } catch (err) {
+      console.warn('Season dates failed to load', err);
+    }
+  }
+
+  private async load(cache: RequestCache = 'default'): Promise<LeagueSeasons> {
+    const res = await fetch(LEAGUE_SEASON_API, { cache });
     if (!res.ok) throw new Error(`Could not load the season dates (${res.status})`);
     return (await res.json()) as LeagueSeasons;
   }

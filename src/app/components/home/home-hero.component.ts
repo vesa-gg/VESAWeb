@@ -12,7 +12,7 @@ import {
 import { RouterModule } from '@angular/router';
 import { StatStripComponent, StatItem } from '../ui';
 import { CURRENT_SEASON } from '../../config/season';
-import { LeagueSeasonService, shortSeasonName, signupCountdown } from '../../services/league-season.service';
+import { LeagueSeasonService, openSeason, shortSeasonName, signupCountdown } from '../../services/league-season.service';
 
 interface Star {
   x: number;
@@ -195,9 +195,10 @@ export class HomeHeroComponent implements AfterViewInit, OnDestroy {
   private get seasonStat(): StatItem {
     const seasons = this.leagueSeasons.seasons();
     if (!seasons) return { label: 'Next season', value: `S${CURRENT_SEASON}` };
-    const suffix = signupCountdown(seasons);
-    const open = suffix === 'SIGNUPS OPEN';
-    const season = open ? (seasons.current ?? seasons.next) : (seasons.next ?? seasons.current);
+    const now = new Date();
+    const suffix = signupCountdown(seasons, now);
+    const open = openSeason(seasons, now);
+    const season = open ?? seasons.next ?? seasons.current;
     return {
       label: open || seasons.next ? 'Next season' : 'Current season',
       value: season ? shortSeasonName(season.name) : `S${CURRENT_SEASON}`,
