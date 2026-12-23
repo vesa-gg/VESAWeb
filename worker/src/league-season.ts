@@ -1,12 +1,15 @@
 import type { Env } from './env';
 import { hasura } from './auth';
+import { leagueSignupsEnabled } from './core-services';
 import { errorResponse, jsonResponse } from './http';
 
 // GET /api/league/season -> LeagueSeasonResponse
 //
 // The league season's signup dates, from league_seasons in Nhost, so the pages
 // that show them (header ticker, home countdown, signup schedule) follow what
-// admins set instead of dates in the code. Public: names and dates only.
+// admins set instead of dates in the code. Also says whether this environment
+// takes signups, so pages don't offer them where it doesn't. Public: names,
+// dates and that switch only.
 export const LEAGUE_SEASON_PATH = '/api/league/season';
 
 export interface PublicLeagueSeason {
@@ -21,6 +24,8 @@ export interface PublicLeagueSeason {
 }
 
 export interface LeagueSeasonResponse {
+  /** LEAGUE_SIGNUPS_ENABLED, whatever the dates say. */
+  signupsEnabled: boolean;
   /** The latest season whose signups have opened, even once they close (as on /api/league/teams). */
   current: PublicLeagueSeason | null;
   /** The next season whose signups haven't opened yet. */
@@ -85,7 +90,7 @@ async function leagueSeason(env: Env, now: Date = new Date()): Promise<Response>
       { now: now.toISOString() },
       env,
     );
-    return new Response(JSON.stringify(toSeasonResponse(rows)), {
+    return new Response(JSON.stringify(toSeasonResponse(rows, leagueSignupsEnabled(env))), {
       // Every page load asks for it; a changed date shows within a minute.
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' },
     });
@@ -94,8 +99,8 @@ async function leagueSeason(env: Env, now: Date = new Date()): Promise<Response>
   }
 }
 
-export function toSeasonResponse(rows: SeasonRows): LeagueSeasonResponse {
-  return { current: toSeason(rows.current[0]), next: toSeason(rows.next[0]) };
+export function toSeasonResponse(rows: SeasonRows, signupsEnabled: boolean): LeagueSeasonResponse {
+  return { signupsEnabled, current: toSeason(rows.current[0]), next: toSeason(rows.next[0]) };
 }
 
 function toSeason(row: SeasonRow | undefined): PublicLeagueSeason | null {

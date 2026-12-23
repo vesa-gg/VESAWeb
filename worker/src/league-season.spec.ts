@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from './env';
 import { LEAGUE_SEASON_PATH, handleLeagueSeasonRoute } from './league-season';
 
-const env = { NHOST_SUBDOMAIN: 'sub', NHOST_REGION: 'us', NHOST_ADMIN_SECRET: 'secret' } as Env;
+const env = { NHOST_SUBDOMAIN: 'sub', NHOST_REGION: 'us', NHOST_ADMIN_SECRET: 'secret', LEAGUE_SIGNUPS_ENABLED: 'true' } as Env;
 const url = new URL(`https://vesa.gg${LEAGUE_SEASON_PATH}`);
 
 const row = {
@@ -27,6 +27,7 @@ describe('GET /api/league/season', () => {
     const res = await handleLeagueSeasonRoute(new Request(url), url, env)!;
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
+      signupsEnabled: true,
       current: {
         name: 'Season 16',
         signupStartDate: '2026-12-13T05:00:00+00:00',
@@ -37,6 +38,14 @@ describe('GET /api/league/season', () => {
       },
       next: null,
     });
+  });
+
+  it('says when this environment takes no signups', async () => {
+    for (const LEAGUE_SIGNUPS_ENABLED of ['false', undefined]) {
+      nhost(new Response(JSON.stringify({ data: { current: [row], next: [] } })));
+      const res = await handleLeagueSeasonRoute(new Request(url), url, { ...env, LEAGUE_SIGNUPS_ENABLED })!;
+      expect(await res.json()).toMatchObject({ signupsEnabled: false, current: { name: 'Season 16' } });
+    }
   });
 
   it('hides why Nhost failed, and is never cached then', async () => {

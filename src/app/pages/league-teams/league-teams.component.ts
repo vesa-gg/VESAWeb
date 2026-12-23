@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterModule } from '@angular/router';
+import { LeagueSeasonService } from '../../services/league-season.service';
 import { filterTeams, matchingPlayers, SignedUpTeam, sortTeams } from './league-teams-filter';
 
 /** Worker route (worker/src/league-teams.ts). Public; never carries a team's status. */
@@ -39,7 +40,9 @@ interface LeagueTeamsResponse {
           <div class="card center">
             <h2>No Teams Yet</h2>
             <p class="muted">No team has signed up for this season yet.</p>
-            <a routerLink="/league/signup" class="btn-primary">League Signup</a>
+            @if (leagueSeasons.showSignupLinks()) {
+              <a routerLink="/league/signup" class="btn-primary">League Signup</a>
+            }
           </div>
         } @else {
           <div class="toolbar">
@@ -208,6 +211,7 @@ interface LeagueTeamsResponse {
   `],
 })
 export class LeagueTeamsComponent implements OnInit {
+  protected readonly leagueSeasons = inject(LeagueSeasonService);
   readonly teams = signal<SignedUpTeam[]>([]);
   readonly seasonName = signal<string | null>(null);
   readonly loading = signal(true);

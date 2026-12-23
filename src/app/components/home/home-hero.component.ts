@@ -12,7 +12,7 @@ import {
 import { RouterModule } from '@angular/router';
 import { StatStripComponent, StatItem } from '../ui';
 import { CURRENT_SEASON } from '../../config/season';
-import { LeagueSeasonService, openSeason, shortSeasonName, signupCountdown } from '../../services/league-season.service';
+import { LeagueSeasonService, seasonStat } from '../../services/league-season.service';
 
 interface Star {
   x: number;
@@ -38,10 +38,12 @@ interface Star {
           placement, and every rating point tracked from lobby to Match Point.
         </p>
         <div class="actions rise d3">
-          <a
-            class="btn primary"
-            routerLink="/league/signup"
-          >Register your team</a>
+          @if (leagueSeasons.showSignupLinks()) {
+            <a
+              class="btn primary"
+              routerLink="/league/signup"
+            >Register your team</a>
+          }
           <a class="btn ghost" routerLink="/league">League results</a>
         </div>
       </div>
@@ -163,7 +165,7 @@ interface Star {
 })
 export class HomeHeroComponent implements AfterViewInit, OnDestroy {
   protected readonly season = CURRENT_SEASON;
-  private readonly leagueSeasons = inject(LeagueSeasonService);
+  protected readonly leagueSeasons = inject(LeagueSeasonService);
 
   @Input() totalPlayers!: number;
   @Input() totalGames!: number;
@@ -187,23 +189,8 @@ export class HomeHeroComponent implements AfterViewInit, OnDestroy {
       { label: 'Players tracked', value: this.totalPlayers?.toLocaleString() ?? '—' },
       { label: 'Games logged', value: this.totalGames?.toLocaleString() ?? '—' },
       { label: 'League matches', value: this.totalMatches?.toLocaleString() ?? '—' },
-      this.seasonStat
+      seasonStat(this.leagueSeasons.seasons())
     ];
-  }
-
-  /** The season taking signups, or the next one with a countdown to when it does. */
-  private get seasonStat(): StatItem {
-    const seasons = this.leagueSeasons.seasons();
-    if (!seasons) return { label: 'Next season', value: `S${CURRENT_SEASON}` };
-    const now = new Date();
-    const suffix = signupCountdown(seasons, now);
-    const open = openSeason(seasons, now);
-    const season = open ?? seasons.next ?? seasons.current;
-    return {
-      label: open || seasons.next ? 'Next season' : 'Current season',
-      value: season ? shortSeasonName(season.name) : `S${CURRENT_SEASON}`,
-      suffix: suffix || undefined,
-    };
   }
 
   ngAfterViewInit(): void {

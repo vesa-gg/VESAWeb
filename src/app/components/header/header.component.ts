@@ -1,12 +1,10 @@
-import { Component, ElementRef, HostListener, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { CURRENT_SEASON, formatTickerDate } from '../../config/season';
 import { AuthService, initials } from '../../auth/auth.service';
 import { CurrentApplicationService } from '../../services/current-application.service';
-import { LeagueApplicationService } from '../../services/league-application.service';
-import { LeagueSeasonService } from '../../services/league-season.service';
+import { LeagueSeasonService, signupTicker } from '../../services/league-season.service';
 
 @Component({
     selector: 'app-header',
@@ -16,7 +14,7 @@ import { LeagueSeasonService } from '../../services/league-season.service';
       <div class="wrap ticker-row">
         <span class="ticker-left"><b>VESA</b> // VIRTUAL ESPORTS ASSOCIATION</span>
         <span class="ticker-right">
-          <span class="live" [class.open]="signupsOpen()" aria-hidden="true">●</span> {{ ticker().text }} <b>{{ ticker().value }}</b>
+          <span class="live" [class.open]="ticker.open" aria-hidden="true">●</span> {{ ticker.text }} <b>{{ ticker.value }}</b>
         </span>
       </div>
     </div>
@@ -44,10 +42,12 @@ import { LeagueSeasonService } from '../../services/league-season.service';
           }
         </nav>
 
-        <a
-          class="btn primary small register"
-          routerLink="/league/signup"
-        >Register</a>
+        @if (leagueSeasons.showSignupLinks()) {
+          <a
+            class="btn primary small register"
+            routerLink="/league/signup"
+          >Register</a>
+        }
 
         @if (environment.features.discordLogin && (environment.features.headerSignIn || auth.session())) {
           @if (auth.session(); as s) {
@@ -120,11 +120,13 @@ import { LeagueSeasonService } from '../../services/league-season.service';
         @if (environment.features.ratingsLeaderboard) {
           <a routerLink="/ratings" routerLinkActive="active" (click)="closeNav()">Ratings</a>
         }
-        <a
-          class="btn primary small"
-          routerLink="/league/signup"
-          (click)="closeNav()"
-        >Register</a>
+        @if (leagueSeasons.showSignupLinks()) {
+          <a
+            class="btn primary small"
+            routerLink="/league/signup"
+            (click)="closeNav()"
+          >Register</a>
+        }
         @if (environment.features.discordLogin && (environment.features.headerSignIn || auth.session())) {
           @if (auth.session(); as s) {
             <div class="mobile-account">
@@ -466,35 +468,14 @@ export class HeaderComponent {
   /** Shows "My application" while the player's team has applied to the current season. */
   protected readonly currentApplication = inject(CurrentApplicationService);
 
-  constructor() {
-    inject(LeagueApplicationService)
-      .openSignup()
-      .subscribe({ next: (open) => this.signupsOpen.set(open !== null), error: () => this.signupsOpen.set(null) });
-  }
   protected readonly environment = environment;
   protected readonly initialsOf = initials;
   isAccountMenuOpen = false;
-  private readonly leagueSeasons = inject(LeagueSeasonService);
-  /**
-   * Whether a season is taking signups right now, from the same check the
-   * signup page uses (GET /api/league-signup). Null until known, or if that fails.
-   */
-  protected readonly signupsOpen = signal<boolean | null>(null);
-  /** Season names and dates come from Nhost; without them the ticker only names the season. */
-  protected readonly ticker = computed<{ text: string; value: string }>(() => {
-    const seasons = this.leagueSeasons.seasons();
-    const current = (seasons?.current?.name ?? `Season ${CURRENT_SEASON}`).toUpperCase();
-    const open = this.signupsOpen();
-    if (open) return { text: `${current} SIGNUPS OPEN`, value: 'NOW' };
-    if (open === false && seasons?.next) {
-      return {
-        text: `${seasons.next.name.toUpperCase()} SIGNUPS OPEN`,
-        value: formatTickerDate(new Date(seasons.next.signupStartDate)),
-      };
-    }
-    if (open === false && seasons?.current) return { text: `${current} SIGNUPS`, value: 'CLOSED' };
-    return { text: current, value: '' };
-  });
+  protected readonly leagueSeasons = inject(LeagueSeasonService);
+  /** A getter, not a computed(), so it also follows the clock. */
+  protected get ticker() {
+    return signupTicker(this.leagueSeasons.seasons());
+  }
   isNavOpen = false;
 
   toggleNav() {

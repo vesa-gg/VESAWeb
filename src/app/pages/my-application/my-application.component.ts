@@ -10,7 +10,7 @@ import {
   REVIEW_STATUS_LABELS,
   isEditable,
 } from '../../services/league-application.service';
-import { formatDeadline } from '../../services/league-season.service';
+import { LeagueSeasonService, formatDeadline } from '../../services/league-season.service';
 
 /**
  * A team's own league applications: answers and review status, for any of
@@ -50,8 +50,12 @@ import { formatDeadline } from '../../services/league-season.service';
           @if (loaded && applications.length === 0) {
             <div class="card center">
               <h2>No Applications Yet</h2>
-              <p>You're not on a team that has applied. One of your players can apply from the signup page.</p>
-              <a routerLink="/league/signup" class="btn-primary">League Signup</a>
+              @if (leagueSeasons.showSignupLinks()) {
+                <p>You're not on a team that has applied. One of your players can apply from the signup page.</p>
+                <a routerLink="/league/signup" class="btn-primary">League Signup</a>
+              } @else {
+                <p>You're not on a team that has applied.</p>
+              }
             </div>
           }
 
@@ -73,7 +77,9 @@ import { formatDeadline } from '../../services/league-season.service';
               </div>
 
               <div class="card-actions">
-                @if (editable(item)) {
+                @if (!leagueSeasons.showSignupLinks()) {
+                  <span class="muted">Signups are turned off on this site, so applications can't be changed here.</span>
+                } @else if (editable(item)) {
                   <span class="muted">
                     You can change your team, roster and answers until {{ formatDeadline(item.application.signupPrioEndDate) }}.
                     @if (item.application.reviewStatus !== 'pending') {
@@ -180,6 +186,7 @@ import { formatDeadline } from '../../services/league-season.service';
 export class MyApplicationComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly leagueApplicationService = inject(LeagueApplicationService);
+  protected readonly leagueSeasons = inject(LeagueSeasonService);
   /** ?team=<id>, e.g. from the signup success page: shown first and outlined. */
   readonly focusTeamId = inject(ActivatedRoute).snapshot.queryParamMap.get('team');
 

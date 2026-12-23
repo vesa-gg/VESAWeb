@@ -9,9 +9,11 @@ import {
   lastMinuteOf,
   openSeason,
   scheduledSeason,
+  seasonStat,
   shortSeasonName,
   signupCountdown,
   signupScheduleEntries,
+  signupTicker,
 } from './league-season.service';
 
 const season = (name: string, changes: Partial<LeagueSeasonDates> = {}): LeagueSeasonDates => ({
@@ -56,16 +58,16 @@ describe('signupCountdown', () => {
   const now = new Date('2027-03-20T12:00:00Z');
 
   it('says signups are open until they close', () => {
-    expect(signupCountdown({ current: season('Season 16'), next: null }, new Date('2027-01-20T00:00:00Z'))).toBe('SIGNUPS OPEN');
+    expect(signupCountdown({ signupsEnabled: true, current: season('Season 16'), next: null }, new Date('2027-01-20T00:00:00Z'))).toBe('SIGNUPS OPEN');
   });
 
   it('counts down to the next season once they close', () => {
     const next = season('Season 17', { signupStartDate: '2027-03-25T04:00:00Z' });
-    expect(signupCountdown({ current: season('Season 16'), next }, now)).toBe('T-5 DAYS');
+    expect(signupCountdown({ signupsEnabled: true, current: season('Season 16'), next }, now)).toBe('T-5 DAYS');
   });
 
   it('is blank when signups are closed and no season is planned', () => {
-    expect(signupCountdown({ current: season('Season 16'), next: null }, now)).toBe('');
+    expect(signupCountdown({ signupsEnabled: true, current: season('Season 16'), next: null }, now)).toBe('');
   });
 });
 
@@ -74,22 +76,122 @@ describe('openSeason', () => {
   const next = season('Season 17', { signupStartDate: '2027-03-25T04:00:00Z', signupEndDate: '2027-06-01T04:00:00Z' });
 
   it('is the current season until its signups close', () => {
-    expect(openSeason({ current, next }, new Date('2027-01-20T00:00:00Z'))).toBe(current);
-    expect(openSeason({ current, next }, new Date('2027-03-20T00:00:00Z'))).toBeNull();
+    expect(openSeason({ signupsEnabled: true, current, next }, new Date('2027-01-20T00:00:00Z'))).toBe(current);
+    expect(openSeason({ signupsEnabled: true, current, next }, new Date('2027-03-20T00:00:00Z'))).toBeNull();
   });
 
   it('is the next season once its start passes on an open page', () => {
     const now = new Date('2027-03-25T04:00:00Z');
-    expect(openSeason({ current, next }, now)).toBe(next);
-    expect(signupCountdown({ current, next }, now)).toBe('SIGNUPS OPEN');
+    expect(openSeason({ signupsEnabled: true, current, next }, now)).toBe(next);
+    expect(signupCountdown({ signupsEnabled: true, current, next }, now)).toBe('SIGNUPS OPEN');
+  });
+});
+
+describe('signupTicker', () => {
+  const current = season('Season 16');
+  const next = season('Season 17', { signupStartDate: '2027-03-25T04:00:00Z', signupEndDate: '2027-06-01T04:00:00Z' });
+  const ticker = (seasons: Parameters<typeof signupTicker>[0], now: string) => signupTicker(seasons, new Date(now));
+
+  it('names the season taking signups', () => {
+    expect(ticker({ signupsEnabled: true, current, next }, '2027-01-20T00:00:00Z')).toEqual({ text: 'SEASON 16 SIGNUPS OPEN', value: 'NOW', open: true });
+  });
+
+  it('gives the next opening date once signups close', () => {
+    expect(ticker({ signupsEnabled: true, current, next }, '2027-03-20T00:00:00Z')).toEqual({ text: 'SEASON 17 SIGNUPS OPEN', value: '03.25.2027', open: false });
+  });
+
+  it('names the new season when it opens after the dates were fetched', () => {
+    expect(ticker({ signupsEnabled: true, current, next }, '2027-03-25T04:00:00Z')).toEqual({ text: 'SEASON 17 SIGNUPS OPEN', value: 'NOW', open: true });
+  });
+
+  it('says closed when no opening is ahead', () => {
+    expect(ticker({ signupsEnabled: true, current, next: null }, '2027-03-20T00:00:00Z')).toEqual({ text: 'SEASON 16 SIGNUPS', value: 'CLOSED', open: false });
+    expect(ticker({ signupsEnabled: true, current, next }, '2027-06-02T00:00:00Z')).toEqual({ text: 'SEASON 17 SIGNUPS', value: 'CLOSED', open: false });
+  });
+
+  it('only names the season without dates', () => {
+    expect(signupTicker(null)).toEqual({ text: `SEASON ${CURRENT_SEASON}`, value: '', open: false });
+  });
+});
+
+describe('where signups are disabled', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // The dates say signups are open.
+  const now = new Date('2027-01-20T00:00:00Z');
+  const next = season('Season 17', { signupStartDate: '2027-03-25T04:00:00Z' });
+  const disabled = { signupsEnabled: false, current: season('Season 16'), next };
+
+  it('never says they are open or will be', () => {
+    expect(openSeason(disabled, now)).toBeNull();
+    expect(signupCountdown(disabled, now)).toBe('');
+    expect(signupTicker(disabled, now)).toEqual({ text: 'SEASON 16', value: '', open: false });
+    expect(seasonStat({ ...disabled, next: null }, now)).toEqual({ label: 'Current season', value: 'S16', suffix: undefined });
+  });
+
+  it('hides signup links, but not while loading or where signups are on', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(Response.json(disabled))
+      .mockResolvedValueOnce(Response.json({ ...disabled, signupsEnabled: true })));
+    const service = TestBed.inject(LeagueSeasonService);
+    expect(service.showSignupLinks()).toBe(true);
+    await firstValueFrom(service.seasons$);
+    expect(service.showSignupLinks()).toBe(false);
+    await service.refresh();
+    expect(service.showSignupLinks()).toBe(true);
+  });
+});
+
+describe('seasonStat', () => {
+  const current = season('Season 16');
+
+  it('is the next season until it starts', () => {
+    expect(seasonStat({ signupsEnabled: true, current, next: null }, new Date('2026-12-20T00:00:00Z')))
+      .toEqual({ label: 'Next season', value: 'S16', suffix: 'SIGNUPS OPEN' });
+  });
+
+  it('is the current season once it starts, even with signups open', () => {
+    expect(seasonStat({ signupsEnabled: true, current, next: null }, new Date('2027-02-01T00:00:00Z')))
+      .toEqual({ label: 'Current season', value: 'S16', suffix: 'SIGNUPS OPEN' });
+  });
+
+  it('counts down to the next season once signups close', () => {
+    const next = season('Season 17', { signupStartDate: '2027-03-25T04:00:00Z', startDate: '2027-04-12T04:00:00Z' });
+    expect(seasonStat({ signupsEnabled: true, current, next }, new Date('2027-03-20T12:00:00Z')))
+      .toEqual({ label: 'Next season', value: 'S17', suffix: 'T-5 DAYS' });
+  });
+
+  it('does not guess current or next without dates', () => {
+    expect(seasonStat(null)).toEqual({ label: 'Season', value: `S${CURRENT_SEASON}` });
+  });
+});
+
+describe('LeagueSeasonService after a failed first load', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('fetches again for the next subscriber, once', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const dates = { signupsEnabled: true, current: season('Season 16'), next: null };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response('', { status: 502 }))
+      .mockResolvedValueOnce(Response.json(dates));
+    vi.stubGlobal('fetch', fetchMock);
+    const service = TestBed.inject(LeagueSeasonService);
+    await expect(firstValueFrom(service.seasons$)).rejects.toThrow('502');
+    expect(service.seasons()).toBeNull();
+
+    const both = await Promise.all([firstValueFrom(service.seasons$), firstValueFrom(service.seasons$)]);
+    expect(both).toEqual([dates, dates]);
+    expect(service.seasons()).toEqual(dates);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 
 describe('LeagueSeasonService.refresh', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  const before = { current: season('Season 16'), next: null };
-  const after = { current: season('Season 16', { signupPrioEndDate: '2027-01-02T05:00:00+00:00' }), next: null };
+  const before = { signupsEnabled: true, current: season('Season 16'), next: null };
+  const after = { signupsEnabled: true, current: season('Season 16', { signupPrioEndDate: '2027-01-02T05:00:00+00:00' }), next: null };
 
   it('replaces the dates, past the browser cache', async () => {
     const fetchMock = vi.fn()
@@ -123,9 +225,9 @@ describe('the schedule', () => {
   it('uses the season it was written for, current or next', () => {
     const own = season(`Season ${CURRENT_SEASON}`);
     const other = season(`Season ${CURRENT_SEASON + 1}`);
-    expect(scheduledSeason({ current: own, next: other })).toBe(own);
-    expect(scheduledSeason({ current: null, next: own })).toBe(own);
-    expect(scheduledSeason({ current: other, next: null })).toBeNull();
+    expect(scheduledSeason({ signupsEnabled: true, current: own, next: other })).toBe(own);
+    expect(scheduledSeason({ signupsEnabled: true, current: null, next: own })).toBe(own);
+    expect(scheduledSeason({ signupsEnabled: true, current: other, next: null })).toBeNull();
     expect(scheduledSeason(null)).toBeNull();
   });
 
