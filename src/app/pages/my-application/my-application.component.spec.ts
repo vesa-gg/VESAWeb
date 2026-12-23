@@ -2,10 +2,12 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { OwnLeagueApplication } from '@vesa-gg/core/web';
-import { of } from 'rxjs';
+import { NEVER, Observable, of, throwError } from 'rxjs';
+import { vi } from 'vitest';
 import { AuthService } from '../../auth/auth.service';
 import { LeagueApplicationService } from '../../services/league-application.service';
 import { LeagueSeasonService } from '../../services/league-season.service';
+import { LeagueSignupEditService, TeamSignup } from '../../services/league-signup-edit.service';
 import { MyApplicationComponent } from './my-application.component';
 
 const application = (teamId: string, signupPrioEndDate: string): OwnLeagueApplication =>
@@ -21,8 +23,14 @@ const application = (teamId: string, signupPrioEndDate: string): OwnLeagueApplic
     form: { id: 'form', questions: [] },
   }) as unknown as OwnLeagueApplication;
 
+const team = (changes: Partial<TeamSignup>): TeamSignup =>
+  ({ editMode: 'request', closedReason: null, pendingRequest: null, pastRequests: [], startDate: '2100-01-01T05:00:00Z', ...changes }) as TeamSignup;
+
+const getTeam = vi.fn<(teamId: string) => Observable<TeamSignup>>();
+
 /** The page's text, for a player with these applications. */
-async function render(showSignupLinks: boolean, applications: OwnLeagueApplication[]) {
+async function render(showSignupLinks: boolean, applications: OwnLeagueApplication[], late = of(team({}))) {
+  getTeam.mockReset().mockReturnValue(late);
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -31,6 +39,7 @@ async function render(showSignupLinks: boolean, applications: OwnLeagueApplicati
         useValue: { ready: Promise.resolve(), userId: signal('user'), signedIn: signal(true), session: signal({ displayName: 'Player' }) },
       },
       { provide: LeagueApplicationService, useValue: { mine: () => of(applications) } },
+      { provide: LeagueSignupEditService, useValue: { getTeam } },
       { provide: LeagueSeasonService, useValue: { showSignupLinks: signal(showSignupLinks) } },
     ],
   });
@@ -49,6 +58,46 @@ describe('MyApplicationComponent', () => {
     const text = await render(true, applications);
     expect(text).toContain('Edit Application');
     expect(text).toContain('Request a Change');
+    // Only the team past its deadline needs the check.
+    expect(getTeam.mock.calls).toEqual([['late']]);
+  });
+
+  describe('past the priority deadline', () => {
+    const late = [application('late', '2020-01-01T05:00:00Z')];
+    const startDate = '2020-01-05T05:00:00Z';
+
+    it('gives the reason, and no button, once changes are closed', async () => {
+      const text = await render(true, late, of(team({ editMode: 'closed', closedReason: 'The season has started.', startDate })));
+      expect(text).toContain('The season has started.');
+      expect(text).not.toContain('Request a Change');
+      expect(text).not.toContain('View Your Request');
+      expect(text).not.toContain('View Past Requests');
+    });
+
+    it('still links to past requests once changes are closed', async () => {
+      const pastRequests = [{ id: 'request', status: 'denied' }] as TeamSignup['pastRequests'];
+      const text = await render(true, late, of(team({ editMode: 'closed', closedReason: 'The season has started.', startDate, pastRequests })));
+      expect(text).toContain('View Past Requests');
+      expect(text).not.toContain('Request a Change');
+    });
+
+    it('links to an open request after the season starts', async () => {
+      const pendingRequest = { id: 'request' } as TeamSignup['pendingRequest'];
+      const text = await render(true, late, of(team({ pendingRequest, startDate })));
+      expect(text).toContain('View Your Request');
+      expect(text).not.toContain('Request a Change');
+    });
+
+    it('offers nothing until it knows', async () => {
+      const text = await render(true, late, NEVER);
+      expect(text).toContain('Checking whether changes are open');
+      expect(text).not.toContain('Request a Change');
+    });
+
+    it('still offers a request if the check fails', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      expect(await render(true, late, throwError(() => new Error('down')))).toContain('Request a Change');
+    });
   });
 
   it('still shows applications, but no way to change them, where signups are disabled', async () => {
@@ -58,6 +107,7 @@ describe('MyApplicationComponent', () => {
     expect(text).toContain("applications can't be changed here");
     expect(text).not.toContain('Edit Application');
     expect(text).not.toContain('Request a Change');
+    expect(getTeam).not.toHaveBeenCalled();
   });
 
   it('only links to the signup page where signups are on', async () => {
