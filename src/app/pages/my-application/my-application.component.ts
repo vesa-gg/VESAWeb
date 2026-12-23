@@ -222,8 +222,10 @@ export class MyApplicationComponent implements OnInit {
   authReady = false;
   private loadSub: Subscription | null = null;
 
-  /** By team ID, for teams past the priority deadline. Missing while checking; null if the check failed. */
-  private lateSignups: Record<string, TeamSignup | null> = {};
+  /** By team ID, for teams past the priority deadline when the page loaded, if the check worked. */
+  private lateSignups: Record<string, TeamSignup> = {};
+  /** Team IDs whose check is running. */
+  private readonly checking = new Set<string>();
   private lateSubs = new Subscription();
 
   constructor() {
@@ -251,10 +253,14 @@ export class MyApplicationComponent implements OnInit {
     return isEditable(item.application);
   }
 
-  /** What a team past the priority deadline can do now. If the check failed, offer a request: the edit page checks again. */
+  /**
+   * What a team past the priority deadline can do now. With no answer (the
+   * check failed, or the deadline passed with the page open), offer a request:
+   * the edit page checks again.
+   */
   lateChange(item: OwnLeagueApplication): 'checking' | 'closed' | 'open-request' | 'request' {
-    const team = this.lateSignups[item.application.teamId];
-    if (team === undefined) return 'checking';
+    if (this.checking.has(item.application.teamId)) return 'checking';
+    const team: TeamSignup | undefined = this.lateSignups[item.application.teamId];
     if (team?.editMode === 'closed') return 'closed';
     return team?.pendingRequest && new Date() >= new Date(team.startDate) ? 'open-request' : 'request';
   }
@@ -275,11 +281,15 @@ export class MyApplicationComponent implements OnInit {
     for (const item of this.applications) {
       if (this.editable(item)) continue;
       const { teamId } = item.application;
+      this.checking.add(teamId);
       this.lateSubs.add(
         this.signupEditService.getTeam(teamId).subscribe({
-          next: team => (this.lateSignups[teamId] = team),
+          next: team => {
+            this.checking.delete(teamId);
+            this.lateSignups[teamId] = team;
+          },
           error: err => {
-            this.lateSignups[teamId] = null;
+            this.checking.delete(teamId);
             console.warn('Checking whether a signup can change failed', err);
           },
         }),
@@ -291,6 +301,7 @@ export class MyApplicationComponent implements OnInit {
     this.lateSubs.unsubscribe();
     this.lateSubs = new Subscription();
     this.lateSignups = {};
+    this.checking.clear();
   }
 
   /** Forgets everything loaded for the signed-in player. */

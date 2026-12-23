@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { OwnLeagueApplication } from '@vesa-gg/core/web';
 import { NEVER, Observable, of, throwError } from 'rxjs';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { AuthService } from '../../auth/auth.service';
 import { LeagueApplicationService } from '../../services/league-application.service';
 import { LeagueSeasonService } from '../../services/league-season.service';
@@ -28,8 +28,8 @@ const team = (changes: Partial<TeamSignup>): TeamSignup =>
 
 const getTeam = vi.fn<(teamId: string) => Observable<TeamSignup>>();
 
-/** The page's text, for a player with these applications. */
-async function render(showSignupLinks: boolean, applications: OwnLeagueApplication[], late = of(team({}))) {
+/** The page, for a player with these applications. */
+async function open(showSignupLinks: boolean, applications: OwnLeagueApplication[], late = of(team({}))) {
   getTeam.mockReset().mockReturnValue(late);
   TestBed.configureTestingModule({
     providers: [
@@ -48,8 +48,12 @@ async function render(showSignupLinks: boolean, applications: OwnLeagueApplicati
   await fixture.whenStable();
   fixture.changeDetectorRef.markForCheck();
   fixture.detectChanges();
-  return (fixture.nativeElement as HTMLElement).textContent ?? '';
+  return fixture;
 }
+
+const textOf = (fixture: Awaited<ReturnType<typeof open>>) => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+const render = async (...args: Parameters<typeof open>) => textOf(await open(...args));
 
 describe('MyApplicationComponent', () => {
   const applications = [application('early', '2100-01-01T05:00:00Z'), application('late', '2020-01-01T05:00:00Z')];
@@ -92,6 +96,24 @@ describe('MyApplicationComponent', () => {
       const text = await render(true, late, NEVER);
       expect(text).toContain('Checking whether changes are open');
       expect(text).not.toContain('Request a Change');
+    });
+
+    describe('with the page left open', () => {
+      afterEach(() => vi.useRealTimers());
+
+      it('switches from editing to a request when the deadline passes', async () => {
+        // Only the clock: rendering still needs real timers.
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-29T04:55:00Z') });
+        const fixture = await open(true, [application('team', '2026-12-29T05:00:00Z')]);
+        expect(textOf(fixture)).toContain('Edit Application');
+
+        vi.setSystemTime(new Date('2026-12-29T05:05:00Z'));
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        expect(textOf(fixture)).toContain('Request a Change');
+        expect(textOf(fixture)).not.toContain('Edit Application');
+        expect(textOf(fixture)).not.toContain('Checking whether changes are open');
+      });
     });
 
     it('still offers a request if the check fails', async () => {
