@@ -7,6 +7,7 @@ import type { Env } from './env';
 import { handleDiscordUserRoute } from './discord-users';
 import { handleLeagueApplicationRoute } from './league-application';
 import { handleLeagueMembersRoute } from './league-members';
+import { handleLeagueSeasonRoute } from './league-season';
 import { handleLeagueSeasonsRoute } from './league-seasons';
 import { handleLeagueTeamsRoute } from './league-teams';
 import { handleLeagueSignup, LEAGUE_SIGNUP_PATH } from './league-signup';
@@ -41,6 +42,11 @@ export default {
     const leagueTeams = handleLeagueTeamsRoute(request, url, env);
     if (leagueTeams) {
       return leagueTeams;
+    }
+
+    const leagueSeason = handleLeagueSeasonRoute(request, url, env);
+    if (leagueSeason) {
+      return leagueSeason;
     }
 
     const leagueMembers = handleLeagueMembersRoute(request, url, env);

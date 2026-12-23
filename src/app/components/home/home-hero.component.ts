@@ -5,12 +5,14 @@ import {
   Input,
   OnDestroy,
   ViewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  inject
 } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { StatStripComponent, StatItem } from '../ui';
-import { CURRENT_SEASON, SIGNUPS_OPEN } from '../../config/season';
+import { CURRENT_SEASON } from '../../config/season';
+import { LeagueSeasonService, shortSeasonName, signupCountdown } from '../../services/league-season.service';
 
 interface Star {
   x: number;
@@ -161,6 +163,7 @@ interface Star {
 })
 export class HomeHeroComponent implements AfterViewInit, OnDestroy {
   protected readonly season = CURRENT_SEASON;
+  private readonly leagueSeasons = inject(LeagueSeasonService);
 
   @Input() totalPlayers!: number;
   @Input() totalGames!: number;
@@ -184,13 +187,22 @@ export class HomeHeroComponent implements AfterViewInit, OnDestroy {
       { label: 'Players tracked', value: this.totalPlayers?.toLocaleString() ?? '—' },
       { label: 'Games logged', value: this.totalGames?.toLocaleString() ?? '—' },
       { label: 'League matches', value: this.totalMatches?.toLocaleString() ?? '—' },
-      { label: 'Next season', value: `S${CURRENT_SEASON}`, suffix: this.countdown }
+      this.seasonStat
     ];
   }
 
-  private get countdown(): string {
-    const days = Math.ceil((SIGNUPS_OPEN.getTime() - Date.now()) / 86_400_000);
-    return days > 0 ? `T-${days} DAYS` : 'SIGNUPS OPEN';
+  /** The season taking signups, or the next one with a countdown to when it does. */
+  private get seasonStat(): StatItem {
+    const seasons = this.leagueSeasons.seasons();
+    if (!seasons) return { label: 'Next season', value: `S${CURRENT_SEASON}` };
+    const suffix = signupCountdown(seasons);
+    const open = suffix === 'SIGNUPS OPEN';
+    const season = open ? (seasons.current ?? seasons.next) : (seasons.next ?? seasons.current);
+    return {
+      label: open || seasons.next ? 'Next season' : 'Current season',
+      value: season ? shortSeasonName(season.name) : `S${CURRENT_SEASON}`,
+      suffix: suffix || undefined,
+    };
   }
 
   ngAfterViewInit(): void {

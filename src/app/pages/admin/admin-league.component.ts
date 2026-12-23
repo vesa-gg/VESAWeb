@@ -1,7 +1,8 @@
-import { Component, EventEmitter, Output, computed, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Output, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ChipComponent, StatStripComponent, type StatItem } from '../../components/ui';
-import { CURRENT_SEASON, SEASON_SCHEDULE, SIGNUPS_CLOSE, SIGNUPS_OPEN } from '../../config/season';
+import { CURRENT_SEASON, SEASON_SCHEDULE } from '../../config/season';
+import { LeagueSeasonService, lastMinuteOf } from '../../services/league-season.service';
 import {
   ADMIN_DIVISIONS,
   ADMIN_MATCH_DAYS,
@@ -19,7 +20,7 @@ const ET_DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric
     selector: 'app-admin-league',
     imports: [CommonModule, ChipComponent, StatStripComponent, AdminLeagueSeasonsComponent],
     template: `
-    <app-stat-strip [stats]="seasonStats" />
+    <app-stat-strip [stats]="seasonStats()" />
     <div class="spacer"></div>
 
     <app-admin-league-seasons (preview)="preview.emit($event)" />
@@ -169,12 +170,17 @@ export class AdminLeagueComponent {
   readonly signups = signal<AdminTeamSignup[]>(ADMIN_TEAM_SIGNUPS.map((s) => ({ ...s })));
   readonly pendingCount = computed(() => this.signups().filter((s) => s.status === 'pending').length);
 
-  readonly seasonStats: StatItem[] = [
-    { label: 'Season', value: CURRENT_SEASON },
-    { label: 'Signups open', value: ET_DATE.format(SIGNUPS_OPEN) },
-    { label: 'Signups close', value: ET_DATE.format(SIGNUPS_CLOSE) },
-    { label: 'Placements', value: firstSlotDate('placement') },
-  ];
+  private readonly leagueSeasons = inject(LeagueSeasonService);
+  readonly seasonStats = computed<StatItem[]>(() => {
+    const season = this.leagueSeasons.scheduled();
+    return [
+      { label: 'Season', value: CURRENT_SEASON },
+      { label: 'Signups open', value: season ? ET_DATE.format(new Date(season.signupStartDate)) : '—' },
+      { label: 'Priority deadline', value: season ? ET_DATE.format(lastMinuteOf(season.signupPrioEndDate)) : '—' },
+      { label: 'Signups close', value: season ? ET_DATE.format(lastMinuteOf(season.signupEndDate)) : '—' },
+      { label: 'Placements', value: firstSlotDate('placement') },
+    ];
+  });
 
   setStatus(signup: AdminTeamSignup, status: SignupStatus): void {
     this.signups.update((list) => list.map((s) => (s.id === signup.id ? { ...s, status } : s)));

@@ -1,0 +1,88 @@
+import { Injectable, computed, signal } from '@angular/core';
+import { Observable, from, shareReplay } from 'rxjs';
+import { CURRENT_SEASON, ScheduleEntry } from '../config/season';
+
+/** Worker route (worker/src/league-season.ts): the season dates admins set in Nhost. */
+const LEAGUE_SEASON_API = '/api/league/season';
+
+export interface LeagueSeasonDates {
+  name: string;
+  /** ISO timestamps. */
+  signupStartDate: string;
+  signupPrioEndDate: string;
+  signupEndDate: string;
+  startDate: string;
+  /** Null when the season takes signups without an application. */
+  applicationFormId: string | null;
+}
+
+export interface LeagueSeasons {
+  /** The latest season whose signups have opened, even once they close. */
+  current: LeagueSeasonDates | null;
+  /** The next season whose signups haven't opened yet. */
+  next: LeagueSeasonDates | null;
+}
+
+/** e.g. "S16" for "Season 16"; the name itself when it has no number. */
+export function shortSeasonName(name: string): string {
+  const number = /\d+/.exec(name)?.[0];
+  return number ? `S${number}` : name;
+}
+
+/** "SIGNUPS OPEN" while they are, else the days until the next season's open; '' when neither. */
+export function signupCountdown(seasons: LeagueSeasons, now = new Date()): string {
+  if (seasons.current && now <= new Date(seasons.current.signupEndDate)) return 'SIGNUPS OPEN';
+  if (!seasons.next) return '';
+  const days = Math.ceil((new Date(seasons.next.signupStartDate).getTime() - now.getTime()) / 86_400_000);
+  return days > 0 ? `T-${days} DAYS` : 'SIGNUPS OPEN';
+}
+
+/**
+ * The moment to show for a deadline: its last minute. A deadline at midnight
+ * ends the day before, so one at 12:00 AM on Dec 29 reads "December 28".
+ */
+export function lastMinuteOf(deadline: string): Date {
+  return new Date(new Date(deadline).getTime() - 60_000);
+}
+
+/** The season the site's schedule (config/season.ts) is for, if Nhost has it. */
+export function scheduledSeason(seasons: LeagueSeasons | null): LeagueSeasonDates | null {
+  const short = `S${CURRENT_SEASON}`;
+  return [seasons?.current, seasons?.next].find((s) => !!s && shortSeasonName(s.name) === short) ?? null;
+}
+
+/** The schedule's signup rows. */
+export function signupScheduleEntries(season: LeagueSeasonDates | null): ScheduleEntry[] {
+  if (!season) return [];
+  return [
+    { label: 'Signups Open', type: 'signup', date: new Date(season.signupStartDate) },
+    { label: 'Priority Signup Deadline', type: 'signup', date: lastMinuteOf(season.signupPrioEndDate) },
+  ];
+}
+
+/**
+ * League season dates from Nhost, fetched once and shared. Pages leave dates
+ * out while they load or if they fail, rather than show dates from the code.
+ */
+@Injectable({ providedIn: 'root' })
+export class LeagueSeasonService {
+  readonly seasons$: Observable<LeagueSeasons> = from(this.load()).pipe(shareReplay(1));
+
+  private readonly state = signal<LeagueSeasons | null>(null);
+  /** Null until loaded, and if loading fails. */
+  readonly seasons = this.state.asReadonly();
+  readonly scheduled = computed(() => scheduledSeason(this.seasons()));
+
+  constructor() {
+    this.seasons$.subscribe({
+      next: (seasons) => this.state.set(seasons),
+      error: (err) => console.warn('Season dates failed to load', err),
+    });
+  }
+
+  private async load(): Promise<LeagueSeasons> {
+    const res = await fetch(LEAGUE_SEASON_API);
+    if (!res.ok) throw new Error(`Could not load the season dates (${res.status})`);
+    return (await res.json()) as LeagueSeasons;
+  }
+}
