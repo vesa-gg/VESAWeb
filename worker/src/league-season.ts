@@ -24,7 +24,7 @@ export interface PublicLeagueSeason {
 }
 
 export interface LeagueSeasonResponse {
-  /** LEAGUE_SIGNUPS_ENABLED, whatever the dates say. */
+  /** LEAGUE_SIGNUPS_ENABLED, whatever the dates say. Errors carry it too, so pages can still hide signup links. */
   signupsEnabled: boolean;
   /** The latest season whose signups have opened, even once they close (as on /api/league/teams). */
   current: PublicLeagueSeason | null;
@@ -59,7 +59,10 @@ export function handleLeagueSeasonRoute(
   }
   if (!env.NHOST_SUBDOMAIN || !env.NHOST_REGION || !env.NHOST_ADMIN_SECRET) {
     console.error(`${LEAGUE_SEASON_PATH} is missing Nhost config`);
-    return jsonResponse({ error: 'Season dates are not available on this environment' }, 503);
+    return jsonResponse(
+      { error: 'Season dates are not available on this environment', signupsEnabled: leagueSignupsEnabled(env) },
+      503,
+    );
   }
   return leagueSeason(env);
 }
@@ -95,7 +98,7 @@ async function leagueSeason(env: Env, now: Date = new Date()): Promise<Response>
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' },
     });
   } catch (err) {
-    return errorResponse(`GET ${LEAGUE_SEASON_PATH}`, err);
+    return errorResponse(`GET ${LEAGUE_SEASON_PATH}`, err, { signupsEnabled: leagueSignupsEnabled(env) });
   }
 }
 

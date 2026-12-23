@@ -57,6 +57,24 @@ describe('GET /api/league/season', () => {
     expect(await res.text()).not.toContain('secret detail');
   });
 
+  it('still says whether signups are on when the dates fail', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const get = (changes: Partial<Env>) =>
+      handleLeagueSeasonRoute(new Request(url), url, { ...env, ...changes })!;
+
+    nhost(new Response('', { status: 500 }));
+    const failed = await get({ LEAGUE_SIGNUPS_ENABLED: 'false' });
+    expect(failed.ok).toBe(false);
+    expect(await failed.json()).toEqual({ error: expect.any(String), signupsEnabled: false });
+
+    const unconfigured = await get({ LEAGUE_SIGNUPS_ENABLED: 'false', NHOST_ADMIN_SECRET: undefined });
+    expect(unconfigured.status).toBe(503);
+    expect(await unconfigured.json()).toMatchObject({ signupsEnabled: false });
+
+    nhost(new Response('', { status: 500 }));
+    expect(await (await get({})).json()).toMatchObject({ signupsEnabled: true });
+  });
+
   it('only takes GET, and leaves other paths alone', async () => {
     const res = await handleLeagueSeasonRoute(new Request(url, { method: 'POST' }), url, env)!;
     expect(res.status).toBe(405);

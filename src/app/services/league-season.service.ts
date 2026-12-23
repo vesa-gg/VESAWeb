@@ -75,16 +75,22 @@ export function signupTicker(seasons: LeagueSeasons | null, now = new Date()): {
   return { text: `SEASON ${CURRENT_SEASON}`, value: '', open: false };
 }
 
-/** The home page's season stat: the season taking signups, else the next one, else the current one. */
+/**
+ * The home page's season stat: the season taking signups, else the current one
+ * until it starts, else the next one, else the current one.
+ */
 export function seasonStat(seasons: LeagueSeasons | null, now = new Date()): { label: string; value: string; suffix?: string } {
-  const season = seasons && (openSeason(seasons, now) ?? seasons.next ?? seasons.current);
+  const open = seasons && openSeason(seasons, now);
+  const upcoming = seasons?.current && now < new Date(seasons.current.startDate) ? seasons.current : null;
+  const season = open ?? upcoming ?? seasons?.next ?? seasons?.current;
   // Without dates, there's no telling whether the season has started.
-  if (!season) return { label: 'Season', value: `S${CURRENT_SEASON}` };
+  if (!seasons || !season) return { label: 'Season', value: `S${CURRENT_SEASON}` };
   return {
     // Signups can stay open after the season starts.
     label: now < new Date(season.startDate) ? 'Next season' : 'Current season',
     value: shortSeasonName(season.name),
-    suffix: signupCountdown(seasons, now) || undefined,
+    // The countdown is to `next`'s signups, so it doesn't belong beside `current`.
+    suffix: (season === open || season === seasons.next) && signupCountdown(seasons, now) || undefined,
   };
 }
 
@@ -135,6 +141,13 @@ export function signupScheduleEntries(season: LeagueSeasonDates | null): Schedul
   ];
 }
 
+/** The dates failed to load, but the Worker may still say whether signups are enabled. */
+class SeasonLoadError extends Error {
+  constructor(status: number, readonly signupsEnabled: boolean | null) {
+    super(`Could not load the season dates (${status})`);
+  }
+}
+
 /**
  * League season dates from Nhost, fetched once and shared until refresh(). A failed
  * request is made again for the next seasons$ subscriber. Pages leave dates
@@ -151,13 +164,16 @@ export class LeagueSeasonService {
   private requests = 0;
   private shown = 0;
   private readonly state = signal<LeagueSeasons | null>(null);
+  /** From the latest answer, failed ones included. Null while no answer has said. */
+  private readonly signupsEnabled = signal<boolean | null>(null);
   /** Null until loaded, and if loading fails. */
   readonly seasons = this.state.asReadonly();
   /**
    * Whether to show links to sign up or to change a signup. Only hidden once the API says
-   * signups are disabled, so a slow or failed request never hides them on prod.
+   * signups are disabled, so a slow request, or one
+   * that never reached the Worker, doesn't hide them on prod.
    */
-  readonly showSignupLinks = computed(() => this.seasons()?.signupsEnabled !== false);
+  readonly showSignupLinks = computed(() => this.signupsEnabled() !== false);
   readonly scheduled = computed(() => scheduledSeason(this.seasons()));
 
   constructor() {
@@ -195,14 +211,22 @@ export class LeagueSeasonService {
       if (order < this.shown) return;
       this.shown = order;
       this.state.set(seasons);
+      this.signupsEnabled.set(seasons.signupsEnabled);
     } catch (err) {
+      if (err instanceof SeasonLoadError && err.signupsEnabled !== null && order >= this.shown) {
+        this.signupsEnabled.set(err.signupsEnabled);
+      }
       console.warn('Season dates failed to load', err);
     }
   }
 
   private async load(cache: RequestCache = 'default'): Promise<LeagueSeasons> {
     const res = await fetch(LEAGUE_SEASON_API, { cache });
-    if (!res.ok) throw new Error(`Could not load the season dates (${res.status})`);
+    if (!res.ok) {
+      // Not JSON when the error didn't come from the Worker's route.
+      const body = (await res.json().catch(() => null)) as { signupsEnabled?: unknown } | null;
+      throw new SeasonLoadError(res.status, typeof body?.signupsEnabled === 'boolean' ? body.signupsEnabled : null);
+    }
     return (await res.json()) as LeagueSeasons;
   }
 }

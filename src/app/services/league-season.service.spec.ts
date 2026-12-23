@@ -129,6 +129,23 @@ describe('where signups are disabled', () => {
     expect(seasonStat({ ...disabled, next: null }, now)).toEqual({ label: 'Current season', value: 'S16', suffix: undefined });
   });
 
+  it('hides signup links when the dates fail to load, if the Worker says signups are disabled', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const failure = (signupsEnabled: boolean) => Response.json({ error: 'No dates', signupsEnabled }, { status: 502 });
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(new Response('<html>', { status: 502 }))
+      .mockResolvedValueOnce(failure(true))
+      .mockResolvedValueOnce(failure(false)));
+    const service = TestBed.inject(LeagueSeasonService);
+    await expect(firstValueFrom(service.seasons$)).rejects.toThrow('502');
+    expect(service.showSignupLinks()).toBe(true);
+    await service.refresh();
+    expect(service.showSignupLinks()).toBe(true);
+    await service.refresh();
+    expect(service.showSignupLinks()).toBe(false);
+    expect(service.seasons()).toBeNull();
+  });
+
   it('hides signup links, but not while loading or where signups are on', async () => {
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce(Response.json(disabled))
@@ -159,6 +176,18 @@ describe('seasonStat', () => {
     const next = season('Season 17', { signupStartDate: '2027-03-25T04:00:00Z', startDate: '2027-04-12T04:00:00Z' });
     expect(seasonStat({ signupsEnabled: true, current, next }, new Date('2027-03-20T12:00:00Z')))
       .toEqual({ label: 'Next season', value: 'S17', suffix: 'T-5 DAYS' });
+  });
+
+  it('stays on a season that has not started once its signups close or are disabled', () => {
+    const closed = season('Season 16', { signupEndDate: '2026-12-30T05:00:00Z' });
+    const next = season('Season 17', { signupStartDate: '2027-03-25T04:00:00Z', startDate: '2027-04-12T04:00:00Z' });
+    const s16 = { label: 'Next season', value: 'S16', suffix: undefined };
+    const beforeStart = new Date('2027-01-02T00:00:00Z');
+    expect(seasonStat({ signupsEnabled: true, current: closed, next }, beforeStart)).toEqual(s16);
+    expect(seasonStat({ signupsEnabled: false, current, next }, beforeStart)).toEqual(s16);
+    // From its start, the season after it.
+    expect(seasonStat({ signupsEnabled: true, current: closed, next }, new Date(closed.startDate)))
+      .toMatchObject({ label: 'Next season', value: 'S17', suffix: 'T-80 DAYS' });
   });
 
   it('does not guess current or next without dates', () => {
