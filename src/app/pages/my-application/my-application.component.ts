@@ -10,12 +10,16 @@ import {
   REVIEW_STATUS_LABELS,
   isEditable,
 } from '../../services/league-application.service';
+import { LeagueSignupEditService, TeamSignup } from '../../services/league-signup-edit.service';
+import { LeagueSeasonService, formatDeadline } from '../../services/league-season.service';
 
 /**
  * A team's own league applications: answers and review status, for any of
  * the team's three players. Changes are made on the signup page's edit mode
  * (/league/signup/edit/:teamId): saved straight away until the season's
- * priority deadline, sent to League admins as a request after it. Scores
+ * priority deadline, sent to League admins as a request after it. Once the
+ * season starts, only an open request can still be changed; past the deadline
+ * the page asks the Worker which it is, so core decides. Scores
  * and admin notes are never sent here.
  */
 @Component({
@@ -49,8 +53,12 @@ import {
           @if (loaded && applications.length === 0) {
             <div class="card center">
               <h2>No Applications Yet</h2>
-              <p>You're not on a team that has applied. One of your players can apply from the signup page.</p>
-              <a routerLink="/league/signup" class="btn-primary">League Signup</a>
+              @if (leagueSeasons.showSignupLinks()) {
+                <p>You're not on a team that has applied. One of your players can apply from the signup page.</p>
+                <a routerLink="/league/signup" class="btn-primary">League Signup</a>
+              } @else {
+                <p>You're not on a team that has applied.</p>
+              }
             </div>
           }
 
@@ -72,17 +80,36 @@ import {
               </div>
 
               <div class="card-actions">
-                @if (editable(item)) {
+                @if (!leagueSeasons.showSignupLinks()) {
+                  <span class="muted">Signups are turned off on this site, so applications can't be changed here.</span>
+                } @else if (editable(item)) {
                   <span class="muted">
-                    You can change your team, roster and answers until {{ item.application.signupPrioEndDate | date: 'MMM d, y, h:mm a' }}.
+                    You can change your team, roster and answers until {{ formatDeadline(item.application.signupPrioEndDate) }}.
                     @if (item.application.reviewStatus !== 'pending') {
                       Admins have reviewed it, so a change sends it back to pending review.
                     }
                   </span>
                   <a class="btn-primary" [routerLink]="['/league/signup/edit', item.application.teamId]">Edit Application</a>
                 } @else {
-                  <span class="muted">Placements have started, so changes go to League admins as a request.</span>
-                  <a class="btn-outline" [routerLink]="['/league/signup/edit', item.application.teamId]">Request a Change</a>
+                  @switch (lateChange(item)) {
+                    @case ('checking') {
+                      <span class="muted">Checking whether changes are open…</span>
+                    }
+                    @case ('closed') {
+                      <span class="muted">{{ closedReason(item) }}</span>
+                      @if (hasPastRequests(item)) {
+                        <a class="btn-outline" [routerLink]="['/league/signup/edit', item.application.teamId]">View Past Requests</a>
+                      }
+                    }
+                    @case ('open-request') {
+                      <span class="muted">The season has started, but you can still update or withdraw your open change request.</span>
+                      <a class="btn-outline" [routerLink]="['/league/signup/edit', item.application.teamId]">View Your Request</a>
+                    }
+                    @default {
+                      <span class="muted">Placements have started, so changes go to League admins as a request.</span>
+                      <a class="btn-outline" [routerLink]="['/league/signup/edit', item.application.teamId]">Request a Change</a>
+                    }
+                  }
                 }
               </div>
 
@@ -179,10 +206,13 @@ import {
 export class MyApplicationComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly leagueApplicationService = inject(LeagueApplicationService);
+  private readonly signupEditService = inject(LeagueSignupEditService);
+  protected readonly leagueSeasons = inject(LeagueSeasonService);
   /** ?team=<id>, e.g. from the signup success page: shown first and outlined. */
   readonly focusTeamId = inject(ActivatedRoute).snapshot.queryParamMap.get('team');
 
   readonly statusLabels = REVIEW_STATUS_LABELS;
+  readonly formatDeadline = formatDeadline;
 
   applications: OwnLeagueApplication[] = [];
   loading = false;
@@ -191,6 +221,12 @@ export class MyApplicationComponent implements OnInit {
 
   authReady = false;
   private loadSub: Subscription | null = null;
+
+  /** By team ID, for teams past the priority deadline when the page loaded, if the check worked. */
+  private lateSignups: Record<string, TeamSignup> = {};
+  /** Team IDs whose check is running. */
+  private readonly checking = new Set<string>();
+  private lateSubs = new Subscription();
 
   constructor() {
     // On a shared computer, signing out must take the team's answers and
@@ -217,10 +253,62 @@ export class MyApplicationComponent implements OnInit {
     return isEditable(item.application);
   }
 
+  /**
+   * What a team past the priority deadline can do now. With no answer (the
+   * check failed, or the deadline passed with the page open), offer a request:
+   * the edit page checks again.
+   */
+  lateChange(item: OwnLeagueApplication): 'checking' | 'closed' | 'open-request' | 'request' {
+    if (this.checking.has(item.application.teamId)) return 'checking';
+    const team: TeamSignup | undefined = this.lateSignups[item.application.teamId];
+    if (team?.editMode === 'closed') return 'closed';
+    return team?.pendingRequest && new Date() >= new Date(team.startDate) ? 'open-request' : 'request';
+  }
+
+  closedReason(item: OwnLeagueApplication): string {
+    return this.lateSignups[item.application.teamId]?.closedReason ?? 'Changes to this signup are closed.';
+  }
+
+  /** The edit page lists them, with admins' notes, even once changes are closed. */
+  hasPastRequests(item: OwnLeagueApplication): boolean {
+    return !!this.lateSignups[item.application.teamId]?.pastRequests.length;
+  }
+
+  private checkLateSignups() {
+    this.resetLateSignups();
+    // The Worker refuses these where signups are disabled, and the page offers no changes there.
+    if (!this.leagueSeasons.showSignupLinks()) return;
+    for (const item of this.applications) {
+      if (this.editable(item)) continue;
+      const { teamId } = item.application;
+      this.checking.add(teamId);
+      this.lateSubs.add(
+        this.signupEditService.getTeam(teamId).subscribe({
+          next: team => {
+            this.checking.delete(teamId);
+            this.lateSignups[teamId] = team;
+          },
+          error: err => {
+            this.checking.delete(teamId);
+            console.warn('Checking whether a signup can change failed', err);
+          },
+        }),
+      );
+    }
+  }
+
+  private resetLateSignups() {
+    this.lateSubs.unsubscribe();
+    this.lateSubs = new Subscription();
+    this.lateSignups = {};
+    this.checking.clear();
+  }
+
   /** Forgets everything loaded for the signed-in player. */
   private clear() {
     this.loadSub?.unsubscribe();
     this.loadSub = null;
+    this.resetLateSignups();
     this.applications = [];
     this.loading = false;
     this.loaded = false;
@@ -241,6 +329,7 @@ export class MyApplicationComponent implements OnInit {
         ];
         this.loading = false;
         this.loaded = true;
+        this.checkLateSignups();
       },
       error: err => {
         this.loading = false;

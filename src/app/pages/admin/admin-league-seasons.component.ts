@@ -24,6 +24,7 @@ import {
   type SeasonForm,
   type SeasonRecord,
 } from '../../admin/season-form';
+import { LeagueSeasonService } from '../../services/league-season.service';
 import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
 
 /** Preview only: the "All staff" sample account stands in for a season creator. */
@@ -262,6 +263,8 @@ export class AdminLeagueSeasonsComponent implements OnInit {
 
   private readonly api = inject(LeagueSeasonApiService);
   private readonly session = inject(AdminSessionService);
+  /** The dates the rest of the site shows. */
+  private readonly publicSeasons = inject(LeagueSeasonService);
 
   readonly dateFields = DATE_FIELDS;
   readonly labels = DATE_LABELS;
@@ -370,7 +373,7 @@ export class AdminLeagueSeasonsComponent implements OnInit {
     }
     this.form.set({ ...EMPTY_FORM });
     this.touched.set(false);
-    await this.refresh();
+    await Promise.all([this.refresh(), this.publicSeasons.refresh()]);
   }
 
   day(iso: string): string {

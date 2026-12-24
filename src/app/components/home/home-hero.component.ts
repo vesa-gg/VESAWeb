@@ -5,12 +5,14 @@ import {
   Input,
   OnDestroy,
   ViewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  inject
 } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { StatStripComponent, StatItem } from '../ui';
-import { CURRENT_SEASON, SIGNUPS_OPEN } from '../../config/season';
+import { CURRENT_SEASON } from '../../config/season';
+import { LeagueSeasonService, seasonStat } from '../../services/league-season.service';
 
 interface Star {
   x: number;
@@ -36,10 +38,12 @@ interface Star {
           placement, and every rating point tracked from lobby to Match Point.
         </p>
         <div class="actions rise d3">
-          <a
-            class="btn primary"
-            routerLink="/league/signup"
-          >Register your team</a>
+          @if (leagueSeasons.showSignupLinks()) {
+            <a
+              class="btn primary"
+              routerLink="/league/signup"
+            >Register your team</a>
+          }
           <a class="btn ghost" routerLink="/league">League results</a>
         </div>
       </div>
@@ -161,6 +165,7 @@ interface Star {
 })
 export class HomeHeroComponent implements AfterViewInit, OnDestroy {
   protected readonly season = CURRENT_SEASON;
+  protected readonly leagueSeasons = inject(LeagueSeasonService);
 
   @Input() totalPlayers!: number;
   @Input() totalGames!: number;
@@ -184,13 +189,8 @@ export class HomeHeroComponent implements AfterViewInit, OnDestroy {
       { label: 'Players tracked', value: this.totalPlayers?.toLocaleString() ?? '—' },
       { label: 'Games logged', value: this.totalGames?.toLocaleString() ?? '—' },
       { label: 'League matches', value: this.totalMatches?.toLocaleString() ?? '—' },
-      { label: 'Next season', value: `S${CURRENT_SEASON}`, suffix: this.countdown }
+      seasonStat(this.leagueSeasons.seasons())
     ];
-  }
-
-  private get countdown(): string {
-    const days = Math.ceil((SIGNUPS_OPEN.getTime() - Date.now()) / 86_400_000);
-    return days > 0 ? `T-${days} DAYS` : 'SIGNUPS OPEN';
   }
 
   ngAfterViewInit(): void {

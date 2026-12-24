@@ -123,7 +123,7 @@ if the sheet ever needs to change):
    private key — the Worker reads `client_email` and `private_key` out of it).
 6. `LEAGUE_SIGNUPS_ENABLED` is a non-secret var in `wrangler.jsonc`: `"true"`
    turns website signups on; with anything else the page says signups aren't
-   open. It's on for prod and off for dev and Previews: **dev.vesa.gg and
+   open, and the rest of the site hides its links to it. It's on for prod and off for dev and Previews: **dev.vesa.gg and
    Previews use production Nhost**, so a signup there would add a real team to
    the active season and its signup sheet. Test signups against local Nhost.
    The sheet itself comes from the season in Nhost.

@@ -1,23 +1,24 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
-import { Observable, shareReplay } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from '../auth/auth.service';
-import { LeagueApplicationService, OpenSignup, OwnLeagueApplication } from './league-application.service';
+import { LeagueApplicationService, OwnLeagueApplication } from './league-application.service';
+import { LeagueSeasonDates, LeagueSeasonService } from './league-season.service';
 
 /**
- * Whether the signed-in player is on a team that applied to the season taking
- * signups now: the "My application" link in the account menu shows only then.
+ * Whether the signed-in player is on a team that applied to the current season:
+ * the "My application" link in the account menu shows only then.
  *
- * Core's active season is the one whose signups are open, and a signup there
- * must answer that season's form, so an application belongs to it when its
- * formId is the open form's id. Applications to past seasons (another form)
- * don't count, and the link goes away once signups close.
+ * The current season is the latest one whose signups have opened. It stays
+ * current after they close, until the next season's open, so teams can still
+ * reach their application to request a change or check on one. A signup must
+ * answer its season's form, so an application belongs to the season when its
+ * formId is that form's id; past seasons' applications don't count.
  */
-export function hasApplicationForOpenSignup(
-  signup: OpenSignup | null,
+export function hasApplicationForSeason(
+  season: LeagueSeasonDates | null,
   applications: OwnLeagueApplication[],
 ): boolean {
-  const formId = signup?.form?.id;
+  const formId = season?.applicationFormId;
   return !!formId && applications.some(item => item.application.formId === formId);
 }
 
@@ -26,8 +27,7 @@ export class CurrentApplicationService {
   private readonly auth = inject(AuthService);
   private readonly applications = inject(LeagueApplicationService);
 
-  /** GET /api/league-signup, fetched once and shared (the header's ticker uses it too). */
-  readonly openSignup$: Observable<OpenSignup | null> = this.applications.openSignup().pipe(shareReplay(1));
+  private readonly leagueSeasons = inject(LeagueSeasonService);
 
   private readonly hasApplicationState = signal(false);
   readonly hasApplication = this.hasApplicationState.asReadonly();
@@ -50,13 +50,13 @@ export class CurrentApplicationService {
     const generation = ++this.generation;
     this.hasApplicationState.set(false);
     if (!userId || !environment.features.leagueApplicationPage) return;
-    this.openSignup$.subscribe({
-      next: signup => {
-        if (generation !== this.generation || !signup?.form) return;
+    this.leagueSeasons.seasons$.subscribe({
+      next: ({ current }) => {
+        if (generation !== this.generation || !current?.applicationFormId) return;
         this.applications.mine().subscribe({
           next: applications => {
             if (generation !== this.generation) return;
-            this.hasApplicationState.set(hasApplicationForOpenSignup(signup, applications));
+            this.hasApplicationState.set(hasApplicationForSeason(current, applications));
           },
           error: err => console.warn('Checking for a league application failed', err),
         });

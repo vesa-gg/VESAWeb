@@ -1,8 +1,9 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { IconComponent, SectionHeaderComponent } from '../../components/ui';
+import { LeagueSeasonService } from '../../services/league-season.service';
 
 @Component({
     selector: 'app-league-overview',
@@ -20,7 +21,9 @@ import { IconComponent, SectionHeaderComponent } from '../../components/ui';
             all the way up to Pinnacle.
           </p>
           <div class="actions">
-            <a routerLink="/league/signup" class="btn primary">Sign Up / Join Waitlist</a>
+            @if (leagueSeasons.showSignupLinks()) {
+              <a routerLink="/league/signup" class="btn primary">Sign Up / Join Waitlist</a>
+            }
             @if (showTeamsLink) {
               <a routerLink="/league/teams" class="btn ghost">Signed-Up Teams</a>
             }
@@ -267,6 +270,7 @@ import { IconComponent, SectionHeaderComponent } from '../../components/ui';
   `]
 })
 export class LeagueOverviewComponent {
+  protected readonly leagueSeasons = inject(LeagueSeasonService);
   /** The public list of this season's signed-up teams, where that page is on. */
   readonly showTeamsLink = environment.features.leagueTeamsPage;
 }

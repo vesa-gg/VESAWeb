@@ -1,8 +1,10 @@
 /**
- * Single source of truth for the current league season.
+ * The current league season's number and match schedule. Bump both on season
+ * rollover: the signup page badge and the schedule widget read from here.
  *
- * Bump these on season rollover — the nav ticker, home hero countdown,
- * signup page badge, and schedule widget all read from here.
+ * Signup dates are not here. They come from the season's row in Nhost, which
+ * admins edit (LeagueSeasonService). The match schedule stays in code because
+ * Nhost has nowhere to store it yet.
  */
 
 export interface MatchDaySlot {
@@ -21,24 +23,12 @@ export const CURRENT_SEASON = 16;
 
 // December–March is Eastern Standard Time (-05:00); DST starts 2027-03-14,
 // after the award show.
-export const SIGNUPS_OPEN = new Date('2026-12-13T00:00:00-05:00');
-export const SIGNUPS_CLOSE = new Date('2026-12-28T00:00:00-05:00');
-
-// Same shape as Season 15: 15-day signup window, two weeks of Mon/Wed
+//
+// Same shape as Season 15: two weeks of Mon/Wed
 // placements, six regular weeks plus a BYE for the expected Apex season update, Match Point, then a
 // Saturday award show. Placements skip the Christmas/New Year week.
 // Division day assignments — Monday: III/V/VIII, Wednesday: II/IV/VII, Thursday: I/VI
 export const SEASON_SCHEDULE: ScheduleEntry[] = [
-  {
-    label: 'Signups Open',
-    type: 'signup',
-    date: SIGNUPS_OPEN,
-  },
-  {
-    label: 'Signup Deadline',
-    type: 'signup',
-    date: SIGNUPS_CLOSE,
-  },
   {
     label: 'Placements',
     type: 'placement',

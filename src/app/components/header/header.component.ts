@@ -2,9 +2,9 @@ import { Component, ElementRef, HostListener, inject, signal, ChangeDetectionStr
 
 import { RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { CURRENT_SEASON, SIGNUPS_OPEN, formatTickerDate } from '../../config/season';
 import { AuthService, initials } from '../../auth/auth.service';
 import { CurrentApplicationService } from '../../services/current-application.service';
+import { LeagueSeasonService, signupTicker } from '../../services/league-season.service';
 
 @Component({
     selector: 'app-header',
@@ -14,7 +14,7 @@ import { CurrentApplicationService } from '../../services/current-application.se
       <div class="wrap ticker-row">
         <span class="ticker-left"><b>VESA</b> // VIRTUAL ESPORTS ASSOCIATION</span>
         <span class="ticker-right">
-          <span class="live" [class.open]="signupsOpen()" aria-hidden="true">●</span> SEASON {{ season }} SIGNUPS OPEN <b>{{ signupsOpen() ? 'NOW' : signupsOpenDate }}</b>
+          <span class="live" [class.open]="ticker.open" aria-hidden="true">●</span> {{ ticker.text }} <b>{{ ticker.value }}</b>
         </span>
       </div>
     </div>
@@ -42,10 +42,12 @@ import { CurrentApplicationService } from '../../services/current-application.se
           }
         </nav>
 
-        <a
-          class="btn primary small register"
-          routerLink="/league/signup"
-        >Register</a>
+        @if (leagueSeasons.showSignupLinks()) {
+          <a
+            class="btn primary small register"
+            routerLink="/league/signup"
+          >Register</a>
+        }
 
         @if (environment.features.discordLogin && (environment.features.headerSignIn || auth.session())) {
           @if (auth.session(); as s) {
@@ -118,11 +120,13 @@ import { CurrentApplicationService } from '../../services/current-application.se
         @if (environment.features.ratingsLeaderboard) {
           <a routerLink="/ratings" routerLinkActive="active" (click)="closeNav()">Ratings</a>
         }
-        <a
-          class="btn primary small"
-          routerLink="/league/signup"
-          (click)="closeNav()"
-        >Register</a>
+        @if (leagueSeasons.showSignupLinks()) {
+          <a
+            class="btn primary small"
+            routerLink="/league/signup"
+            (click)="closeNav()"
+          >Register</a>
+        }
         @if (environment.features.discordLogin && (environment.features.headerSignIn || auth.session())) {
           @if (auth.session(); as s) {
             <div class="mobile-account">
@@ -461,23 +465,17 @@ export class HeaderComponent {
   protected readonly auth = inject(AuthService);
   private readonly host = inject(ElementRef<HTMLElement>);
 
-  /** Shows "My application" while the player's team has applied to the open season. */
+  /** Shows "My application" while the player's team has applied to the current season. */
   protected readonly currentApplication = inject(CurrentApplicationService);
 
-  constructor() {
-    this.currentApplication.openSignup$
-      .subscribe({ next: (open) => this.signupsOpen.set(open !== null), error: () => this.signupsOpen.set(false) });
-  }
   protected readonly environment = environment;
   protected readonly initialsOf = initials;
   isAccountMenuOpen = false;
-  protected readonly season = CURRENT_SEASON;
-  protected readonly signupsOpenDate = formatTickerDate(SIGNUPS_OPEN);
-  /**
-   * Whether a season is taking signups right now, from the same check the
-   * signup page uses (GET /api/league-signup). Stays false if that fails.
-   */
-  protected readonly signupsOpen = signal(false);
+  protected readonly leagueSeasons = inject(LeagueSeasonService);
+  /** A getter, not a computed(), so it also follows the clock. */
+  protected get ticker() {
+    return signupTicker(this.leagueSeasons.seasons());
+  }
   isNavOpen = false;
 
   toggleNav() {

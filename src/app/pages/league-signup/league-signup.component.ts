@@ -1,4 +1,4 @@
-import { Component, DoCheck, ElementRef, OnInit, ChangeDetectionStrategy, ViewChild, effect, inject, untracked } from '@angular/core';
+import { Component, DoCheck, ElementRef, OnInit, ChangeDetectionStrategy, computed, ViewChild, effect, inject, untracked } from '@angular/core';
 
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -27,6 +27,7 @@ import {
   isSectionComplete,
   sectionProblems,
 } from '../../services/league-application.service';
+import { LeagueSeasonService, formatDeadline, signupScheduleEntries } from '../../services/league-season.service';
 import { CurrentApplicationService } from '../../services/current-application.service';
 import {
   LeagueSignupEditService,
@@ -156,8 +157,14 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   readonly ranks = RANKS;
   readonly vesaDivisions = VESA_DIVISIONS;
   readonly platforms = PLATFORMS;
-  readonly scheduleEntries = SEASON_SCHEDULE;
+  private readonly leagueSeasons = inject(LeagueSeasonService);
+  /** Signup dates from Nhost, then the match schedule. */
+  readonly scheduleEntries = computed(() => [
+    ...signupScheduleEntries(this.leagueSeasons.scheduled()),
+    ...SEASON_SCHEDULE,
+  ]);
   readonly season = CURRENT_SEASON;
+  readonly formatDeadline = formatDeadline;
   readonly playerIndices = [0, 1, 2];
   readonly discordInviteUrl = environment.discord.inviteUrl;
   private readonly currentApplication = inject(CurrentApplicationService);

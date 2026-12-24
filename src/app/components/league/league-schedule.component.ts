@@ -19,10 +19,10 @@ import { CURRENT_SEASON, ScheduleEntry } from '../../config/season';
       </div>
 
       <div class="schedule-list">
-        @for (entry of dates; track entry.label; let i = $index) {
+        @for (entry of dates; track entry.label) {
           <div class="week-row"
             [class.is-fully-past]="isEntryFullyPast(entry)"
-            [class.is-expanded]="expandedEntries.has(i)"
+            [class.is-expanded]="expandedEntries.has(entry.label)"
             [class.is-collapsible]="!!entry.slots"
             [class.type-signup]="entry.type === 'signup'"
             [class.type-placement]="entry.type === 'placement'"
@@ -33,8 +33,8 @@ import { CURRENT_SEASON, ScheduleEntry } from '../../config/season';
             <button
               class="week-header"
               [class.clickable]="!!entry.slots"
-              [attr.aria-expanded]="entry.slots ? expandedEntries.has(i) : null"
-              (click)="entry.slots ? toggleEntry(i) : null"
+              [attr.aria-expanded]="entry.slots ? expandedEntries.has(entry.label) : null"
+              (click)="entry.slots ? toggleEntry(entry.label) : null"
               [disabled]="!entry.slots"
             >
               <span class="week-label">{{ entry.label }}</span>
@@ -44,12 +44,12 @@ import { CURRENT_SEASON, ScheduleEntry } from '../../config/season';
                 }
                 @if (entry.slots) {
                   <span class="date-range">{{ getDateRange(entry) }}</span>
-                  <span class="chevron" [class.open]="expandedEntries.has(i)">›</span>
+                  <span class="chevron" [class.open]="expandedEntries.has(entry.label)">›</span>
                 }
               </span>
             </button>
 
-            @if (entry.slots && expandedEntries.has(i)) {
+            @if (entry.slots && expandedEntries.has(entry.label)) {
               <div class="match-days">
                 @for (slot of entry.slots; track slot.date.getTime()) {
                   <div class="match-day-slot" [class.slot-past]="isPast(slot.date)">
@@ -317,13 +317,14 @@ export class LeagueScheduleComponent {
 
   protected readonly season = CURRENT_SEASON;
 
-  expandedEntries = new Set<number>();
+  /** Labels, not indexes: rows are added at the front once the signup dates load. */
+  expandedEntries = new Set<string>();
 
-  toggleEntry(index: number): void {
-    if (this.expandedEntries.has(index)) {
-      this.expandedEntries.delete(index);
+  toggleEntry(label: string): void {
+    if (this.expandedEntries.has(label)) {
+      this.expandedEntries.delete(label);
     } else {
-      this.expandedEntries.add(index);
+      this.expandedEntries.add(label);
     }
   }
 
