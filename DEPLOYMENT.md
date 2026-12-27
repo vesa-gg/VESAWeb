@@ -151,7 +151,13 @@ templates from League Ops › COPY THESE FOR NEW SEASON, shares each copy with
 the service account (`GOOGLE_SERVICE_ACCOUNT_KEY`) as an editor, and pastes
 the three links. Core checks the service account can edit each one and that it
 has the tabs the bot uses, then adds the season and its sheet links. Editing a
-season can change its name, dates, spreadsheet links and application form.
+season can change its name, dates, match days, rule settings (roster change
+limit and review cutoff), spreadsheet links and application form. Once a season
+has started, its start date can't change and its first match day can only be
+postponed.
+
+The public schedule doesn't read the match days from Nhost. When one moves,
+change `src/app/config/season.ts` too.
 
 Without `GOOGLE_SERVICE_ACCOUNT_KEY` the page lists seasons but says season
 setup isn't configured, and `POST`/`PATCH` answer 503. Preview deployments use
