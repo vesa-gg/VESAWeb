@@ -23,6 +23,8 @@ import {
   ApplicationSection,
   LeagueApplicationAnswers,
   LeagueApplicationService,
+  PlayerOnOtherTeamView,
+  PlayersOnOtherTeamsWarning,
   answersToSubmit,
   isSectionComplete,
   sectionProblems,
@@ -150,6 +152,8 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   teamId: string | null = null;
   submitting = false;
   submitError: string | null = null;
+  /** Players who are on another team too: the team confirms before it's saved. */
+  playersOnOtherTeams: PlayerOnOtherTeamView[] = [];
   discordJoined = false;
   /** False until a stored session has been restored, so signed-in users don't see the sign-in gate flash. */
   authReady = false;
@@ -370,6 +374,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     this.playerMeta = this.playerIndices.map(() => ({ overstatLocked: false, overstatLoading: false }));
     this.overstatErrors = [null, null, null];
     this.submitError = null;
+    this.playersOnOtherTeams = [];
     this.savedDraft = '';
     this.team = null;
     this.formLoaded = false;
@@ -634,6 +639,8 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
 
   /** A member picked for a slot (or cleared, with null): look up what we know about them. */
   onMemberChange(playerIdx: number, member: LeagueMember | null) {
+    // The warning was about the players as they were.
+    this.playersOnOtherTeams = [];
     this.memberSelections[playerIdx] = member;
     this.playerRecords[playerIdx] = null;
     this.form.players[playerIdx].overstatLink = '';
@@ -653,7 +660,8 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     return this.memberSelections.every(m => m !== null) && ![1, 2].some(i => this.duplicateMember(i));
   }
 
-  onSubmit() {
+  /** `confirmed` when the team was warned about players on two teams and goes ahead. */
+  onSubmit(confirmed = false) {
     if (this.submitting) return;
     // Enter in a step-1 field submits the form; treat it as Next.
     if (this.step < this.steps.length) {
@@ -662,6 +670,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     }
     if (!this.checkStep()) return;
     this.submitError = null;
+    this.playersOnOtherTeams = [];
     this.submitting = true;
 
     const players = this.playerIndices.map((idx): SignupPlayer => ({
@@ -688,6 +697,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
           answers: answersToSubmit(this.questions, this.answers),
         },
       }),
+      ...(confirmed && { confirmPlayersOnOtherTeams: true }),
     };
 
     if (this.team) {
@@ -706,11 +716,19 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
       },
       error: (err: Error) => {
         this.submitting = false;
+        if (this.askToConfirm(err)) return;
         // The Worker's messages are written for the user (e.g. "must be one of the team's players").
         this.submitError = err.message || 'Something went wrong submitting your signup. Please try again, or reach out in Discord if it keeps failing.';
         console.error('League signup submission failed', err);
       }
     });
+  }
+
+  /** Shows the players-on-two-teams warning, if that's why saving failed. */
+  private askToConfirm(err: Error): boolean {
+    if (!(err instanceof PlayersOnOtherTeamsWarning)) return false;
+    this.playersOnOtherTeams = err.players;
+    return true;
   }
 
   private submitEdit(team: TeamSignup, payload: SignupPayload) {
@@ -723,6 +741,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
         players: payload.players,
         ...(payload.application && { answers: payload.application.answers }),
         updatedAt: team.application!.updatedAt,
+        ...(payload.confirmPlayersOnOtherTeams && { confirmPlayersOnOtherTeams: true }),
       })
       .subscribe({
         next: result => {
@@ -733,6 +752,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
         },
         error: (err: Error) => {
           this.submitting = false;
+          if (this.askToConfirm(err)) return;
           this.submitError = err.message || 'Saving your changes failed. Please try again, or reach out in Discord if it keeps failing.';
           console.error('League signup edit failed', err);
         },

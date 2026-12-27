@@ -1,9 +1,12 @@
 import {
   Platform,
   PlayerRank,
+  PlayersOnOtherTeamsError,
   VesaDivision,
   changedSignupFields,
   signupSnapshot,
+  type PlayerOnOtherTeam,
+  type PlayerOnOtherTeamView,
   type SheetsPlayer,
   type SignupEditProposal,
   type SignupEditRequest,
@@ -19,11 +22,11 @@ import { leagueService } from './core-services';
 import { leagueMemberName } from './league-members';
 import { errorResponse, jsonResponse } from './http';
 import { applicationErrorResponse } from './league-application';
-import { actorFor } from './league-seasons';
 import {
   MAX_NAME,
   MAX_TEXT,
   OVERSTAT_TAKEN,
+  confirmPlayers,
   fillElo,
   fillNames,
   isLeagueRuleError,
@@ -31,6 +34,7 @@ import {
   parsePlayer,
   text,
 } from './league-signup';
+import { actorFor } from './me';
 
 // Changing a team's signup after it's submitted, through core's LeagueService
 // (docs/features/signup-change-requests.md in core). Any of the team's three
@@ -40,8 +44,10 @@ import {
 //   GET    /api/league-signup/teams/{teamId}          -> TeamSignupResponse
 //   PUT    /api/league-signup/teams/{teamId}          { teamName, compExperience, daysUnableToPlay,
 //                                                       additionalComments, players: [...] x3,
-//                                                       answers, updatedAt }
+//                                                       answers, updatedAt, confirmPlayersOnOtherTeams? }
 //                                                     -> { status: "saved", updatedAt } | { status: "requested", requestId }
+//                                                        409 { error, playersOnOtherTeams } when a player is already
+//                                                        on another active team: send it again, confirmed
 //   DELETE /api/league-signup/teams/{teamId}/request  -> 204, withdraws the team's open request
 //
 //   GET    /api/admin/league/signup-requests?seasonId=&status=   -> AdminSignupRequest[] (manage_signups_league)
@@ -112,6 +118,8 @@ export interface TeamSignupResponse {
   pastRequests: TeamSignupRequestWire[];
   /** Discord IDs of the team's players, or its open request's, who aren't in the League Discord. */
   notInLeagueDiscord: string[];
+  /** Players on the team who are on another active team too. */
+  playersOnOtherTeams: PlayerOnOtherTeamView[];
 }
 
 /** A request as League admins see it: the signup before, as asked, and now. */
@@ -140,6 +148,10 @@ export interface AdminSignupRequest {
    * Discord now. Approving still works; the admin decides.
    */
   newPlayersNotInLeagueDiscord: string[];
+  /** The team's own review status now; null without an application. */
+  reviewStatus: string | null;
+  /** A pending request's players who are on another active team now. */
+  playersOnOtherTeams: PlayerOnOtherTeam[];
 }
 
 export function handleSignupEditRoute(
@@ -215,6 +227,7 @@ async function editTeam(request: Request, teamId: string, env: Env, ctx: Executi
         players: body.players,
         additionalComments: body.additionalComments,
         answers: body.answers,
+        confirmPlayersOnOtherTeams: body.confirmPlayersOnOtherTeams,
       },
       caller,
       body.updatedAt,
@@ -225,6 +238,9 @@ async function editTeam(request: Request, teamId: string, env: Env, ctx: Executi
         : { status: 'requested', requestId: outcome.requestId },
     );
   } catch (err) {
+    if (err instanceof PlayersOnOtherTeamsError) {
+      return jsonResponse(confirmPlayers(err), 409);
+    }
     if (err instanceof Error && OVERSTAT_TAKEN.test(err.message) && players) {
       return jsonResponse({ error: await overstatTakenMessage(players, env) }, 422);
     }
@@ -326,6 +342,7 @@ interface EditBody {
   players: [SheetsPlayer, SheetsPlayer, SheetsPlayer];
   answers: unknown;
   updatedAt: string;
+  confirmPlayersOnOtherTeams: boolean;
 }
 
 function parseEdit(raw: unknown): EditBody {
@@ -355,6 +372,7 @@ function parseEdit(raw: unknown): EditBody {
     players: parsed,
     answers: value['answers'],
     updatedAt,
+    confirmPlayersOnOtherTeams: value['confirmPlayersOnOtherTeams'] === true,
   };
 }
 
@@ -403,6 +421,7 @@ function teamResponse(view: TeamSignupView, notInDiscord: string[]): TeamSignupR
     pendingRequest: view.pendingEditRequest ? requestWire(view.pendingEditRequest) : null,
     pastRequests: view.pastEditRequests.map(requestWire),
     notInLeagueDiscord: notInDiscord,
+    playersOnOtherTeams: view.playersOnOtherTeams,
   };
 }
 
@@ -444,6 +463,8 @@ function adminRequest(request: SignupEditRequestForReview, notInDiscord: Readonl
     current: request.current ? currentSnapshot(request.current) : null,
     newPlayersNotInLeagueDiscord:
       request.status === 'pending' ? newPlayerIds(request).filter((id) => notInDiscord.has(id)) : [],
+    reviewStatus: request.current?.application?.reviewStatus ?? null,
+    playersOnOtherTeams: request.playersOnOtherTeams,
     questionLabels: Object.fromEntries(
       (request.current?.application?.form.questions ?? []).map((question) => [question.key, question.label]),
     ),

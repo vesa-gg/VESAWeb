@@ -39,6 +39,8 @@ const request = (current: SignupSnapshot | null): AdminSignupRequest => ({
   current,
   questionLabels: { goals: 'Main goals' },
   newPlayersNotInLeagueDiscord: [],
+  reviewStatus: 'pending',
+  playersOnOtherTeams: [],
 });
 
 describe('requestRows', () => {

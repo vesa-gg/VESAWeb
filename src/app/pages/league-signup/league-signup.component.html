@@ -90,6 +90,9 @@
               }
             </p>
           }
+          @for (p of team.playersOnOtherTeams; track p.player.discordId + p.teamName) {
+            <p>{{ p.player.name ?? 'A player' }} is also on <strong>{{ p.teamName }}</strong> this season.</p>
+          }
           @if (team.pendingRequest; as pending) {
             <div class="pending-request">
               <p>
@@ -360,6 +363,23 @@
             }
             @if (submitError) {
               <p class="error-banner">{{ submitError }}</p>
+            }
+            @if (playersOnOtherTeams.length > 0 && step === steps.length) {
+              <div class="two-teams" role="alert">
+                <p><strong>Already on another team</strong></p>
+                <ul>
+                  @for (p of playersOnOtherTeams; track p.player.discordId + p.teamName) {
+                    <li>{{ p.player.name ?? 'A player' }} is already on <strong>{{ p.teamName }}</strong> this season.</li>
+                  }
+                </ul>
+                <p>
+                  You can still go ahead, and League admins will see it. A player shouldn't stay on two teams for long,
+                  so sort it out with the other team soon.
+                </p>
+                <button type="button" class="btn-outline" (click)="onSubmit(true)" [disabled]="submitting">
+                  {{ editTeamId ? 'Go Ahead Anyway' : 'Sign Up Anyway' }}
+                </button>
+              </div>
             }
             <div class="footer-buttons">
               @if (step > 1) {

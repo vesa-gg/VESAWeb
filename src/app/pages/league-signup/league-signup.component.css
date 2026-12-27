@@ -478,6 +478,17 @@ label {
 }
 .reset-confirm input { margin-top: 0.25rem; }
 
+.two-teams {
+  font-size: 0.85rem;
+  line-height: 1.55;
+  background: rgba(241, 196, 15, 0.08);
+  border: 1px solid rgba(241, 196, 15, 0.35);
+  border-radius: 4px;
+  padding: 0.75rem 0.9rem;
+}
+.two-teams p { margin: 0 0 0.5rem; }
+.two-teams ul { margin: 0 0 0.5rem; padding-left: 1.25rem; }
+
 /* Problems, shown once Next or Submit was pressed (docs/adr/0002) */
 .input.input-error { border-color: var(--vesa-red); }
 .form-section:focus { outline: none; }

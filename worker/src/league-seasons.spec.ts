@@ -4,7 +4,7 @@ import type { Env } from './env';
 import { LEAGUE_SEASONS_PATH, handleLeagueSeasonsRoute } from './league-seasons';
 
 vi.mock('./me', () => ({
-  resolveCaller: async () => ({ discordId: '1', roleIds: [], user: { displayName: 'Admin' } }),
+  actorFor: async () => ({ id: '1', roleIds: [], displayName: 'Admin' }),
 }));
 
 const env = {

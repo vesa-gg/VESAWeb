@@ -6,7 +6,6 @@ import {
   LEAGUE_DIVISIONS,
   SeasonSetupError,
   UnauthorizedError,
-  type Actor,
   type CreateSeasonInput,
   type CreatedSeason,
   type LeagueMatchDay,
@@ -20,7 +19,7 @@ import {
 import { HttpError } from './auth';
 import type { Env } from './env';
 import { jsonResponse } from './http';
-import { resolveCaller } from './me';
+import { actorFor } from './me';
 
 // League admin page: season setup (core LeagueSeasonService).
 //
@@ -134,18 +133,6 @@ async function respond(url: URL, run: () => Promise<{ body: unknown; status?: nu
     console.error(`${url.pathname} failed:`, err);
     return jsonResponse({ error: 'Season setup failed; see the Worker logs' }, 502);
   }
-}
-
-export async function actorFor(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Actor> {
-  const caller = await resolveCaller(request, url, env, ctx);
-  if (!caller.discordId) {
-    throw new HttpError(403, 'Link your Discord account first');
-  }
-  return {
-    id: caller.discordId,
-    displayName: caller.user.displayName ?? caller.discordId,
-    roleIds: caller.roleIds,
-  };
 }
 
 /** Why this environment can't create seasons, or null if it can. */

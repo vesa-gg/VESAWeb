@@ -1,8 +1,11 @@
 import {
   Platform,
   PlayerRank,
+  PlayersOnOtherTeamsError,
   VesaDivision,
+  toTeamPlayersOnOtherTeams,
   type DiscordUserRef,
+  type PlayerOnOtherTeamView,
   type PreparedLeagueApplication,
   type SheetsPlayer,
   type SignupApplicationInput,
@@ -26,7 +29,10 @@ import { leagueMemberName } from './league-members';
 //   { teamName, compExperience, daysUnableToPlay, additionalComments,
 //     players: [{ discordId, rank, vesaDivision,
 //                 previousTeamName, overstatLink, platform }] x3,
-//     application: { formId, formUpdatedAt, answers } }
+//     application: { formId, formUpdatedAt, answers },
+//     confirmPlayersOnOtherTeams? }
+//   409 { success: false, error, playersOnOtherTeams } when a player is already
+//   on another active team: send it again with confirmPlayersOnOtherTeams: true
 //
 // Signs a team up through core's LeagueService, as the bot's /league-signup
 // does, but writing Nhost first and mirroring to the active season's signup
@@ -55,6 +61,7 @@ interface SignupBody {
   additionalComments: string;
   players: [SheetsPlayer, SheetsPlayer, SheetsPlayer];
   application?: SignupApplicationInput;
+  confirmPlayersOnOtherTeams: boolean;
 }
 
 export async function handleLeagueSignup(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -95,9 +102,13 @@ export async function handleLeagueSignup(request: Request, env: Env, ctx: Execut
       body.additionalComments,
       caller,
       application,
+      { confirmPlayersOnOtherTeams: body.confirmPlayersOnOtherTeams },
     );
     return jsonResponse({ success: true, teamId: result?.teamId ?? null, timing: result?.timing ?? null });
   } catch (err) {
+    if (err instanceof PlayersOnOtherTeamsError) {
+      return jsonResponse({ success: false, ...confirmPlayers(err) }, 409);
+    }
     if (err instanceof HttpError) {
       return errorResponse(ROUTE, err, { success: false });
     }
@@ -116,6 +127,17 @@ export async function handleLeagueSignup(request: Request, env: Env, ctx: Execut
     }
     return jsonResponse({ success: false, error: err.message }, 422);
   }
+}
+
+/**
+ * What a team is told, with a 409, when saving would leave its players on
+ * another active team too. Teams don't see that team's review status.
+ */
+export function confirmPlayers(err: PlayersOnOtherTeamsError): {
+  error: string;
+  playersOnOtherTeams: PlayerOnOtherTeamView[];
+} {
+  return { error: err.message, playersOnOtherTeams: toTeamPlayersOnOtherTeams(err.players) };
 }
 
 /**
@@ -286,6 +308,7 @@ function parseBody(raw: unknown): SignupBody {
         answers: application['answers'],
       },
     }),
+    confirmPlayersOnOtherTeams: value['confirmPlayersOnOtherTeams'] === true,
   };
 }
 
