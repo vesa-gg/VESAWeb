@@ -31,7 +31,7 @@
     "@angular/platform-browser-dynamic": "^22.3.2",
     "@angular/router": "^22.3.2",
     "@nhost/nhost-js": "^3.3.0",
-    "@vesa-gg/core": "github:vesa-gg/core#v0.10.1",
+    "@vesa-gg/core": "github:vesa-gg/core#cf53ba44ec116d4f9d60da325f7b9f70815ce5b4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.1"

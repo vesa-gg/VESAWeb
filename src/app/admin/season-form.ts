@@ -2,6 +2,17 @@
  * Pure helpers for the league admin season form (new and edit). The Worker and core
  * (LeagueSeasonService) validate again; these only give instant feedback.
  */
+import { etDay, etLocal, etLocalIso, etMidnightIso } from './eastern-time';
+import {
+  scheduleChanged,
+  scheduleToForm,
+  toMatchDayRequests,
+  validateSchedule,
+  validateSpan,
+  type MatchDay,
+  type MatchDayForm,
+  type MatchDayRequest,
+} from './season-schedule';
 
 /** A season row as GET /api/admin/league/seasons returns it (core LeagueSeasonRecord). */
 export interface SeasonRecord {
@@ -11,6 +22,10 @@ export interface SeasonRecord {
   signupPrioEndDate: string;
   signupEndDate: string;
   startDate: string;
+  endDate: string;
+  rules: SeasonRules;
+  /** The match days, in the order they're played. */
+  schedule: MatchDay[];
   /** The Signups spreadsheet. */
   signupSheet: { spreadsheetId: string };
   /** The Sub Input Log spreadsheet (subSheet and rosterChangeSheet share it). */
@@ -18,6 +33,13 @@ export interface SeasonRecord {
   /** The Rosters spreadsheet. */
   rosterSheet: { spreadsheetId: string };
   applicationFormId: string | null;
+}
+
+/** Limits that can change from season to season (core LeagueSeasonRules). */
+export interface SeasonRules {
+  rosterChangeLimit: number;
+  /** Time of day, Eastern, as "HH:MM". */
+  reviewCutoff: string;
 }
 
 /** The season spreadsheets an admin copies from the templates and links (core SeasonSpreadsheetKey). */
@@ -32,7 +54,7 @@ export const SPREADSHEET_LABELS: Record<SpreadsheetField, string> = {
 
 /**
  * The form's values: dates are `yyyy-mm-dd` from `<input type="date">`, meaning
- * midnight ET; spreadsheets are pasted Google Sheets links.
+ * midnight ET, except the end, which has a time; spreadsheets are pasted Google Sheets links.
  */
 export interface SeasonForm extends Record<SpreadsheetField, string> {
   name: string;
@@ -40,6 +62,11 @@ export interface SeasonForm extends Record<SpreadsheetField, string> {
   signupPrioEndDate: string;
   signupEndDate: string;
   startDate: string;
+  /** `yyyy-mm-ddThh:mm`, Eastern. */
+  endDate: string;
+  rosterChangeLimit: string;
+  reviewCutoff: string;
+  schedule: MatchDayForm[];
   /** The league application form's ID; blank for none. */
   applicationFormId: string;
 }
@@ -51,6 +78,9 @@ export interface SeasonRequest {
   signupPrioEndDate: string;
   signupEndDate: string;
   startDate: string;
+  endDate: string;
+  rules: SeasonRules;
+  schedule: MatchDayRequest[];
   spreadsheets: Record<SpreadsheetField, string>;
   /** Null for no application form. */
   applicationFormId: string | null;
@@ -61,8 +91,11 @@ export interface SeasonRequest {
  * current name, and only the fields the admin changed. A field left out keeps
  * its current value, so another admin's edits to other fields survive.
  */
-export interface SeasonUpdateRequest extends Partial<Omit<SeasonRequest, 'spreadsheets'>> {
+export interface SeasonUpdateRequest extends Partial<Omit<SeasonRequest, 'spreadsheets' | 'rules' | 'schedule'>> {
   season: string;
+  rules?: Partial<SeasonRules>;
+  /** Every match day as it should be, and the schedule as loaded, so core can refuse to undo someone else's change. */
+  schedule?: { matchDays: MatchDayRequest[]; loaded: MatchDay[] };
   spreadsheets?: Partial<Record<SpreadsheetField, string>>;
 }
 
@@ -77,41 +110,6 @@ export const DATE_LABELS: Record<DateField, string> = {
   signupEndDate: 'Signups close',
   startDate: 'Season starts',
 };
-
-const ET = 'America/New_York';
-const ET_PARTS = new Intl.DateTimeFormat('en-US', {
-  timeZone: ET,
-  hourCycle: 'h23',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
-/** Minutes ET is ahead of UTC at `instant` (-300 in winter, -240 in summer). */
-function etOffsetMinutes(instant: number): number {
-  const parts = Object.fromEntries(ET_PARTS.formatToParts(new Date(instant)).map((p) => [p.type, p.value]));
-  const wall = Date.UTC(+parts['year'], +parts['month'] - 1, +parts['day'], +parts['hour'], +parts['minute']);
-  return Math.round((wall - instant) / 60000);
-}
-
-/** `yyyy-mm-dd` → that day's midnight in New York, as an ISO instant; null if not a date. */
-export function etMidnightIso(day: string): string | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
-  if (!match) return null;
-  const utcMidnight = Date.UTC(+match[1], +match[2] - 1, +match[3]);
-  if (isNaN(utcMidnight) || new Date(utcMidnight).getUTCDate() !== +match[3]) return null;
-  // Twice, in case the first guess lands on the other side of a DST change.
-  let instant = utcMidnight - etOffsetMinutes(utcMidnight) * 60000;
-  instant = utcMidnight - etOffsetMinutes(instant) * 60000;
-  return new Date(instant).toISOString();
-}
-
-/** An ISO instant → its `yyyy-mm-dd` day in New York. */
-export function etDay(iso: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: ET }).format(new Date(iso));
-}
 
 /**
  * The spreadsheet ID from a Google Sheets link (.../spreadsheets/d/<id>/...,
@@ -141,9 +139,20 @@ export function formDateIso(form: SeasonForm, field: DateField, editing?: Season
   return etMidnightIso(form[field]);
 }
 
+/** The end date's instant; one left as stored keeps its exact time. Null if it isn't a date and time. */
+export function formEndIso(form: SeasonForm, editing?: SeasonRecord | null): string | null {
+  if (editing && form.endDate === etLocal(editing.endDate)) return editing.endDate;
+  return etLocalIso(form.endDate);
+}
+
+/** Whether a stored season has started: its start date and first match day are then fixed. */
+export function hasStarted(season: SeasonRecord | null | undefined, now = Date.now()): boolean {
+  return !!season && Date.parse(season.startDate) <= now;
+}
+
 /**
  * Problems with the form, in the order core checks them: name, dates
- * present and ordered, links and form ID well formed, name unused, signup
+ * present and ordered, match days and rule settings, links and form ID well formed, name unused, signup
  * window clear of other seasons. When editing, pass the season as `editing`
  * (so unchanged dates are checked at their stored times, as core sees them)
  * and leave it out of `seasons`. Empty when it's ready to submit.
@@ -173,6 +182,22 @@ export function validateSeasonForm(
   if (open !== undefined && start !== undefined && start <= open) {
     problems.push('The season must start after signups open.');
   }
+
+  const endIso = formEndIso(form, editing);
+  if (!endIso) problems.push('Season ends needs a date and time.');
+  else if (close !== undefined && Date.parse(endIso) < close) problems.push("The season can't end before signups close.");
+
+  const scheduleProblems = validateSchedule(form.schedule);
+  problems.push(...scheduleProblems);
+  if (!scheduleProblems.length && endIso && start !== undefined) {
+    const startIso = new Date(start).toISOString();
+    problems.push(...validateSpan(form.schedule, { iso: startIso, hasStarted: hasStarted(editing) }, endIso));
+  }
+
+  if (!/^\d+$/.test(form.rosterChangeLimit.trim())) {
+    problems.push('The roster change limit must be a whole number, 0 or more.');
+  }
+  if (!form.reviewCutoff) problems.push('The review cutoff needs a time.');
 
   for (const field of SPREADSHEET_FIELDS) {
     if (!form[field].trim()) problems.push(`Paste the ${SPREADSHEET_LABELS[field]} link.`);
@@ -208,6 +233,9 @@ export function toSeasonRequest(form: SeasonForm): SeasonRequest {
   const request = { name: form.name.trim(), spreadsheets: {} } as SeasonRequest;
   for (const field of DATE_FIELDS) request[field] = etMidnightIso(form[field])!;
   for (const field of SPREADSHEET_FIELDS) request.spreadsheets[field] = form[field].trim();
+  request.endDate = etLocalIso(form.endDate)!;
+  request.rules = { rosterChangeLimit: Number(form.rosterChangeLimit), reviewCutoff: form.reviewCutoff };
+  request.schedule = toMatchDayRequests(form.schedule);
   request.applicationFormId = form.applicationFormId.trim() || null;
   return request;
 }
@@ -219,6 +247,10 @@ const CHANGED_LABELS: Record<string, string> = {
   signupPrioEndDate: 'prio signups end',
   signupEndDate: 'signups close',
   startDate: 'season start',
+  endDate: 'season end',
+  schedule: 'match days',
+  rosterChangeLimit: 'roster change limit',
+  reviewCutoff: 'review cutoff',
   signups: 'Signups sheet',
   subLog: 'Sub Input Log sheet',
   rosters: 'Rosters sheet',
@@ -242,6 +274,16 @@ export function toSeasonUpdateRequest(form: SeasonForm, season: SeasonRecord): S
   if (full.name !== season.name) request.name = full.name;
   for (const field of DATE_FIELDS) {
     if (form[field] !== etDay(season[field])) request[field] = full[field];
+  }
+  if (form.endDate !== etLocal(season.endDate)) request.endDate = full.endDate;
+  if (full.rules.rosterChangeLimit !== season.rules.rosterChangeLimit) {
+    (request.rules ??= {}).rosterChangeLimit = full.rules.rosterChangeLimit;
+  }
+  if (full.rules.reviewCutoff !== season.rules.reviewCutoff) {
+    (request.rules ??= {}).reviewCutoff = full.rules.reviewCutoff;
+  }
+  if (scheduleChanged(form.schedule, season.schedule)) {
+    request.schedule = { matchDays: toMatchDayRequests(form.schedule, season.schedule), loaded: season.schedule };
   }
   const stored: Record<SpreadsheetField, string> = {
     signups: season.signupSheet.spreadsheetId,
@@ -272,6 +314,10 @@ export function seasonToForm(season: SeasonRecord): SeasonForm {
     signupPrioEndDate: etDay(season.signupPrioEndDate),
     signupEndDate: etDay(season.signupEndDate),
     startDate: etDay(season.startDate),
+    endDate: etLocal(season.endDate),
+    rosterChangeLimit: String(season.rules.rosterChangeLimit),
+    reviewCutoff: season.rules.reviewCutoff,
+    schedule: scheduleToForm(season.schedule),
     signups: sheetUrl(season.signupSheet.spreadsheetId),
     subLog: sheetUrl(season.subSheet.spreadsheetId),
     rosters: sheetUrl(season.rosterSheet.spreadsheetId),

@@ -3,12 +3,16 @@ import {
   GoogleSheetsClient,
   LeagueSeasonService,
   NhostDb,
+  LEAGUE_DIVISIONS,
   SeasonSetupError,
   UnauthorizedError,
   type Actor,
   type CreateSeasonInput,
   type CreatedSeason,
+  type LeagueMatchDay,
   type LeagueSeasonRecord,
+  type LeagueSeasonRules,
+  type MatchDayInput,
   type SeasonChanges,
   type SeasonSpreadsheetKey,
   type UpdatedSeason,
@@ -22,11 +26,15 @@ import { resolveCaller } from './me';
 //
 //   GET  /api/admin/league/seasons  -> LeagueSeasonsResponse (league_admin or manage_seasons)
 //   POST /api/admin/league/seasons  { name, signupStartDate, signupPrioEndDate,
-//                                     signupEndDate, startDate,   (ISO strings)
+//                                     signupEndDate, startDate, endDate,   (ISO strings)
+//                                     schedule: [{ type, startTimes: { Division1: ISO, ... } }],
+//                                     rules: { rosterChangeLimit, reviewCutoff },
 //                                     spreadsheets: { signups, subLog, rosters } }  (links)
 //                                   -> 201 CreatedSeason (manage_seasons)
 //   PATCH /api/admin/league/seasons { season: "<current name>", and any of
 //                                     POST's fields; applicationFormId too.
+//                                     schedule is { matchDays: [{ id?, type, startTimes }],
+//                                     loaded: the schedule as GET returned it }.
 //                                     Fields left out keep their value. }
 //                                   -> 200 UpdatedSeason (manage_seasons)
 //
@@ -39,7 +47,7 @@ import { resolveCaller } from './me';
 // tabs the bot uses, then inserts the season row.
 export const LEAGUE_SEASONS_PATH = '/api/admin/league/seasons';
 
-const DATE_FIELDS = ['signupStartDate', 'signupPrioEndDate', 'signupEndDate', 'startDate'] as const;
+const DATE_FIELDS = ['signupStartDate', 'signupPrioEndDate', 'signupEndDate', 'startDate', 'endDate'] as const;
 const SPREADSHEET_KEYS: SeasonSpreadsheetKey[] = ['signups', 'subLog', 'rosters'];
 const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
 
@@ -193,6 +201,15 @@ async function parseUpdate(request: Request): Promise<{ season: string; changes:
     if (payload[field] === undefined) continue;
     (changes.dates ??= {})[field] = parseDate(payload, field);
   }
+  const rules = parseRules(payload);
+  if (rules) changes.rules = rules;
+  if (payload['schedule'] !== undefined) {
+    const schedule = asObject(payload['schedule'], 'schedule');
+    changes.schedule = {
+      matchDays: parseMatchDays(schedule['matchDays'], 'schedule.matchDays'),
+      loaded: parseLoadedSchedule(schedule['loaded']),
+    };
+  }
   const links = payload['spreadsheets'];
   if (links !== undefined) {
     if (!links || typeof links !== 'object' || Array.isArray(links)) {
@@ -227,7 +244,67 @@ function parseFields(payload: Record<string, unknown>): CreateSeasonInput {
   for (const key of SPREADSHEET_KEYS) {
     spreadsheets[key] = parseLink(links?.[key], key);
   }
-  return { name: payload.name.trim(), ...dates, spreadsheets, applicationFormId: parseFormId(payload) };
+  return {
+    name: payload.name.trim(),
+    ...dates,
+    schedule: parseMatchDays(payload['schedule'], 'schedule'),
+    rules: parseRules(payload),
+    spreadsheets,
+    applicationFormId: parseFormId(payload),
+  };
+}
+
+function asObject(value: unknown, field: string): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new HttpError(400, `${field} must be an object`);
+  }
+  return value as Record<string, unknown>;
+}
+
+function asList(value: unknown, field: string): Record<string, unknown>[] {
+  if (!Array.isArray(value)) {
+    throw new HttpError(400, `${field} must be a list`);
+  }
+  return value.map((item) => asObject(item, `Each of ${field}`));
+}
+
+/** Only the shape; core checks the types, times and order, and words those errors for admins. */
+function parseMatchDays(value: unknown, field: string): MatchDayInput[] {
+  return asList(value, field).map((day) => {
+    const times = asObject(day['startTimes'], 'startTimes');
+    return {
+      ...(typeof day['id'] === 'string' ? { id: day['id'] } : {}),
+      type: String(day['type']) as MatchDayInput['type'],
+      startTimes: Object.fromEntries(
+        LEAGUE_DIVISIONS.map((division) => {
+          const time = times[division];
+          return [division, new Date(typeof time === 'string' ? time : NaN)];
+        }),
+      ) as MatchDayInput['startTimes'],
+    };
+  });
+}
+
+/** Core only compares it with the stored schedule. */
+function parseLoadedSchedule(value: unknown): LeagueMatchDay[] {
+  const days = asList(value, 'schedule.loaded');
+  days.forEach((day) => asObject(day['startTimes'], 'startTimes'));
+  return days as unknown as LeagueMatchDay[];
+}
+
+function parseRules(payload: Record<string, unknown>): Partial<LeagueSeasonRules> | undefined {
+  if (payload['rules'] === undefined) return undefined;
+  const { rosterChangeLimit, reviewCutoff } = asObject(payload['rules'], 'rules');
+  const rules: Partial<LeagueSeasonRules> = {};
+  if (rosterChangeLimit !== undefined) {
+    if (typeof rosterChangeLimit !== 'number') throw new HttpError(400, 'rules.rosterChangeLimit must be a number');
+    rules.rosterChangeLimit = rosterChangeLimit;
+  }
+  if (reviewCutoff !== undefined) {
+    if (typeof reviewCutoff !== 'string') throw new HttpError(400, 'rules.reviewCutoff must be a time like 19:00');
+    rules.reviewCutoff = reviewCutoff;
+  }
+  return rules;
 }
 
 function parseDate(payload: Record<string, unknown>, field: (typeof DATE_FIELDS)[number]): Date {
