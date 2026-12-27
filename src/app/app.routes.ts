@@ -91,6 +91,13 @@ const adminSignupRequestsGuard: CanActivateFn = () => {
   return inject(Router).createUrlTree(['/']);
 };
 
+const adminApplicationsGuard: CanActivateFn = () => {
+  if (environment.features.discordLogin && environment.features.adminApplications) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
 const vutCardsGuard: CanActivateFn = () => {
   if (environment.features.vutCards) {
     return true;
@@ -134,6 +141,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/admin-signup-requests/admin-signup-requests.component').then(m => m.AdminSignupRequestsComponent),
     canActivate: [adminSignupRequestsGuard],
+  },
+  {
+    path: 'admin/applications',
+    loadComponent: () =>
+      import('./pages/admin-applications/admin-applications.component').then(m => m.AdminApplicationsComponent),
+    canActivate: [adminApplicationsGuard],
+    canDeactivate: [(page: { canLeave(): boolean }) => page.canLeave()],
   },
   { path: 'admin', component: AdminComponent, canActivate: [adminPreviewGuard] },
   { path: 'auth/callback', component: AuthCallbackComponent, canActivate: [discordLoginGuard] },
