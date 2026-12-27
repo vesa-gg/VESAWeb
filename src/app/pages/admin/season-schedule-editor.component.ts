@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 import {
   DAY_TYPE_LABELS,
   DIVISIONS,
@@ -135,6 +135,8 @@ import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
 })
 export class SeasonScheduleEditorComponent {
   readonly days = input.required<MatchDayForm[]>();
+  /** The season being edited; null for a new one. */
+  readonly seasonId = input<string | null>(null);
   /** The season has started, so its first match day has to stay. */
   readonly started = input(false);
   readonly daysChange = output<MatchDayForm[]>();
@@ -144,10 +146,10 @@ export class SeasonScheduleEditorComponent {
   readonly divisions = DIVISIONS;
   readonly label = divisionLabel;
 
-  /** The day whose division times are shown. */
-  readonly open = signal<number | null>(null);
+  /** The day whose division times are shown. Closes when another season is edited. */
+  readonly open = this.perSeason();
   /** The day waiting for its removal to be confirmed. */
-  readonly removing = signal<number | null>(null);
+  readonly removing = this.perSeason();
   readonly names = computed(() => this.days().map((_, i) => matchDayName(this.days(), i)));
 
   toggle(index: number): void {
@@ -197,6 +199,10 @@ export class SeasonScheduleEditorComponent {
     const nights = first.slice(0, 10) === last.slice(0, 10) ? date(first) : `${date(first)} to ${date(last)}`;
     const sameTime = DIVISIONS.every((d) => day.times[d].slice(11) === first.slice(11));
     return `${nights}, ${sameTime ? time(first) : 'times vary'}`;
+  }
+
+  private perSeason() {
+    return linkedSignal<string | null, number | null>({ source: this.seasonId, computation: () => null });
   }
 
   /** The panels are kept by position, so they close when positions change. */

@@ -142,7 +142,8 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
             The season has to stay open for at least 12 hours after its last games start.
           </p>
 
-          <app-season-schedule-editor [days]="form().schedule" [started]="started()" (daysChange)="setSchedule($event)" />
+          <app-season-schedule-editor [days]="form().schedule" [seasonId]="editing()?.id ?? null" [started]="started()"
+            (daysChange)="setSchedule($event)" />
           @if (!editing()) {
             <p class="note">
               The match days follow the season start until you change one.
