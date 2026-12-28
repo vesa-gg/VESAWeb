@@ -18,10 +18,10 @@ import { AuthService } from '../../auth/auth.service';
 import { ApplicationQuestionsComponent } from '../../components/league/application-questions.component';
 import {
   ApplicationReviewApiService,
-  type LiveState,
   type ReviewDetailResponse,
   type ReviewHistoryResponse,
 } from '../../admin/application-review-api.service';
+import type { LiveState } from '../../admin/live-connection.service';
 import {
   EMPTY_FILTERS,
   TIMING_LABELS,
