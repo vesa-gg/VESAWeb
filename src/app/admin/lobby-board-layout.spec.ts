@@ -1,156 +1,207 @@
-import type { LobbyBoardTeam, LobbyClaim, LobbyPlacement } from '@vesa-gg/core/web';
+import type { BoardLobby, LobbyBoardLogEntry, LobbyBoardTeam, LobbyClaim, LobbyPlacement } from '@vesa-gg/core/web';
+import * as core from '@vesa-gg/core/web';
 import {
+  LIST_LABELS,
+  LOBBY_SIZE,
+  MAX_LOBBIES,
   buildLayout,
   closestLobby,
   describeLogEntry,
-  lobbyCountOptions,
   dropIndex,
   dropSpot,
   exportRows,
+  isPlaceable,
+  lobbyCountOptions,
+  roleAssignList,
+  suggestedLobbyCount,
+  teamList,
   toCsv,
   toTsv,
   undoableIds,
 } from './lobby-board-layout';
-import type { LiveLogEntry } from '../services/lobby-board.service';
 
 const team = (
   teamId: string,
   combinedElo: number | null,
-  eligible = true,
-  submittedAt = '2026-12-01T00:00:00Z',
-  waitlisted = false,
+  overrides: Partial<LobbyBoardTeam> = {},
 ): LobbyBoardTeam => ({
   teamId,
   teamName: teamId.toUpperCase(),
-  teamStatus: eligible ? 'pending' : 'dropped',
-  reviewStatus: waitlisted ? 'waitlisted' : 'accepted',
+  teamStatus: 'pending',
+  reviewStatus: 'accepted',
   affinityScore: null,
-  eligible,
-  waitlisted,
   combinedElo,
   eloKnown: combinedElo === null ? 0 : 3,
   players: [],
-  submittedAt,
+  submittedAt: '2026-12-01T00:00:00Z',
+  ...overrides,
 });
 
-const placed = (teamId: string, lobby: number, rank: number): LobbyPlacement => ({
+/** The Nth lobby. */
+const lobby = (n: number): BoardLobby => ({ lobbyId: `l${n}`, rank: n, name: `Lobby ${n}`, division: 'Division1' });
+
+const placed = (teamId: string, n: number, rank: number): LobbyPlacement => ({
   teamId,
-  lobby,
+  lobbyId: `l${n}`,
   rank,
   placedByName: 'Alice',
   updatedAt: '2026-12-16T00:00:00Z',
 });
 
 const NOW = new Date('2026-12-16T05:00:00Z').getTime();
+const ids = (cards: { team: LobbyBoardTeam }[]) => cards.map((card) => card.team.teamId);
 
-describe('lobbyCountOptions', () => {
+// The page can't bundle core, so it has its own copy of these few rules.
+describe('rules shared with core', () => {
+  it('are the same as in core', () => {
+    expect(Object.keys(LIST_LABELS)).toEqual([...core.TEAM_LISTS]);
+    expect([LOBBY_SIZE, MAX_LOBBIES]).toEqual([core.LOBBY_SIZE, core.MAX_LOBBIES]);
+    for (const reviewStatus of ['accepted', 'waitlisted', 'pending', 'rejected', null] as const) {
+      for (const teamStatus of ['pending', 'dropped']) {
+        const status = { reviewStatus, teamStatus };
+        expect(teamList(status)).toBe(core.teamList(status));
+        expect(isPlaceable(teamList(status))).toBe(core.isPlaceable(status));
+      }
+    }
+    for (const teams of [0, 19, 20, 45, 1200]) expect(suggestedLobbyCount(teams)).toBe(core.suggestedLobbyCount(teams));
+  });
+});
+
+describe('lobby counts', () => {
   it('shows spots and teams left waiting around the current count', () => {
     const options = lobbyCountOptions(185, 8);
     expect(options[0]).toEqual({ lobbies: 6, spots: 120, waiting: 65 });
-    expect(options.find(o => o.lobbies === 8)).toEqual({
-      lobbies: 8,
-      spots: 160,
-      waiting: 25,
-    });
+    expect(options.find((o) => o.lobbies === 8)).toEqual({ lobbies: 8, spots: 160, waiting: 25 });
     expect(options.at(-1)).toEqual({ lobbies: 10, spots: 200, waiting: 0 });
+    expect(lobbyCountOptions(10, 1)[0].lobbies).toBe(1);
   });
 
-  it('starts at one lobby', () => {
-    expect(lobbyCountOptions(10, 1)[0].lobbies).toBe(1);
+  it('suggests one per 20 accepted teams', () => {
+    expect(suggestedLobbyCount(45)).toBe(2);
+    expect(suggestedLobbyCount(3)).toBe(1);
+  });
+});
+
+describe('teamList', () => {
+  it('groups teams by review status, with dropped teams apart', () => {
+    const list = (reviewStatus: LobbyBoardTeam['reviewStatus'], teamStatus = 'pending') =>
+      teamList({ reviewStatus, teamStatus });
+    expect(list('accepted')).toBe('unsorted');
+    expect(list(null)).toBe('unsorted');
+    expect(list('waitlisted')).toBe('waitlist');
+    expect(list('pending')).toBe('pending');
+    expect(list('rejected')).toBe('rejected');
+    expect(list('accepted', 'dropped')).toBe('dropped');
+    expect(isPlaceable('pending')).toBe(true);
+    expect(isPlaceable('rejected')).toBe(false);
+    expect(isPlaceable('dropped')).toBe(false);
   });
 });
 
 describe('buildLayout', () => {
-  const teams = [team('a', 9000), team('b', 8000), team('c', 7000), team('d', null), team('gone', 9999, false)];
+  const teams = [team('a', 9000), team('b', 8000), team('c', 7000), team('d', null)];
 
-  it('lists unplaced teams in signup order, not by ELO, with the waitlist apart', () => {
-    const layout = buildLayout(
+  it('lists unplaced teams by status, in signup order, not by ELO', () => {
+    const on = (day: number, overrides: Partial<LobbyBoardTeam> = {}) => ({
+      submittedAt: `2026-12-0${day}T00:00:00Z`,
+      ...overrides,
+    });
+    const { lists, lobbies } = buildLayout(
       [
-        team('strong-late', 9999, true, '2026-12-05T00:00:00Z'),
-        team('weak-early', 100, true, '2026-12-01T00:00:00Z'),
-        team('no-elo', null, true, '2026-12-03T00:00:00Z'),
-        team('wait-late', 5000, true, '2026-12-04T00:00:00Z', true),
-        team('wait-early', 5000, true, '2026-12-02T00:00:00Z', true),
-        team('wait-placed', 5000, true, '2026-12-02T00:00:00Z', true),
+        team('strong-late', 9999, on(5)),
+        team('weak-early', 100, on(1)),
+        team('no-elo', null, on(3)),
+        team('wait-late', 5000, on(4, { reviewStatus: 'waitlisted' })),
+        team('wait-early', 5000, on(2, { reviewStatus: 'waitlisted' })),
+        team('undecided', 5000, on(2, { reviewStatus: 'pending' })),
+        team('no', 5000, on(2, { reviewStatus: 'rejected' })),
+        team('gone', 5000, on(2, { teamStatus: 'dropped' })),
+        team('gone-placed', 5000, on(2, { teamStatus: 'dropped' })),
       ],
-      1,
-      [placed('wait-placed', 1, 1)],
+      [lobby(1)],
+      [placed('gone-placed', 1, 1)],
       [],
       [],
       NOW,
       'me',
     );
-    expect(layout.unsorted.map(card => card.team.teamId)).toEqual(['weak-early', 'no-elo', 'strong-late']);
-    expect(layout.waitlist.map(card => card.team.teamId)).toEqual(['wait-early', 'wait-late']);
-    // A waitlisted team placed to play a placement day sits in its lobby.
-    expect(layout.lobbies[0].cards.map(card => card.team.teamId)).toEqual(['wait-placed']);
+    expect(ids(lists.unsorted)).toEqual(['weak-early', 'no-elo', 'strong-late']);
+    expect(ids(lists.waitlist)).toEqual(['wait-early', 'wait-late']);
+    expect(ids(lists.pending)).toEqual(['undecided']);
+    expect(ids(lists.rejected)).toEqual(['no']);
+    expect(ids(lists.dropped)).toEqual(['gone']);
+    // A placed team that dropped stays in its lobby until an admin moves it.
+    expect(lobbies[0].cards[0]).toMatchObject({ list: 'dropped', lobbyId: 'l1' });
   });
 
-  it('sorts placed teams by rank', () => {
-    const layout = buildLayout(teams, 2, [placed('c', 1, 1), placed('a', 1, 2)], [], [], NOW, 'me');
-    expect(layout.lobbies[0].cards.map(card => card.team.teamId)).toEqual(['c', 'a']);
-    expect(layout.lobbies[0].averageElo).toBe(8000);
-    expect(layout.lobbies[1].cards).toEqual([]);
-    expect(layout.unsorted.map(card => card.team.teamId)).toEqual(['b', 'd']);
-    expect(layout.ineligible.map(card => card.team.teamId)).toEqual(['gone']);
-  });
-
-  it('shows a sent move before the stream has it', () => {
-    const layout = buildLayout(
+  it('puts lobbies in order, and their teams by rank', () => {
+    const { lists, lobbies } = buildLayout(
       teams,
-      2,
+      [lobby(2), lobby(1)],
+      [placed('c', 2, 1), placed('a', 2, 2)],
+      [],
+      [],
+      NOW,
+      'me',
+    );
+    expect(lobbies.map((column) => column.name)).toEqual(['Lobby 2', 'Lobby 1']);
+    expect(ids(lobbies[0].cards)).toEqual(['c', 'a']);
+    expect(lobbies[0].averageElo).toBe(8000);
+    expect(lobbies[1]).toMatchObject({ cards: [], averageElo: null });
+    expect(ids(lists.unsorted)).toEqual(['b', 'd']);
+  });
+
+  it('shows a sent move before the live board has it', () => {
+    const { lists, lobbies } = buildLayout(
+      teams,
+      [lobby(1), lobby(2)],
       [placed('a', 1, 1024)],
       [],
       [
-        { teamId: 'b', lobby: 1, rank: 0 },
-        { teamId: 'a', lobby: null, rank: 0 },
+        { teamId: 'b', lobbyId: 'l1', rank: 0 },
+        { teamId: 'a', lobbyId: null, rank: 0 },
       ],
       NOW,
       'me',
     );
-    expect(layout.lobbies[0].cards.map(card => [card.team.teamId, card.pending])).toEqual([['b', true]]);
-    expect(layout.unsorted.map(card => card.team.teamId)).toContain('a');
+    expect(lobbies[0].cards.map((card) => [card.team.teamId, card.pending])).toEqual([['b', true]]);
+    expect(ids(lists.unsorted)).toContain('a');
   });
 
   it('marks live claims by others and by me, and ignores lapsed ones', () => {
-    const claims: LobbyClaim[] = [
-      {
-        teamId: 'a',
-        claimedByDiscordId: 'bob',
-        claimedByName: 'Bob',
-        expiresAt: '2026-12-16T05:00:20Z',
-      },
-      {
-        teamId: 'b',
-        claimedByDiscordId: 'me',
-        claimedByName: 'Me',
-        expiresAt: '2026-12-16T05:00:20Z',
-      },
-      {
-        teamId: 'c',
-        claimedByDiscordId: 'bob',
-        claimedByName: 'Bob',
-        expiresAt: '2026-12-16T04:59:59Z',
-      },
+    const claim = (teamId: string, by: string, expiresAt: string): LobbyClaim => ({
+      teamId,
+      claimedByDiscordId: by.toLowerCase(),
+      claimedByName: by,
+      expiresAt,
+    });
+    const claims = [
+      claim('a', 'Bob', '2026-12-16T05:00:20Z'),
+      claim('b', 'Me', '2026-12-16T05:00:20Z'),
+      claim('c', 'Bob', '2026-12-16T04:59:59Z'),
     ];
-    const layout = buildLayout(teams, 1, [], claims, [], NOW, 'me');
-    const byId = new Map(layout.unsorted.map(card => [card.team.teamId, card]));
-    expect(byId.get('a')).toMatchObject({ heldBy: 'Bob', heldByMe: false });
-    expect(byId.get('b')).toMatchObject({ heldBy: null, heldByMe: true });
-    expect(byId.get('c')).toMatchObject({ heldBy: null, heldByMe: false });
+    const { lists } = buildLayout(teams, [lobby(1)], [], claims, [], NOW, 'me');
+    expect(lists.unsorted.slice(0, 3).map((card) => [card.heldBy, card.heldByMe])).toEqual([
+      ['Bob', false],
+      [null, true],
+      [null, false],
+    ]);
   });
 
   it('suggests the lobby with the closest average ELO, only when ELO is known', () => {
-    const lobbies = buildLayout(teams, 3, [placed('a', 1, 1), placed('c', 2, 1)], [], [], NOW, 'me').lobbies;
-    expect(closestLobby({ combinedElo: 8800 }, lobbies)).toBe(1);
-    expect(closestLobby({ combinedElo: 7600 }, lobbies)).toBe(2);
+    const { lobbies } = buildLayout(
+      teams,
+      [lobby(1), lobby(2), lobby(3)],
+      [placed('a', 1, 1), placed('c', 2, 1)],
+      [],
+      [],
+      NOW,
+      'me',
+    );
+    expect(closestLobby({ combinedElo: 8800 }, lobbies)?.name).toBe('Lobby 1');
+    expect(closestLobby({ combinedElo: 7600 }, lobbies)?.name).toBe('Lobby 2');
     expect(closestLobby({ combinedElo: null }, lobbies)).toBeNull();
     expect(closestLobby({ combinedElo: 5000 }, [])).toBeNull();
-  });
-
-  it('keeps a team whose lobby was just removed visible in the last lobby', () => {
-    const layout = buildLayout(teams, 1, [placed('a', 3, 1)], [], [], NOW, 'me');
-    expect(layout.lobbies[0].cards.map(card => card.team.teamId)).toEqual(['a']);
   });
 });
 
@@ -204,78 +255,119 @@ describe('dropIndex and dropSpot', () => {
 });
 
 describe('activity log', () => {
-  const entry = (overrides: Partial<LiveLogEntry>): LiveLogEntry => ({
+  const entry = (overrides: Partial<LobbyBoardLogEntry>): LobbyBoardLogEntry => ({
     id: 'id',
     action: 'move',
     teamId: 't',
     teamName: 'Alpha',
-    fromLobby: null,
-    toLobby: 2,
+    fromLobbyId: null,
+    fromLobbyName: null,
+    fromRank: null,
+    toLobbyId: 'l2',
+    toLobbyName: 'Lobby 2',
+    toRank: 1,
     details: null,
     undoesId: null,
+    actorDiscordId: '1',
     actorName: 'Alice',
     createdAt: '2026-12-16T05:00:00Z',
     ...overrides,
   });
 
-  it('reads moves and board changes', () => {
-    expect(describeLogEntry(entry({}))).toBe('moved Alpha: Unsorted → Lobby 2');
-    expect(
-      describeLogEntry(
-        entry({
-          action: 'seed',
-          details: { placed: 40, lobbyCount: 2, left: 5 },
-        }),
-      ),
-    ).toBe("seeded 40 teams by ELO into 2 lobbies (5 accepted teams didn't fit)");
-    expect(describeLogEntry(entry({ action: 'waitlist' }))).toBe('moved Alpha to the waitlist');
-    expect(describeLogEntry(entry({ action: 'accept' }))).toBe('accepted Alpha off the waitlist');
-    expect(describeLogEntry(entry({ action: 'round', details: { round: 2, from: 1 } }))).toBe('started round 2 from round 1');
-    expect(describeLogEntry(entry({ action: 'publish', details: { unsorted: 3 } }))).toBe('published the lobbies (3 teams left unsorted)');
+  it.each<[string, Partial<LobbyBoardLogEntry>]>([
+    ['moved Alpha: no lobby → Lobby 2', {}],
+    [
+      "seeded 40 teams by ELO into 2 lobbies (1 accepted team didn't fit)",
+      { action: 'seed', details: { placed: 40, lobbyCount: 2, left: 1 } },
+    ],
+    ['started sorting', { action: 'round', details: { round: 1, kind: 'placement' } }],
+    [
+      'started this round from Placement Day 1 (without Hawks, Owls: dropped or rejected)',
+      { action: 'round', details: { from: 'Placement Day 1', leftOut: ['Hawks', 'Owls'] } },
+    ],
+    ['published the lobbies (3 accepted teams left unsorted)', { action: 'publish', details: { unsorted: 3 } }],
+    ['changed the lobby count from 2 to 3', { action: 'lobbies', details: { change: 'count', from: 2, to: 3 } }],
+    ['added Lobby 4', { action: 'lobbies', details: { change: 'add', name: 'Lobby 4' } }],
+    ['moved Lobby 4 up', { action: 'lobbies', details: { change: 'move', name: 'Lobby 4', direction: 'up' } }],
+    [
+      'renamed Lobby 4 to Lobby 1.5a and set Lobby 1.5a to count as Division 2',
+      {
+        action: 'lobbies',
+        details: { change: 'edit', name: 'Lobby 4', newName: 'Lobby 1.5a', division: 'Division2' },
+      },
+    ],
+  ])('reads "%s"', (line, overrides) => {
+    expect(describeLogEntry(entry(overrides))).toBe(line);
   });
 
-  it('offers undo only for moves nobody has undone', () => {
+  it('offers undo only for moves nobody has undone, while the team is still there', () => {
     const log = [
-      entry({ id: 'undo-1', action: 'undo', undoesId: 'move-1' }),
-      entry({ id: 'move-1' }),
-      entry({ id: 'move-2' }),
-      entry({ id: 'seed-1', action: 'seed' }),
+      entry({ id: 'undo-1', action: 'undo', undoesId: 'move-1', teamId: 'a', toLobbyId: null, toRank: null }),
+      entry({ id: 'move-1', teamId: 'a' }),
+      entry({ id: 'move-3', teamId: 'b', toRank: 5 }),
+      entry({ id: 'move-2', teamId: 'b', toRank: 1 }),
+      entry({ id: 'seed-1', action: 'seed', teamId: null }),
     ];
-    expect([...undoableIds(log)].sort()).toEqual(['move-2', 'undo-1']);
+    expect([...undoableIds(log, [placed('b', 2, 5)])].sort()).toEqual(['move-3', 'undo-1']);
   });
 });
 
-describe('export', () => {
-  const withPlayers = (teamId: string, elo: number | null): LobbyBoardTeam => ({
+describe('copying lobbies', () => {
+  const withPlayers = (teamId: string, elo: number | null, discordIds = ['1', '2', '3']): LobbyBoardTeam => ({
     ...team(teamId, elo),
-    players: [1, 2, 3].map(n => ({
-      playerId: `${teamId}${n}`,
-      displayName: `${teamId.toUpperCase()} P${n}`,
-      discordId: `10000000000000000${n}`,
+    players: discordIds.map((id, i) => ({
+      playerId: `${teamId}${i}`,
+      displayName: `${teamId.toUpperCase()} P${i + 1}`,
+      discordId: id && `10000000000000000${id}`,
       elo: null,
       apexRank: null,
       platform: null,
       prevSeasonDivision: null,
     })),
   });
-  const teams = [withPlayers('a', 9000), withPlayers('b', 8000), withPlayers('c', null)];
-  const layout = buildLayout(teams, 2, [placed('b', 1, 1), placed('a', 1, 2), placed('c', 2, 1)], [], [], NOW, null);
+  const { lobbies } = buildLayout(
+    [withPlayers('a', 9000), withPlayers('b', 8000, ['4', '5', '']), withPlayers('c', null, ['6', '1', '7'])],
+    [lobby(1), lobby(2)],
+    [placed('b', 1, 1), placed('a', 1, 2), placed('c', 2, 1)],
+    [],
+    [],
+    NOW,
+    null,
+  );
+  const id = (n: number) => `10000000000000000${n}`;
 
-  it('lists each lobby in board order, or one lobby', () => {
-    const all = exportRows(layout.lobbies, null);
-    expect(all.map(row => row.slice(0, 4))).toEqual([
-      ['1', '1', 'B', '8000'],
-      ['1', '2', 'A', '9000'],
-      ['2', '1', 'C', ''],
+  it('lists each lobby in board order for a sheet', () => {
+    const rows = exportRows(lobbies);
+    expect(rows.map((row) => row.slice(0, 4))).toEqual([
+      ['Lobby 1', '1', 'B', '8000'],
+      ['Lobby 1', '2', 'A', '9000'],
+      ['Lobby 2', '1', 'C', ''],
     ]);
-    expect(all[0].slice(4, 6)).toEqual(['B P1', '100000000000000001']);
-    expect(exportRows(layout.lobbies, 2).map(row => row[2])).toEqual(['C']);
+    expect(rows[0].slice(4, 6)).toEqual(['B P1', id(4)]);
   });
 
-  it('keeps names from breaking or running as formulas', () => {
-    expect(toTsv([['a\tb', 'c']])).toBe('a b\tc');
-    expect(toCsv([['=HYPERLINK("x")', 'Team, Inc', '100000000000000001']])).toBe(
-      `"'=HYPERLINK(""x"")","Team, Inc","100000000000000001"\r\n`,
-    );
+  it('keeps names from breaking or running as formulas, and Discord IDs whole', () => {
+    expect(toTsv([['a\tb', 'c', '=1+1', id(1)]])).toBe(`a b\tc\t'=1+1\t'${id(1)}`);
+    expect(toCsv([['=HYPERLINK("x")', 'Team, Inc', id(1)]])).toBe(`"'=HYPERLINK(""x"")","Team, Inc","${id(1)}"\r\n`);
+  });
+
+  it('lists Discord IDs for /role-assign, each player once, and says who has none', () => {
+    expect(roleAssignList(lobbies)).toEqual({
+      parts: [[4, 5, 1, 2, 3, 6, 7].map(id).join(' ')],
+      players: 7,
+      missing: ['B P3'],
+    });
+    expect(roleAssignList([lobbies[1]]).parts).toEqual([[6, 1, 7].map(id).join(' ')]);
+    expect(roleAssignList([])).toEqual({ parts: [], players: 0, missing: [] });
+  });
+
+  it('splits a long list into parts under the limit, without cutting an ID', () => {
+    const many = Array.from({ length: 700 }, (_, i) => String(100 + i));
+    const big = { ...lobbies[0], cards: [{ ...lobbies[0].cards[0], team: withPlayers('big', 1, many) }] };
+    const { parts, players } = roleAssignList([big]);
+    expect(players).toBe(700);
+    expect(parts).toHaveLength(3);
+    expect(Math.max(...parts.map((part) => part.length))).toBeLessThan(6000);
+    expect(parts.join(' ').split(' ')).toHaveLength(700);
   });
 });

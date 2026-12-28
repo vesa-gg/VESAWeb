@@ -1,124 +1,137 @@
-import type { LobbyBoardTeam, LobbyClaim, LobbyPlacement } from '@vesa-gg/core/web';
-import type { LiveLogEntry } from '../services/lobby-board.service';
+import type {
+  BoardLobby,
+  LobbyBoardLogEntry,
+  LobbyBoardTeam,
+  LobbyClaim,
+  LobbyPlacement,
+  TeamList,
+} from '@vesa-gg/core/web';
 
 /**
- * Pure helpers for the lobby sorting board page: which team sits where,
- * what a drop means, and how the activity log reads. Kept apart from the
- * component so they can be tested without a browser.
+ * Pure helpers for the lobby board page: which team sits where, what a drop
+ * means, how the activity log reads and what gets copied. Kept apart from
+ * the component so they can be tested without a browser.
  */
 
 /** A team the page shows, with where it sits and who (if anyone) holds it. */
 export interface BoardCard {
   team: LobbyBoardTeam;
-  lobby: number | null;
+  /** Null when the team isn't in a lobby. */
+  lobbyId: string | null;
   rank: number | null;
+  /** The list it's in while it isn't in a lobby, or goes back to. */
+  list: TeamList;
   /** Someone else's live claim, or null. */
   heldBy: string | null;
   /** The signed-in admin's own live claim. */
   heldByMe: boolean;
-  /** A move this browser sent that the stream hasn't shown yet. */
+  /** A move this browser sent that the live board hasn't shown yet. */
   pending: boolean;
 }
 
-export interface LobbyColumn {
-  lobby: number;
+export interface LobbyColumn extends BoardLobby {
   cards: BoardCard[];
   /** Average combined ELO of the teams with one, or null. */
   averageElo: number | null;
 }
 
 export interface BoardLayout {
-  /** Accepted teams not placed yet, in signup order. */
-  unsorted: BoardCard[];
-  /** Waitlisted teams not placed, in signup order. A waitlisted team can still be placed to play a placement day. */
-  waitlist: BoardCard[];
+  /** Teams not in a lobby, in signup order. */
+  lists: Record<TeamList, BoardCard[]>;
+  /** Strongest first. */
   lobbies: LobbyColumn[];
-  /** Ineligible teams (dropped, not accepted) that aren't placed, in signup order: listed, not sortable. */
-  ineligible: BoardCard[];
 }
 
-/** A move this browser has sent and is showing before the stream confirms it. */
+/** A move this browser has sent and is showing before the live board confirms it. */
 export interface PendingMove {
   teamId: string;
-  lobby: number | null;
+  lobbyId: string | null;
   rank: number;
 }
 
+export const LIST_LABELS: Record<TeamList, string> = {
+  unsorted: 'Unsorted',
+  waitlist: 'Waitlist',
+  pending: 'Pending',
+  rejected: 'Rejected',
+  dropped: 'Dropped',
+};
+
+/** Which list a team belongs to: core's teamList. */
+export function teamList(team: Pick<LobbyBoardTeam, 'teamStatus' | 'reviewStatus'>): TeamList {
+  if (team.teamStatus === 'dropped') return 'dropped';
+  switch (team.reviewStatus) {
+    case 'waitlisted':
+      return 'waitlist';
+    case 'pending':
+    case 'rejected':
+      return team.reviewStatus;
+    default:
+      return 'unsorted';
+  }
+}
+
+/** Whether a team in this list can be put in a lobby: core's isPlaceable. */
+export function isPlaceable(list: TeamList): boolean {
+  return list !== 'rejected' && list !== 'dropped';
+}
+
 /**
- * Where everything sits. `pending` moves are laid over the streamed
- * placements so a drop shows at once; `rank` there only needs to order the
- * team among its new neighbours.
+ * Where everything sits. `pending` moves are laid over the live placements
+ * so a drop shows at once; `rank` there only needs to order the team among
+ * its new neighbours.
  */
 export function buildLayout(
   teams: LobbyBoardTeam[],
-  lobbyCount: number,
+  lobbies: BoardLobby[],
   placements: LobbyPlacement[],
   claims: LobbyClaim[],
   pending: PendingMove[],
   now: number,
   myDiscordId: string | null,
 ): BoardLayout {
-  const where = new Map<string, { lobby: number | null; rank: number | null; pending: boolean }>();
-  for (const p of placements) {
-    where.set(p.teamId, { lobby: p.lobby, rank: p.rank, pending: false });
+  const where = new Map<string, { lobbyId: string | null; rank: number; pending: boolean }>();
+  for (const { teamId, lobbyId, rank } of placements) {
+    where.set(teamId, { lobbyId, rank, pending: false });
   }
-  for (const move of pending) {
-    where.set(move.teamId, {
-      lobby: move.lobby,
-      rank: move.lobby === null ? null : move.rank,
-      pending: true,
-    });
+  for (const { teamId, lobbyId, rank } of pending) {
+    where.set(teamId, { lobbyId, rank, pending: true });
   }
-  const liveClaims = new Map(claims.filter(claim => new Date(claim.expiresAt).getTime() > now).map(claim => [claim.teamId, claim]));
+  const liveClaims = new Map(
+    claims.filter((claim) => new Date(claim.expiresAt).getTime() > now).map((claim) => [claim.teamId, claim]),
+  );
 
-  const lobbies: LobbyColumn[] = Array.from({ length: lobbyCount }, (_, i) => ({
-    lobby: i + 1,
-    cards: [],
-    averageElo: null,
-  }));
-  const unsorted: BoardCard[] = [];
-  const waitlist: BoardCard[] = [];
-  const ineligible: BoardCard[] = [];
-  for (const team of teams) {
+  const columns: LobbyColumn[] = lobbies.map((lobby) => ({ ...lobby, cards: [], averageElo: null }));
+  const columnById = new Map(columns.map((column) => [column.lobbyId, column]));
+  const lists: BoardLayout['lists'] = { unsorted: [], waitlist: [], pending: [], rejected: [], dropped: [] };
+  for (const team of [...teams].sort(bySignup)) {
     const spot = where.get(team.teamId);
     const claim = liveClaims.get(team.teamId);
-    const card: BoardCard = {
+    const column = spot?.lobbyId ? columnById.get(spot.lobbyId) : undefined;
+    const list = teamList(team);
+    (column?.cards ?? lists[list]).push({
       team,
-      lobby: spot?.lobby ?? null,
-      rank: spot?.rank ?? null,
+      lobbyId: column?.lobbyId ?? null,
+      rank: column ? spot!.rank : null,
+      list,
       heldBy: claim && claim.claimedByDiscordId !== myDiscordId ? claim.claimedByName : null,
       heldByMe: !!claim && claim.claimedByDiscordId === myDiscordId,
       pending: spot?.pending ?? false,
-    };
-    if (card.lobby !== null && card.lobby <= lobbyCount) {
-      lobbies[card.lobby - 1].cards.push(card);
-    } else if (card.lobby !== null) {
-      // A lobby removed by someone else a moment ago: show it in the last one.
-      lobbies[lobbyCount - 1]?.cards.push(card);
-    } else if (team.eligible && team.waitlisted) {
-      waitlist.push(card);
-    } else if (team.eligible) {
-      unsorted.push(card);
-    } else {
-      ineligible.push(card);
-    }
+    });
   }
-  for (const column of lobbies) {
+  for (const column of columns) {
     column.cards.sort((a, b) => a.rank! - b.rank! || (a.team.teamId < b.team.teamId ? -1 : 1));
     column.averageElo = averageElo(column.cards);
   }
-  unsorted.sort(bySignup);
-  waitlist.sort(bySignup);
-  ineligible.sort(bySignup);
-  return { unsorted, waitlist, lobbies, ineligible };
+  return { lists, lobbies: columns };
 }
 
 /**
  * Signup order: first to sign up first. The lists aren't sorted by ELO,
  * since ELO is often not filled in when sorting starts.
  */
-export function bySignup(a: BoardCard, b: BoardCard): number {
-  return a.team.submittedAt.localeCompare(b.team.submittedAt) || a.team.teamName.localeCompare(b.team.teamName);
+function bySignup(a: LobbyBoardTeam, b: LobbyBoardTeam): number {
+  return a.submittedAt.localeCompare(b.submittedAt) || a.teamName.localeCompare(b.teamName);
 }
 
 /**
@@ -126,36 +139,40 @@ export function bySignup(a: BoardCard, b: BoardCard): number {
  * filling a spot from the waitlist. Null when the team's ELO is unknown or
  * no lobby has an average yet.
  */
-export function closestLobby(team: { combinedElo: number | null }, lobbies: LobbyColumn[]): number | null {
+export function closestLobby(team: { combinedElo: number | null }, lobbies: LobbyColumn[]): LobbyColumn | null {
   if (team.combinedElo === null) return null;
-  let best: { lobby: number; gap: number } | null = null;
+  let best: { column: LobbyColumn; gap: number } | null = null;
   for (const column of lobbies) {
     if (column.averageElo === null) continue;
     const gap = Math.abs(column.averageElo - team.combinedElo);
-    if (!best || gap < best.gap) best = { lobby: column.lobby, gap };
+    if (!best || gap < best.gap) best = { column, gap };
   }
-  return best?.lobby ?? null;
+  return best?.column ?? null;
 }
 
+/** Teams in an Apex custom lobby (core's LOBBY_SIZE). */
 export const LOBBY_SIZE = 20;
+/** Core's MAX_LOBBIES. */
+export const MAX_LOBBIES = 50;
+
+/** One lobby per 20 accepted teams: core's suggestedLobbyCount. */
+export function suggestedLobbyCount(acceptedTeams: number): number {
+  return Math.min(MAX_LOBBIES, Math.max(1, Math.floor(acceptedTeams / LOBBY_SIZE)));
+}
 
 /**
  * Lobby counts around the current one, for Head of League to choose from:
- * how many spots each gives and how many eligible teams (accepted plus
- * waitlisted) would be left waiting.
+ * how many spots each gives and how many of the teams that signed up (except
+ * dropped and rejected ones) would be left waiting.
  */
-export function lobbyCountOptions(eligibleTeams: number, current: number, max = 50): { lobbies: number; spots: number; waiting: number }[] {
-  const full = Math.max(1, Math.floor(eligibleTeams / LOBBY_SIZE));
+export function lobbyCountOptions(signedUp: number, current: number): { lobbies: number; spots: number; waiting: number }[] {
+  const full = Math.max(1, Math.floor(signedUp / LOBBY_SIZE));
   const from = Math.max(1, Math.min(current, full) - 2);
-  const to = Math.min(max, Math.max(current, full) + 1);
+  const to = Math.min(MAX_LOBBIES, Math.max(current, full) + 1);
   const options = [];
   for (let lobbies = from; lobbies <= to; lobbies++) {
     const spots = lobbies * LOBBY_SIZE;
-    options.push({
-      lobbies,
-      spots,
-      waiting: Math.max(0, eligibleTeams - spots),
-    });
+    options.push({ lobbies, spots, waiting: Math.max(0, signedUp - spots) });
   }
   return options;
 }
@@ -210,50 +227,92 @@ export function dropIndex(
   return pointerInTopHalf ? target : target + 1;
 }
 
-export function lobbyLabel(lobby: number | null): string {
-  return lobby === null ? 'Unsorted' : `Lobby ${lobby}`;
-}
+const NO_LOBBY = 'no lobby';
 
 /** One line for the activity log. */
-export function describeLogEntry(entry: LiveLogEntry): string {
+export function describeLogEntry(entry: LobbyBoardLogEntry): string {
   const team = entry.teamName ?? 'a team';
+  const details = entry.details ?? {};
+  const to = entry.toLobbyName ?? NO_LOBBY;
   switch (entry.action) {
     case 'move':
-      return `moved ${team}: ${lobbyLabel(entry.fromLobby)} → ${lobbyLabel(entry.toLobby)}`;
+      return `moved ${team}: ${entry.fromLobbyName ?? NO_LOBBY} → ${to}`;
     case 'undo':
-      return `undid a move of ${team}: back to ${lobbyLabel(entry.toLobby)}`;
+      return `undid a move of ${team}: back to ${to}`;
     case 'seed': {
-      const details = entry.details ?? {};
       const left = Number(details['left'] ?? 0);
-      return `seeded ${details['placed'] ?? 'the'} teams by ELO into ${details['lobbyCount'] ?? 'the'} lobbies${
-        left > 0 ? ` (${left} accepted teams didn't fit)` : ''
+      return `seeded ${details['placed'] ?? 'the'} teams by ELO into ${plural(Number(details['lobbyCount'] ?? 0), 'lobby', 'lobbies')}${
+        left > 0 ? ` (${plural(left, 'accepted team', 'accepted teams')} didn't fit)` : ''
       }`;
     }
     case 'round': {
-      const details = entry.details ?? {};
-      return Number(details['round'] ?? 1) === 1 ? 'started sorting' : `started round ${details['round']} from round ${details['from']}`;
+      if (!details['from']) return 'started sorting';
+      const leftOut = Array.isArray(details['leftOut']) ? (details['leftOut'] as string[]) : [];
+      return `started this round from ${details['from']}${
+        leftOut.length ? ` (without ${leftOut.join(', ')}: dropped or rejected)` : ''
+      }`;
     }
-    case 'waitlist':
-      return `moved ${team} to the waitlist`;
-    case 'accept':
-      return `accepted ${team} off the waitlist`;
-    case 'lobbies': {
-      const details = entry.details ?? {};
-      return `changed the lobby count from ${details['from']} to ${details['to']}`;
-    }
+    case 'lobbies':
+      return describeLobbyChange(details);
     case 'publish': {
-      const unsorted = Number(entry.details?.['unsorted'] ?? 0);
-      return unsorted > 0 ? `published the lobbies (${unsorted} teams left unsorted)` : 'published the lobbies';
+      const unsorted = Number(details['unsorted'] ?? 0);
+      return unsorted > 0
+        ? `published the lobbies (${plural(unsorted, 'accepted team', 'accepted teams')} left unsorted)`
+        : 'published the lobbies';
     }
     case 'reopen':
       return 'reopened the lobbies for changes';
   }
 }
 
-/** Log entries that can still be offered for undo: moves and undos nobody has undone. */
-export function undoableIds(log: LiveLogEntry[]): Set<string> {
-  const undone = new Set(log.map(entry => entry.undoesId).filter((id): id is string => !!id));
-  return new Set(log.filter(entry => (entry.action === 'move' || entry.action === 'undo') && !undone.has(entry.id)).map(entry => entry.id));
+function describeLobbyChange(details: Record<string, unknown>): string {
+  const name = details['name'];
+  switch (details['change']) {
+    case 'count':
+      return `changed the lobby count from ${details['from']} to ${details['to']}`;
+    case 'add':
+      return `added ${name}`;
+    case 'remove':
+      return `removed ${name}`;
+    case 'move':
+      return `moved ${name} ${details['direction']}`;
+    case 'edit': {
+      const changes = [
+        details['newName'] ? `renamed ${name} to ${details['newName']}` : null,
+        details['division'] ? `set ${details['newName'] ?? name} to count as ${divisionLabel(String(details['division']))}` : null,
+      ].filter((change) => change !== null);
+      return changes.join(' and ');
+    }
+    default:
+      return 'changed the lobbies';
+  }
+}
+
+export function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** "Division2" as people read it. */
+export function divisionLabel(division: string): string {
+  return division.replace(/^Division(\d)/, 'Division $1');
+}
+
+/**
+ * Log entries to offer undo for: moves and undos nobody has undone, whose
+ * team is still where they put it. Core checks the same.
+ */
+export function undoableIds(log: LobbyBoardLogEntry[], placements: LobbyPlacement[]): Set<string> {
+  const undone = new Set(log.map((entry) => entry.undoesId));
+  const placed = new Map(placements.map((placement) => [placement.teamId, placement]));
+  return new Set(
+    log
+      .filter((entry) => {
+        if ((entry.action !== 'move' && entry.action !== 'undo') || !entry.teamId || undone.has(entry.id)) return false;
+        const now = placed.get(entry.teamId);
+        return (now?.lobbyId ?? null) === entry.toLobbyId && (now?.rank ?? null) === entry.toRank;
+      })
+      .map((entry) => entry.id),
+  );
 }
 
 /** "just now", "5m ago", "2h ago", else the date. */
@@ -282,43 +341,74 @@ export const EXPORT_HEADERS = [
 
 /**
  * One row per team for the export: lobby, its place in the lobby (1 = top),
- * team, combined ELO and the three players. `lobby` null exports every lobby.
+ * team, combined ELO and the three players.
  */
-export function exportRows(lobbies: LobbyColumn[], lobby: number | null): string[][] {
-  const rows: string[][] = [];
-  for (const column of lobbies) {
-    if (lobby !== null && column.lobby !== lobby) continue;
-    column.cards.forEach((card, i) => {
-      const players = [0, 1, 2].flatMap(slot => {
-        const player = card.team.players[slot];
+export function exportRows(lobbies: LobbyColumn[]): string[][] {
+  return lobbies.flatMap((column) =>
+    column.cards.map(({ team }, i) => [
+      column.name,
+      String(i + 1),
+      team.teamName,
+      team.combinedElo === null ? '' : String(team.combinedElo),
+      ...[0, 1, 2].flatMap((slot) => {
+        const player = team.players[slot];
         return [player?.displayName ?? '', player?.discordId ?? ''];
-      });
-      rows.push([
-        String(column.lobby),
-        String(i + 1),
-        card.team.teamName,
-        card.team.combinedElo === null ? '' : String(card.team.combinedElo),
-        ...players,
-      ]);
-    });
-  }
-  return rows;
+      }),
+    ]),
+  );
 }
 
-/** Tab-separated, for pasting into Google Sheets. Tabs and newlines in names become spaces. */
-export function toTsv(rows: string[][]): string {
-  return rows.map(row => row.map(cell => cell.replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
+/** A cell a spreadsheet would run as a formula gets a leading apostrophe, so a team name can't be one. */
+function withoutFormula(cell: string): string {
+  return /^[=+\-@\t\r]/.test(cell) ? `'${cell}` : cell;
 }
 
 /**
- * CSV for a download. Cells that a spreadsheet would read as a formula
- * (starting with = + - @) get a leading apostrophe, so a team name can't run
- * as one; Discord IDs are quoted so they stay text.
+ * Tab-separated, for pasting into Google Sheets. Tabs and newlines in names
+ * become spaces. Discord IDs get a leading apostrophe too, which Sheets
+ * hides: they have more digits than it keeps in a number.
  */
+export function toTsv(rows: string[][]): string {
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => (/^\d{15,}$/.test(cell) ? `'${cell}` : withoutFormula(cell.replace(/[\t\r\n]+/g, ' '))))
+        .join('\t'),
+    )
+    .join('\n');
+}
+
+/** CSV for a download. Discord IDs are quoted so they stay text. */
 export function toCsv(rows: string[][]): string {
   const cell = (value: string) => {
-    const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+    const safe = withoutFormula(value);
     return /[",\n\r]/.test(safe) || /^\d{15,}$/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
-  return rows.map(row => row.map(cell).join(',')).join('\r\n') + '\r\n';
+  return rows.map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n';
+}
+
+/** Discord's limit on a command's text. */
+const MAX_COMMAND_TEXT = 6000;
+
+export interface RoleAssignList {
+  /** Discord IDs separated by spaces, each part short enough for one command. */
+  parts: string[];
+  /** How many different players those are. */
+  players: number;
+  /** Players left out because they have no Discord ID. */
+  missing: string[];
+}
+
+/** The players in these lobbies, for the bot's /role-assign command. A player on two teams is in it once. */
+export function roleAssignList(lobbies: LobbyColumn[], maxLength = MAX_COMMAND_TEXT): RoleAssignList {
+  const players = lobbies.flatMap((lobby) => lobby.cards.flatMap(({ team }) => team.players));
+  const ids = [...new Set(players.map((player) => player.discordId?.trim()).filter((id) => !!id))];
+  const parts: string[] = [];
+  for (const id of ids) {
+    const last = parts.at(-1);
+    if (last !== undefined && last.length + 1 + id.length < maxLength) parts[parts.length - 1] = `${last} ${id}`;
+    else parts.push(id);
+  }
+  const missing = players.filter((player) => !player.discordId?.trim()).map((player) => player.displayName);
+  return { parts, players: ids.length, missing: [...new Set(missing)] };
 }

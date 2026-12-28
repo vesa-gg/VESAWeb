@@ -87,11 +87,6 @@ export class NhostService {
     return this.nhost.auth;
   }
 
-  /** Hasura's WebSocket endpoint, for subscriptions (wss://…/v1/graphql). */
-  get graphqlWsUrl(): string {
-    return this.nhost.graphql.wsUrl;
-  }
-
   getPlayerByDisplayName(displayName: string): Observable<Player | null> {
     const query = `
       query GetPlayerByDisplayName($displayName: String!) {

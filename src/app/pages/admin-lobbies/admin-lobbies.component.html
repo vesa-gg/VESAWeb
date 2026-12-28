@@ -3,8 +3,8 @@
     <a routerLink="/league" class="back-link">← League Overview</a>
     <h1>Lobby Sorting</h1>
     <p class="lede">
-      Lobby 1 is the strongest. Drag teams into place; everyone on this page sees each move as it happens. Each placement day is its own
-      round, copied from the day before.
+      Strongest lobby first. Drag teams into place; everyone on this page sees each move as it happens. Each placement
+      day is its own round, copied from the one before.
     </p>
   </div>
 
@@ -20,197 +20,322 @@
     <div class="toolbar">
       <label class="field">
         <span>Season</span>
-        <select [value]="seasonId() ?? ''" (change)="openSeason($any($event.target).value)" [disabled]="loading()">
-          @for (season of seasons(); track season.id) {
-            <option [value]="season.id">{{ season.name }}</option>
+        <select #seasonSelect (change)="openBoard(seasonSelect.value)">
+          @for (option of seasons(); track option.id) {
+            <option [value]="option.id" [selected]="option.id === seasonId()">{{ option.name }}</option>
           }
         </select>
       </label>
 
-      @if (rounds().length > 0) {
+      @if (board(); as board) {
         <label class="field">
           <span>Round</span>
-          <select (change)="openRound($any($event.target).value)" [disabled]="loading()">
-            @for (round of rounds(); track round.boardId) {
-              <option [value]="round.round" [selected]="round.round === view()?.round">
+          <select #roundSelect (change)="openRound(+roundSelect.value)">
+            @for (round of board.rounds; track round.boardId) {
+              <option [value]="round.round" [selected]="round.boardId === board.boardId">
                 {{ round.label }}{{ round.status === 'published' ? ' (published)' : '' }}
               </option>
             }
           </select>
         </label>
-      }
 
-      @if (live(); as board) {
-        <span class="status" [class.published]="board.status === 'published'">
-          @if (board.status === 'published') {
+        <span class="status" [class.published]="published()">
+          @if (published()) {
             Published{{ board.publishedByName ? ' by ' + board.publishedByName : ''
             }}{{ board.publishedAt ? ', ' + ago(board.publishedAt) : '' }}
           } @else {
             Draft
           }
         </span>
-        <span
-          class="live"
-          [class.on]="liveStatus() === 'live'"
-          [title]="
-            liveStatus() === 'live' ? 'Changes appear as they happen' : 'Reconnecting; the board reloads every few seconds meanwhile'
-          "
-        >
-          <span class="dot"></span>{{ liveStatus() === 'live' ? 'Live' : liveStatus() === 'connecting' ? 'Connecting' : 'Reconnecting' }}
+        <span class="live" [attr.data-state]="live().state" role="status">
+          <span class="dot"></span>{{ liveLabel() }}
         </span>
 
         <span class="spacer"></span>
 
-        <span class="counts">
-          {{ placedCount() }} placed · {{ layout()?.unsorted?.length ?? 0 }} unsorted
-          @if (view()?.requiresAcceptance) {
-            · {{ layout()?.waitlist?.length ?? 0 }} on the waitlist
-          }
-        </span>
+        <span class="counts">{{ placedCount() }} placed · {{ unsortedCount() }} unsorted</span>
 
-        @if (board.status === 'draft' && canPublish()) {
-          <button
-            type="button"
-            class="btn small ghost"
-            (click)="confirming.set(confirming() === 'lobbies' ? null : 'lobbies')"
-            [disabled]="busy()"
-            title="Head of League sets how many lobbies this round has"
-          >
-            {{ board.lobbyCount }}
-            {{ board.lobbyCount === 1 ? 'lobby' : 'lobbies' }} ▾
-          </button>
-        } @else {
-          <span class="num" title="Head of League sets the lobby count"
-            >{{ board.lobbyCount }} {{ board.lobbyCount === 1 ? 'lobby' : 'lobbies' }}</span
-          >
-        }
-        @if (board.status === 'draft') {
-          <button type="button" class="btn small ghost" (click)="confirming.set('seed')" [disabled]="busy()">Seed by ELO</button>
-          @if (canPublish()) {
-            <button type="button" class="btn small primary" (click)="confirming.set('publish')" [disabled]="busy()">Publish lobbies</button>
+        @if (!published()) {
+          @if (isHead()) {
+            <button
+              type="button"
+              class="btn small ghost"
+              [attr.aria-expanded]="panel() === 'lobbies'"
+              (click)="togglePanel('lobbies')"
+            >
+              {{ plural(board.lobbies.length, 'lobby', 'lobbies') }} ▾
+            </button>
           }
-        } @else if (canPublish() && !newerRound()) {
-          <button type="button" class="btn small ghost" (click)="reopen()" [disabled]="busy()">Reopen for changes</button>
+          <button type="button" class="btn small ghost" (click)="openPanel('seed')" [disabled]="busy()">
+            Seed by ELO
+          </button>
+          @if (isHead()) {
+            <button type="button" class="btn small primary" (click)="openPanel('publish')" [disabled]="busy()">
+              Publish lobbies
+            </button>
+          }
+        } @else {
+          <button type="button" class="btn small ghost" (click)="copyRoles(null)">Copy for /role-assign</button>
+          @if (isHead()) {
+            <button type="button" class="btn small ghost" (click)="reopen()" [disabled]="busy()">
+              Reopen for changes
+            </button>
+          }
+          @if (nextRound(); as next) {
+            <button type="button" class="btn small primary" (click)="openPanel('round')" [disabled]="busy()">
+              Start {{ next.label }}
+            </button>
+          }
         }
-        @if (canStartRound()) {
-          <button type="button" class="btn small primary" (click)="confirming.set('round')" [disabled]="busy()">Start next round</button>
-        }
-        <button type="button" class="btn small ghost" (click)="confirming.set(confirming() === 'export' ? null : 'export')">Export</button>
-        <button type="button" class="btn small ghost" (click)="refresh()" title="Reload the whole board">Reload</button>
+        <button
+          type="button"
+          class="btn small ghost"
+          [attr.aria-expanded]="panel() === 'export'"
+          (click)="togglePanel('export')"
+        >
+          Export
+        </button>
+        <button type="button" class="btn small ghost" (click)="reload()" title="Load the board again">Reload</button>
       }
     </div>
 
-    @if (confirming() === 'seed') {
+    @if (laterRound(); as latest) {
+      <div class="message warning" role="status">
+        <span>
+          This is an earlier round: {{ latest.label }} has started. Changes to {{ board()?.label }} don't carry over to
+          later rounds.
+        </span>
+        <button type="button" class="btn tiny ghost" (click)="openRound(latest.round)">Open {{ latest.label }}</button>
+      </div>
+    }
+    @if (board() && liveProblem(); as problem) {
+      <div class="message warning" role="status">{{ problem }}</div>
+    }
+
+    @if (!published() && panel() === 'seed') {
       <div class="confirm">
         <span>
-          Replace
-          {{ placedCount() > 0 ? 'every placement' : 'the empty board' }} with accepted teams sorted by combined ELO, 20 to a lobby, filling
-          the
-          {{ live()?.lobbyCount }}
-          {{ live()?.lobbyCount === 1 ? 'lobby' : 'lobbies' }}? Teams that don't fit stay unsorted, and waitlisted teams stay on the
-          waitlist.
+          Sort this round by combined ELO, strongest in the first lobby, {{ lobbySize }} to a lobby? Teams already in a
+          lobby keep a place but may move to another. Unsorted teams fill the spots left, and the ones that don't fit
+          stay unsorted. Waitlisted and pending teams are only sorted if they're already in a lobby.
         </span>
         <button type="button" class="btn small primary" (click)="seed()" [disabled]="busy()">Seed</button>
-        <button type="button" class="btn small ghost" (click)="confirming.set(null)">Cancel</button>
+        <button type="button" class="btn small ghost" (click)="openPanel(null)">Cancel</button>
       </div>
     }
-    @if (confirming() === 'lobbies') {
-      <div class="confirm column-confirm">
-        <span>
-          How many lobbies for this round? {{ signedUp() }} teams signed up, not counting dropped or rejected ones. Fewer lobbies leave more
-          teams on the waitlist to fill spots later.
-        </span>
-        <table class="count-table">
-          <thead>
-            <tr>
-              <th>Lobbies</th>
-              <th>Spots</th>
-              <th>Teams waiting</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (option of countOptions(); track option.lobbies) {
-              <tr [class.current]="option.lobbies === live()?.lobbyCount">
-                <td>{{ option.lobbies }}</td>
-                <td>{{ option.spots }}</td>
-                <td>{{ option.waiting }}</td>
-                <td>
-                  @if (option.lobbies === live()?.lobbyCount) {
-                    <span class="muted">current</span>
-                  } @else {
-                    <button type="button" class="btn tiny ghost" (click)="setLobbyCount(option.lobbies)" [disabled]="busy()">
-                      Use {{ option.lobbies }}
-                    </button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-        <label class="inline">
-          Other:
-          <input #otherCount type="number" min="1" max="50" [value]="live()?.lobbyCount" aria-label="Lobby count" />
-          <button type="button" class="btn tiny ghost" (click)="setLobbyCount(+otherCount.value)" [disabled]="busy()">Set</button>
-        </label>
-        <button type="button" class="btn small ghost" (click)="confirming.set(null)">Close</button>
-      </div>
-    }
-    @if (confirming() === 'round') {
-      <div class="confirm">
-        <span>
-          Start the next round as a copy of {{ view()?.label }}: every team stays where it is, with the same lobby count, and admins move
-          teams by the results. {{ view()?.label }} stays published as a record.
-        </span>
-        <button type="button" class="btn small primary" (click)="startRound('placement')" [disabled]="busy()">
-          Placement day {{ nextPlacementDay() }}
-        </button>
-        <button type="button" class="btn small ghost" (click)="startRound('divisions')" [disabled]="busy()">Final divisions</button>
-        <button type="button" class="btn small ghost" (click)="confirming.set(null)">Cancel</button>
-      </div>
-    }
-    @if (newerRound(); as newer) {
-      <div class="message notice" role="status">
-        You're looking at {{ view()?.label }}; {{ newer.label }} has started.
-        <button type="button" class="btn tiny ghost" (click)="openRound('' + newer.round)">Open {{ newer.label }}</button>
-      </div>
-    }
-    @if (confirming() === 'export') {
-      <div class="confirm">
-        <span>
-          Export
-          <label class="inline">
-            <select [value]="exportLobby() ?? ''" (change)="setExportLobby($any($event.target).value)" aria-label="Lobbies to export">
-              <option value="">all lobbies</option>
-              @for (n of lobbyOptions(); track n) {
-                <option [value]="n">lobby {{ n }}</option>
-              }
-            </select>
-          </label>
-          : each team in board order with its players and Discord IDs.
-        </span>
-        <button type="button" class="btn small primary" (click)="copyExport()">Copy for Sheets</button>
-        <button type="button" class="btn small ghost" (click)="downloadExport()">Download CSV</button>
-        <button type="button" class="btn small ghost" (click)="confirming.set(null)">Close</button>
-      </div>
-    }
-    @if (confirming() === 'publish') {
+    @if (!published() && isHead() && panel() === 'publish') {
       <div class="confirm">
         <span>
           Publish and freeze these lobbies?
-          @if ((layout()?.unsorted?.length ?? 0) > 0) {
-            <strong>{{ layout()?.unsorted?.length }} eligible teams are still unsorted.</strong>
+          @if (unsortedCount() > 0) {
+            <strong>{{ plural(unsortedCount(), 'accepted team is', 'accepted teams are') }} still unsorted.</strong>
           }
           Head of League can reopen them later.
         </span>
         <button type="button" class="btn small primary" (click)="publish()" [disabled]="busy()">Publish</button>
-        <button type="button" class="btn small ghost" (click)="confirming.set(null)">Cancel</button>
+        <button type="button" class="btn small ghost" (click)="openPanel(null)">Cancel</button>
+      </div>
+    }
+    @if (panel() === 'round' && nextRound(); as next) {
+      <div class="confirm">
+        <span>
+          Start {{ next.label }} as a copy of {{ board()?.label }}? Every team stays where it is, except dropped and
+          rejected ones, which go back to their lists. {{ board()?.label }} stays as a record.
+        </span>
+        <button type="button" class="btn small primary" (click)="startRound()" [disabled]="busy()">
+          Start {{ next.label }}
+        </button>
+        <button type="button" class="btn small ghost" (click)="openPanel(null)">Cancel</button>
+      </div>
+    }
+    @if (!published() && isHead() && panel() === 'lobbies') {
+      <div class="confirm lobby-editor">
+        <section>
+          <h2>How many</h2>
+          <p>
+            {{ signedUp() }} teams signed up, not counting dropped or rejected ones. Suggested:
+            {{ plural(suggestedCount(), 'lobby', 'lobbies') }}, one per {{ lobbySize }} accepted teams. Fewer lobbies
+            leave more teams waiting to fill spots later.
+          </p>
+          <table class="count-table">
+            <thead>
+              <tr>
+                <th>Lobbies</th>
+                <th>Spots</th>
+                <th>Teams waiting</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (option of countOptions(); track option.lobbies) {
+                @let current = option.lobbies === board()?.lobbies?.length;
+                <tr [class.current]="current">
+                  <td>{{ option.lobbies }}</td>
+                  <td>{{ option.spots }}</td>
+                  <td>{{ option.waiting }}</td>
+                  <td>
+                    @if (current) {
+                      <span class="muted">Current</span>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn tiny ghost"
+                        (click)="setLobbyCount(option.lobbies)"
+                        [disabled]="busy()"
+                      >
+                        Use {{ option.lobbies }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <label class="inline">
+            Other:
+            <input
+              #otherCount
+              type="number"
+              min="1"
+              [max]="maxLobbies"
+              [value]="board()?.lobbies?.length"
+              aria-label="Lobby count"
+            />
+            <button type="button" class="btn tiny ghost" (click)="setLobbyCount(+otherCount.value)" [disabled]="busy()">
+              Set
+            </button>
+          </label>
+        </section>
+        <section class="lobby-list">
+          <h2>Names, divisions and order</h2>
+          <p>Strongest first. Players see the name. Sub requests go by the division a lobby counts as.</p>
+          <button type="button" class="btn tiny ghost" (click)="addLobby(null)" [disabled]="busy()">
+            Add a lobby at the top
+          </button>
+          @for (lobby of layout()?.lobbies; track lobby.lobbyId) {
+            <div class="lobby-row">
+              <input
+                #name
+                type="text"
+                maxlength="40"
+                [value]="lobby.name"
+                (change)="renameLobby(lobby, name)"
+                [attr.aria-label]="'Name of ' + lobby.name"
+              />
+              <select
+                #division
+                (change)="setDivision(lobby, division)"
+                [attr.aria-label]="'Division ' + lobby.name + ' counts as'"
+              >
+                @for (option of divisions; track option) {
+                  <option [value]="option" [selected]="option === lobby.division">{{ divisionLabel(option) }}</option>
+                }
+              </select>
+              <button
+                type="button"
+                class="btn tiny ghost"
+                (click)="moveLobby(lobby, 'up')"
+                [disabled]="busy() || $first"
+                [attr.aria-label]="'Move ' + lobby.name + ' up'"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                class="btn tiny ghost"
+                (click)="moveLobby(lobby, 'down')"
+                [disabled]="busy() || $last"
+                [attr.aria-label]="'Move ' + lobby.name + ' down'"
+              >
+                ↓
+              </button>
+              <button type="button" class="btn tiny ghost" (click)="addLobby(lobby.lobbyId)" [disabled]="busy()">
+                Add below
+              </button>
+              @if (lobby.cards.length === 0) {
+                <button type="button" class="btn tiny ghost" (click)="removeLobby(lobby)" [disabled]="busy()">
+                  Remove
+                </button>
+              } @else {
+                <span class="muted" title="A lobby with teams in it can't be removed">{{
+                  plural(lobby.cards.length, 'team', 'teams')
+                }}</span>
+              }
+            </div>
+          }
+        </section>
+        <button type="button" class="btn small ghost" (click)="openPanel(null)">Close</button>
+      </div>
+    }
+    @if (panel() === 'export') {
+      <div class="confirm">
+        <span>
+          Export
+          <select #exportLobby (change)="copyLobbyId.set(exportLobby.value || null)" aria-label="Lobbies to export">
+            <option value="">all lobbies</option>
+            @for (lobby of layout()?.lobbies; track lobby.lobbyId) {
+              <option [value]="lobby.lobbyId">{{ lobby.name }}</option>
+            }
+          </select>
+          of {{ board()?.label }}: each team in board order with its players and Discord IDs.
+        </span>
+        <button type="button" class="btn small primary" (click)="copyExport()">Copy for Sheets</button>
+        <button type="button" class="btn small ghost" (click)="downloadExport()">Download CSV</button>
+        <button type="button" class="btn small ghost" (click)="openPanel(null)">Close</button>
+      </div>
+    }
+    @if (published() && panel() === 'roles') {
+      @let roles = roleList();
+      <div class="confirm roles">
+        <h2>/role-assign list for {{ copyName() }}</h2>
+        @if (roles.parts.length === 0) {
+          <p>No player in {{ copyName() }} has a Discord ID.</p>
+        } @else {
+          <p>
+            {{ plural(roles.players, 'player', 'players')
+            }}{{
+              roles.parts.length > 1
+                ? ', in ' + roles.parts.length + ' parts, since Discord limits how long a command can be'
+                : ''
+            }}.
+          </p>
+          <div class="parts">
+            @for (part of roles.parts; track $index) {
+              <button type="button" class="btn small ghost" (click)="copyRolePart($index)">
+                {{ roles.parts.length > 1 ? 'Copy part ' + ($index + 1) : 'Copy again' }}
+              </button>
+            }
+            @if (copiedPart() !== null) {
+              <span role="status">{{
+                roles.parts.length > 1 ? 'Copied part ' + (copiedPart()! + 1) + ' of ' + roles.parts.length : 'Copied'
+              }}</span>
+            }
+          </div>
+          <ol>
+            <li>In the League Discord, type <code>/role-assign</code> and pick the role.</li>
+            <li>Paste the list into <code>user-ids</code> and send.</li>
+            @if (roles.parts.length > 1) {
+              <li>Do the same for each part, with the same role.</li>
+            }
+          </ol>
+          <p>
+            The bot's reply says how many got the role and lists any that failed. Running it again for someone who
+            already has the role does no harm.
+          </p>
+        }
+        @if (roles.missing.length > 0) {
+          <p class="warn">Left out, with no Discord ID: {{ roles.missing.join(', ') }}</p>
+        }
+        <button type="button" class="btn small ghost" (click)="openPanel(null)">Close</button>
       </div>
     }
 
     @if (error()) {
       <div class="message error" role="alert">
         {{ error() }}
+        @if (!board() && !loading() && seasonId()) {
+          <button type="button" class="btn tiny ghost" (click)="reload()">Try again</button>
+        }
         <button type="button" class="close" (click)="error.set(null)" aria-label="Dismiss">×</button>
       </div>
     }
@@ -227,120 +352,85 @@
 
     @if (layout(); as layout) {
       <div class="board" [class.frozen]="published()">
-        <!-- Unsorted pool -->
+        <!-- Teams that aren't in a lobby -->
         <section
           class="column pool"
-          [class.drop-target]="dropHint()?.lobby === null && draggingTeamId()"
-          (dragover)="onColumnDragOver($event, null, layout.unsorted)"
+          [class.drop-target]="draggingTeamId() && dropHint()?.lobbyId === null"
+          (dragover)="onColumnDragOver($event, null)"
           (drop)="onDrop($event, null)"
-          aria-label="Unsorted teams"
+          aria-label="Teams not in a lobby"
         >
-          <header class="column-head">
-            <h2>Unsorted</h2>
-            <span class="meta">{{ layout.unsorted.length }} accepted · signup order</span>
-          </header>
           <input
+            #search
             class="search"
             type="search"
             placeholder="Find a team or player"
+            aria-label="Find a team or player"
             [value]="filter()"
-            (input)="filter.set($any($event.target).value)"
+            (input)="filter.set(search.value)"
           />
-          <div class="cards">
-            @for (card of visibleUnsorted(); track card.team.teamId) {
-              <ng-container *ngTemplateOutlet="cardTpl; context: { card: card, lobby: null, cards: layout.unsorted }" />
-            } @empty {
-              <p class="empty">
-                {{ filter() ? 'No match' : 'Every accepted team is placed' }}
-              </p>
+          @for (list of lists(); track list.key) {
+            @if (list.folded) {
+              <details class="folded" [attr.data-list]="list.key">
+                <summary>{{ listLabels[list.key] }} ({{ list.total }})</summary>
+                <ng-container *ngTemplateOutlet="listTpl; context: { list }" />
+              </details>
+            } @else {
+              <div [attr.data-list]="list.key">
+                <header class="column-head">
+                  <h2>{{ listLabels[list.key] }}</h2>
+                  <span class="meta">{{ list.total }} · signup order</span>
+                </header>
+                <ng-container *ngTemplateOutlet="listTpl; context: { list }" />
+              </div>
             }
-          </div>
-          @if (view()?.requiresAcceptance) {
-            <header class="column-head sub">
-              <h2>Waitlist</h2>
-              <span class="meta">{{ layout.waitlist.length }} · signup order</span>
-            </header>
-            <p class="hint">
-              Drag one into a lobby to fill a spot or to evaluate it on a placement day; it stays waitlisted until accepted.
-            </p>
-            <div class="cards">
-              @for (card of visibleWaitlist(); track card.team.teamId) {
-                <ng-container *ngTemplateOutlet="cardTpl; context: { card: card, lobby: null, cards: layout.waitlist }" />
-              } @empty {
-                <p class="empty">
-                  {{ filter() ? 'No match' : 'Nobody is waiting' }}
-                </p>
-              }
-            </div>
-          }
-          @if (layout.ineligible.length > 0) {
-            <details class="ineligible">
-              <summary>{{ layout.ineligible.length }} not eligible</summary>
-              <p class="hint">
-                @if (view()?.requiresAcceptance) {
-                  Teams that dropped or whose application isn't accepted or waitlisted.
-                } @else {
-                  Teams that dropped.
-                }
-              </p>
-              @for (card of layout.ineligible; track card.team.teamId) {
-                <ng-container
-                  *ngTemplateOutlet="
-                    cardTpl;
-                    context: {
-                      card: card,
-                      lobby: null,
-                      cards: layout.ineligible,
-                    }
-                  "
-                />
-              }
-            </details>
           }
         </section>
 
-        <!-- Lobbies -->
         <div class="lobbies">
-          @for (column of layout.lobbies; track column.lobby) {
+          @for (column of layout.lobbies; track column.lobbyId) {
             <section
               class="column"
-              [class.drop-target]="dropHint()?.lobby === column.lobby && draggingTeamId()"
-              (dragover)="onColumnDragOver($event, column.lobby, column.cards)"
-              (drop)="onDrop($event, column.lobby)"
-              [attr.aria-label]="'Lobby ' + column.lobby"
+              [class.drop-target]="draggingTeamId() && dropHint()?.lobbyId === column.lobbyId"
+              (dragover)="onColumnDragOver($event, column)"
+              (drop)="onDrop($event, column)"
+              [attr.aria-label]="column.name"
             >
-              <header class="column-head">
-                <h2>Lobby {{ column.lobby }}</h2>
+              <header class="column-head lobby-head">
+                <h2>{{ column.name }}</h2>
                 <span class="meta">
-                  <span [class.over]="column.cards.length > lobbyCapacity" [title]="'An Apex lobby holds ' + lobbyCapacity + ' teams'"
-                    >{{ column.cards.length }}/{{ lobbyCapacity }}</span
+                  <span
+                    [class.over]="column.cards.length > lobbySize"
+                    [title]="'A lobby holds ' + lobbySize + ' teams'"
+                    >{{ column.cards.length }}/{{ lobbySize }}</span
                   >
                   @if (column.averageElo !== null) {
                     · avg {{ column.averageElo.toLocaleString() }}
                   }
                 </span>
+                <span class="counts-as">Counts as {{ divisionLabel(column.division) }}</span>
+                @if (published()) {
+                  <button
+                    type="button"
+                    class="btn tiny ghost"
+                    (click)="copyRoles(column.lobbyId)"
+                    [attr.aria-label]="'Copy ' + column.name + ' for /role-assign'"
+                  >
+                    Copy for /role-assign
+                  </button>
+                }
               </header>
               <div class="cards">
                 @for (card of column.cards; track card.team.teamId) {
-                  @if (hintAt(column.lobby, column.cards, card)) {
+                  @if (hintAt(column, card)) {
                     <div class="marker"></div>
                   }
-                  <ng-container
-                    *ngTemplateOutlet="
-                      cardTpl;
-                      context: {
-                        card: card,
-                        lobby: column.lobby,
-                        cards: column.cards,
-                      }
-                    "
-                  />
+                  <ng-container *ngTemplateOutlet="cardTpl; context: { card, column }" />
+                } @empty {
+                  <p class="empty">{{ published() ? 'No teams' : 'Drop teams here' }}</p>
                 }
-                @if (hintAt(column.lobby, column.cards, null)) {
+                @if (hintAt(column, null)) {
                   <div class="marker"></div>
-                }
-                @if (column.cards.length === 0) {
-                  <p class="empty">Drop teams here</p>
                 }
               </div>
             </section>
@@ -348,40 +438,48 @@
         </div>
       </div>
 
-      <!-- Activity -->
-      @if (live(); as board) {
-        <section class="activity">
-          <h2>Activity</h2>
-          @for (entry of board.log; track entry.id) {
-            <div class="entry">
-              <span class="who">{{ entry.actorName }}</span>
-              <span class="what">{{ describe(entry) }}</span>
-              <span class="when" [title]="entry.createdAt">{{ ago(entry.createdAt) }}</span>
-              @if (undoable().has(entry.id) && board.status === 'draft') {
-                <button type="button" class="btn tiny ghost" (click)="undo(entry)" [disabled]="busy()">Undo</button>
-              }
-            </div>
-          } @empty {
-            <p class="empty">No changes yet.</p>
-          }
-        </section>
-      }
+      <section class="activity">
+        <h2>Activity</h2>
+        @for (entry of board()?.log; track entry.id) {
+          <div class="entry">
+            <span class="who">{{ entry.actorName }}</span>
+            <span class="what">{{ describe(entry) }}</span>
+            <span class="when" [title]="entry.createdAt">{{ ago(entry.createdAt) }}</span>
+            @if (undoable().has(entry.id)) {
+              <button type="button" class="btn tiny ghost" (click)="undo(entry)" [disabled]="busy()">Undo</button>
+            }
+          </div>
+        } @empty {
+          <p class="empty">No changes yet.</p>
+        }
+      </section>
     }
   }
 </div>
 
-<ng-template #cardTpl let-card="card" let-lobby="lobby" let-cards="cards">
+<ng-template #listTpl let-list="list">
+  <div class="cards">
+    @for (card of list.cards; track card.team.teamId) {
+      <ng-container *ngTemplateOutlet="cardTpl; context: { card, column: null }" />
+    } @empty {
+      <p class="empty">{{ filter() ? 'No match' : 'No teams' }}</p>
+    }
+  </div>
+</ng-template>
+
+<ng-template #cardTpl let-card="card" let-column="column">
   <article
     class="team"
     [class.held]="!!card.heldBy"
     [class.mine]="card.heldByMe"
     [class.pending]="card.pending"
     [class.dragging]="draggingTeamId() === card.team.teamId"
-    [class.flagged]="!!flag(card)"
-    [attr.draggable]="canDrag(card)"
+    [class.flagged]="flagged(card)"
+    [attr.draggable]="canMove(card)"
+    [attr.aria-label]="card.team.teamName"
     (dragstart)="onDragStart($event, card)"
     (dragend)="onDragEnd()"
-    (dragover)="onCardDragOver($event, lobby, cards, card)"
+    (dragover)="onCardDragOver($event, column, card)"
   >
     <div class="row">
       <span class="name">{{ card.team.teamName }}</span>
@@ -390,44 +488,47 @@
     <div class="players">{{ players(card) }}</div>
     <div class="foot">
       <div class="badges">
+        @if (card.list === 'dropped') {
+          <span class="badge warn">Dropped</span>
+        }
+        @if (card.team.reviewStatus; as status) {
+          <span class="badge" [attr.data-status]="status">{{ statusLabel(card) }}</span>
+        } @else if (season()?.takesApplications) {
+          <span class="badge warn">No application</span>
+        }
         @for (division of prevDivisions(card); track division) {
           <span class="badge" title="Previous season division">{{ division }}</span>
         }
         @if (card.team.affinityScore !== null) {
           <span class="badge score" title="Reviewers' affinity score">Fit {{ card.team.affinityScore }}</span>
         }
-        @if (card.team.waitlisted) {
-          <span class="badge wait" title="The application is waitlisted">Waitlist</span>
-          @if (card.lobby === null && fitsLobby(card); as fit) {
-            <span class="badge" title="The lobby whose average ELO is closest to this team's">Near L{{ fit }}</span>
-          }
-        }
-        @if (flag(card); as text) {
-          <span class="badge warn">{{ text }}</span>
+        @if (nearLobby(card); as near) {
+          <span class="badge" title="The lobby whose average ELO is closest to this team's">Near {{ near }}</span>
         }
       </div>
       <div class="actions">
-        @if (canToggleWaitlist(card)) {
-          <button
-            type="button"
-            class="btn tiny ghost"
-            (click)="toggleWaitlist(card)"
-            [disabled]="busy()"
-            [title]="card.team.waitlisted ? 'Accept this team off the waitlist' : 'Move this team to the waitlist'"
+        @if (canReview() && card.team.reviewStatus) {
+          <a
+            class="review"
+            routerLink="/admin/applications"
+            [queryParams]="{ season: seasonId(), team: card.team.teamId }"
+            target="_blank"
+            draggable="false"
+            [attr.aria-label]="'Review ' + card.team.teamName + ' (opens in a new tab)'"
+            >Review ↗</a
           >
-            {{ card.team.waitlisted ? 'Accept' : 'Waitlist' }}
-          </button>
         }
-        @if (!published() && !card.heldBy && (card.team.eligible || card.lobby !== null)) {
+        @if (canMove(card)) {
           <select
+            #move
             class="move"
             [attr.aria-label]="'Move ' + card.team.teamName"
             title="Move to another lobby"
-            (change)="moveTo(card, $any($event.target).value)"
+            (change)="moveTo(card, move)"
           >
-            <option value="" [selected]="card.lobby === null">Unsorted</option>
-            @for (n of lobbyOptions(); track n) {
-              <option [value]="n" [selected]="card.lobby === n">L{{ n }}</option>
+            <option value="" [selected]="card.lobbyId === null">{{ listLabel(card) }}</option>
+            @for (lobby of moveOptions(card); track lobby.lobbyId) {
+              <option [value]="lobby.lobbyId" [selected]="card.lobbyId === lobby.lobbyId">{{ lobby.name }}</option>
             }
           </select>
         }

@@ -156,7 +156,7 @@ export const routes: Routes = [
     canActivate: [adminApplicationsGuard],
     canDeactivate: [(page: { canLeave(): boolean }) => page.canLeave()],
   },
-  // Lazy: only league admins open it, and it brings the GraphQL WebSocket client.
+  // Lazy: only league admins open it.
   {
     path: 'admin/lobbies',
     loadComponent: () => import('./pages/admin-lobbies/admin-lobbies.component').then(m => m.AdminLobbiesComponent),

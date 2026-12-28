@@ -1,0 +1,240 @@
+import { signal } from '@angular/core';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type { LobbyBoardLive, LobbyBoardTeam, LobbyBoardView } from '@vesa-gg/core/web';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LeagueSeasonApiService } from '../../admin/league-season-api.service';
+import { AuthService } from '../../auth/auth.service';
+import type { Permission } from '../../auth/preview-accounts';
+import { LobbyBoardService, type LobbyLiveHandlers } from '../../services/lobby-board.service';
+import { AdminLobbiesComponent } from './admin-lobbies.component';
+
+const team = (teamId: string, overrides: Partial<LobbyBoardTeam> = {}): LobbyBoardTeam => ({
+  teamId,
+  teamName: `Team ${teamId}`,
+  teamStatus: 'pending',
+  reviewStatus: 'accepted',
+  affinityScore: null,
+  combinedElo: 5000,
+  eloKnown: 3,
+  players: [1, 2, 3].map((n) => ({
+    playerId: `${teamId}${n}`,
+    displayName: `${teamId}${n}`,
+    discordId: teamId === 'a' && n === 3 ? '' : `10000000000000${teamId.charCodeAt(0)}${n}`,
+    elo: 1,
+    apexRank: null,
+    platform: null,
+    prevSeasonDivision: null,
+  })),
+  submittedAt: '2026-12-01T00:00:00Z',
+  ...overrides,
+});
+
+const round = (n: number, status: 'draft' | 'published') =>
+  ({
+    boardId: `b${n}`,
+    round: n,
+    kind: 'placement',
+    matchDayId: `d${n}`,
+    label: `Placement Day ${n}`,
+    status,
+  }) as const;
+
+const board = (overrides: Partial<LobbyBoardLive> = {}): LobbyBoardLive => ({
+  ...round(1, 'draft'),
+  seasonId: 's',
+  publishedAt: null,
+  publishedByName: null,
+  updatedAt: '2026-12-16T00:00:00Z',
+  lobbies: [
+    { lobbyId: 'l1', rank: 1, name: 'Lobby 1', division: 'Division1' },
+    { lobbyId: 'l2', rank: 2, name: 'Lobby 2', division: 'Division2' },
+  ],
+  placements: [{ teamId: 'a', lobbyId: 'l1', rank: 1, placedByName: 'Alice', updatedAt: '2026-12-16T00:00:00Z' }],
+  claims: [],
+  rounds: [round(1, 'draft')],
+  nextRound: { kind: 'placement', matchDayId: 'd2', label: 'Placement Day 2' },
+  log: [],
+  ...overrides,
+});
+
+const TEAMS = [team('a'), team('b'), team('c', { reviewStatus: 'pending' })];
+
+describe('AdminLobbiesComponent', () => {
+  const userId = signal<string | null>('user');
+  let permissions: Permission[];
+  let loaded: LobbyBoardLive;
+  let live: LobbyLiveHandlers;
+  let fixture: ComponentFixture<AdminLobbiesComponent>;
+  const stopLive = vi.fn();
+  const api = { load: vi.fn(), live: vi.fn(), move: vi.fn(), startRound: vi.fn(), editLobby: vi.fn() };
+
+  const settle = async () => {
+    await vi.waitFor(() => expect(fixture.componentInstance.loading()).toBe(false));
+    fixture.detectChanges();
+  };
+  const open = async () => {
+    fixture = TestBed.createComponent(AdminLobbiesComponent);
+    fixture.detectChanges();
+    // (Not whenStable: the page's clock keeps a timer running.) Restoring the session runs the page's effect on the next pass.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(api.live).toHaveBeenCalled();
+    });
+    await settle();
+  };
+  const page = () => fixture.nativeElement as HTMLElement;
+  const text = () => page().textContent!.replace(/\s+/g, ' ');
+  const buttons = () => [...page().querySelectorAll('button')].map((button) => button.textContent!.trim());
+  const click = (label: string) => {
+    const button = [...page().querySelectorAll('button')].find((b) => b.textContent!.trim() === label);
+    if (!button) throw new Error(`No "${label}" button in ${buttons().join(', ')}`);
+    button.click();
+    fixture.detectChanges();
+  };
+  const card = (name: string) => page().querySelector<HTMLElement>(`article[aria-label="Team ${name}"]`)!;
+
+  beforeEach(() => {
+    userId.set('user');
+    permissions = ['league_admin', 'manage_seasons'];
+    loaded = board();
+    vi.clearAllMocks();
+    api.load.mockImplementation(async () => {
+      const view: LobbyBoardView = {
+        ...loaded,
+        seasonName: 'Season 16',
+        takesApplications: true,
+        teams: TEAMS,
+        serverTime: new Date().toISOString(),
+      };
+      return { ok: true, value: view };
+    });
+    api.live.mockImplementation((_season: string, _board: string, handlers: LobbyLiveHandlers) => {
+      live = handlers;
+      return stopLive;
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: LobbyBoardService, useValue: api },
+        {
+          provide: LeagueSeasonApiService,
+          useValue: {
+            listSeasons: async () => ({
+              source: 'live',
+              seasons: [{ id: 's', name: 'Season 16', startDate: '2027-01-04' }],
+            }),
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            ready: Promise.resolve(),
+            userId,
+            signedIn: () => userId() !== null,
+            session: () => ({ discordId: 'me' }),
+            can: (permission: Permission) => permissions.includes(permission),
+          },
+        },
+      ],
+    });
+  });
+  afterEach(() => fixture?.destroy());
+
+  it('gives lobby, publish and round controls to Head of League only', async () => {
+    await open();
+    expect(buttons()).toEqual(expect.arrayContaining(['2 lobbies ▾', 'Seed by ELO', 'Publish lobbies']));
+    fixture.destroy();
+    vi.clearAllMocks();
+    permissions = ['league_admin'];
+    await open();
+    expect(buttons()).toContain('Seed by ELO');
+    expect(buttons()).not.toContain('2 lobbies ▾');
+    expect(buttons()).not.toContain('Publish lobbies');
+
+    loaded = board({ status: 'published', rounds: [round(1, 'published')] });
+    fixture.destroy();
+    vi.clearAllMocks();
+    await open();
+    expect(buttons()).not.toContain('Reopen for changes');
+    expect(buttons()).not.toContain('Start Placement Day 2');
+  });
+
+  it('shows changes as they arrive, and flags a placed team that was rejected', async () => {
+    await open();
+    expect(card('b').closest('[data-list]')?.getAttribute('data-list')).toBe('unsorted');
+    expect(card('c').closest('[data-list]')?.getAttribute('data-list')).toBe('pending');
+    live.board(board({ placements: [...board().placements, { ...board().placements[0], teamId: 'b', lobbyId: 'l2' }] }));
+    live.teams({
+      seasonName: 'Season 16',
+      takesApplications: true,
+      teams: [team('a', { reviewStatus: 'rejected' }), ...TEAMS.slice(1)],
+    });
+    fixture.detectChanges();
+    expect(card('b').closest('section')?.getAttribute('aria-label')).toBe('Lobby 2');
+    expect(card('a').classList).toContain('flagged');
+    expect(card('a').textContent).toContain('Rejected');
+    // It can only go back to its list.
+    const options = [...card('a').querySelectorAll('option')].map((option) => option.textContent);
+    expect(options).toEqual(['Rejected', 'Lobby 1']);
+  });
+
+  it('puts a team back and says why when a move is refused', async () => {
+    await open();
+    api.move.mockResolvedValue({ ok: false, status: 409, error: 'Bob is moving Team b' });
+    const select = card('b').querySelector('select')!;
+    select.value = 'l2';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(card('b').closest('section')?.getAttribute('aria-label')).toBe('Lobby 2');
+    await vi.waitFor(() => expect(fixture.componentInstance.error()).toBe('Bob is moving Team b'));
+    fixture.detectChanges();
+    expect(api.move).toHaveBeenCalledWith('b1', 'b', 'l2', null, null);
+    expect(card('b').closest('[data-list]')?.getAttribute('data-list')).toBe('unsorted');
+  });
+
+  it('starts the next round and names the teams left out', async () => {
+    loaded = board({ status: 'published', rounds: [round(1, 'published')] });
+    await open();
+    click('Start Placement Day 2');
+    api.startRound.mockResolvedValue({
+      ok: true,
+      value: { ...round(2, 'draft'), copied: 1, leftOut: ['Team b'] },
+    });
+    loaded = board({ ...round(2, 'draft'), rounds: [round(1, 'published'), round(2, 'draft')] });
+    page().querySelector<HTMLButtonElement>('.confirm .primary')!.click();
+    await vi.waitFor(() => expect(fixture.componentInstance.notice()).toContain('left out: Team b'));
+    expect(api.load).toHaveBeenLastCalledWith('s', 2);
+  });
+
+  it('warns on an earlier round, which can still be reopened', async () => {
+    loaded = board({ status: 'published', rounds: [round(1, 'published'), round(2, 'draft')] });
+    await open();
+    expect(text()).toContain('This is an earlier round: Placement Day 2 has started');
+    expect(buttons()).toContain('Reopen for changes');
+    expect(buttons()).not.toContain('Start Placement Day 2');
+  });
+
+  it('copies Discord IDs for /role-assign from a published round and lists players without one', async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    loaded = board({ status: 'published', rounds: [round(1, 'published')] });
+    await open();
+    page().querySelector<HTMLButtonElement>('[aria-label="Copy Lobby 1 for /role-assign"]')!.click();
+    await vi.waitFor(() => expect(fixture.componentInstance.copiedPart()).toBe(0));
+    fixture.detectChanges();
+    expect(writeText).toHaveBeenCalledWith('10000000000000971 10000000000000972');
+    expect(text()).toContain('Left out, with no Discord ID: a3');
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps nothing on the page after signing out', async () => {
+    await open();
+    userId.set(null);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(stopLive).toHaveBeenCalled();
+    expect(fixture.componentInstance.board()).toBeNull();
+    expect(text()).not.toContain('Team a');
+  });
+});
