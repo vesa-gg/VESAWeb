@@ -225,6 +225,29 @@ describe('AdminLobbiesComponent', () => {
     expect(buttons()).not.toContain('Start Placement Day 3');
   });
 
+  it('sends edits of a lobby one at a time, and keeps a newer value when an older one fails', async () => {
+    await open();
+    const page = fixture.componentInstance;
+    const lobby = page.layout()!.lobbies[0];
+    const answers: ((result: unknown) => void)[] = [];
+    api.editLobby.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    const name = document.createElement('input');
+    name.value = ' First ';
+    const first = page.renameLobby(lobby, name);
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    name.value = 'Second';
+    const second = page.renameLobby(lobby, name);
+    expect(api.editLobby).toHaveBeenCalledTimes(1);
+    answers[0]({ ok: false, error: 'No' });
+    await first;
+    expect(name.value).toBe('Second');
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    answers[1]({ ok: false, error: 'No' });
+    await second;
+    expect(name.value).toBe(lobby.name);
+    expect(api.editLobby.mock.calls.map((call) => call[2])).toEqual([{ name: 'First' }, { name: 'Second' }]);
+  });
+
   describe('with a placement day added after Final divisions started', () => {
     const final = { boardId: 'b2', round: 2, kind: 'divisions', matchDayId: null, label: 'Final divisions' } as const;
     const onFinal = (copied: 'draft' | 'published') =>

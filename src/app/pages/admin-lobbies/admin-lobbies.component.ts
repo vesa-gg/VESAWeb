@@ -10,7 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import type { LobbyBoardLive, LobbyBoardLogEntry, LobbyBoardSeasonTeams, LobbyBoardView } from '@vesa-gg/core/web';
+import type { BoardLobby, LobbyBoardLive, LobbyBoardLogEntry, LobbyBoardSeasonTeams, LobbyBoardView } from '@vesa-gg/core/web';
 import { LeagueSeasonApiService } from '../../admin/league-season-api.service';
 import type { LiveState } from '../../admin/live-connection.service';
 import {
@@ -572,19 +572,38 @@ export class AdminLobbiesComponent {
     await this.run((boardId) => this.api.addLobby(boardId, afterLobbyId));
   }
 
-  async renameLobby(lobby: LobbyColumn, input: HTMLInputElement): Promise<void> {
-    if (input.value.trim() === lobby.name) {
-      input.value = lobby.name;
-      return;
-    }
-    const saved = await this.run((boardId) => this.api.editLobby(boardId, lobby.lobbyId, { name: input.value }));
-    if (!saved) input.value = lobby.name;
+  renameLobby(lobby: LobbyColumn, input: HTMLInputElement): Promise<void> {
+    input.value = input.value.trim();
+    return this.editLobby(lobby, input, { name: input.value }, () => this.lobby(lobby).name);
   }
 
-  async setDivision(lobby: LobbyColumn, select: HTMLSelectElement): Promise<void> {
+  setDivision(lobby: LobbyColumn, select: HTMLSelectElement): Promise<void> {
     const division = select.value as Division;
-    const saved = await this.run((boardId) => this.api.editLobby(boardId, lobby.lobbyId, { division }));
-    if (!saved) select.value = lobby.division;
+    return this.editLobby(lobby, select, { division }, () => this.lobby(lobby).division);
+  }
+
+  private lobby(lobby: LobbyColumn): BoardLobby {
+    return this.board()?.lobbies.find((other) => other.lobbyId === lobby.lobbyId) ?? lobby;
+  }
+
+  /** The last edit of a lobby. Each waits for the one before it, so the latest value is the one that stays. */
+  private lastEdit: Promise<void> = Promise.resolve();
+
+  private editLobby(
+    lobby: LobbyColumn,
+    field: HTMLInputElement | HTMLSelectElement,
+    changes: { name?: string; division?: Division },
+    saved: () => string,
+  ): Promise<void> {
+    const boardId = this.board()?.boardId;
+    const sent = field.value;
+    this.lastEdit = this.lastEdit.then(async () => {
+      if (this.board()?.boardId !== boardId) return;
+      const result = await this.run((id) => this.api.editLobby(id, lobby.lobbyId, changes));
+      // Unless it has been changed again since.
+      if (!result && field.value === sent) field.value = saved();
+    });
+    return this.lastEdit;
   }
 
   async moveLobby(lobby: LobbyColumn, direction: 'up' | 'down'): Promise<void> {
