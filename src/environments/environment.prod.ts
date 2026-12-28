@@ -33,8 +33,7 @@ export const environment = {
     // change requests made after the priority deadline.
     adminSignupRequests: true,
     // /admin/applications (review league applications together) and its account-menu link.
-    // Turn on in the release that brings core's application review.
-    adminApplications: false,
+    adminApplications: true,
     // VESA Ultimate Team cards: /vut gallery and the "Season rewards" section
     // on player profiles. Mock-up, built from the existing scrim/league files.
     vutCards: false,
