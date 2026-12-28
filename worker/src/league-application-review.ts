@@ -1,6 +1,4 @@
 import {
-  AuthService,
-  NhostDb,
   PlayersOnOtherTeamsError,
   REVIEW_BOARD_SUBSCRIPTION,
   toReviewBoardRows,
@@ -15,12 +13,13 @@ import {
   type ReviewLogEntry,
   type SignupHistoryEntry,
 } from '@vesa-gg/core/web';
-import { HttpError, nhostUrl } from './auth';
+import { HttpError } from './auth';
 import { activeSeasonId, leagueApplicationService } from './core-services';
 import type { Env } from './env';
 import { jsonResponse, matchPrefix } from './http';
 import { applicationErrorResponse } from './league-application';
-import { actorFor, rolesFor } from './me';
+import { liveRoute, type LiveServiceMessage, type LiveSubscription } from './live-relay';
+import { actorFor } from './me';
 
 // League application review (/admin/applications), through core's
 // LeagueApplicationService (docs/specs/application-review.md in core). Every
@@ -83,11 +82,7 @@ export interface ConfirmPlayersResponse {
 }
 
 /** Messages the live WebSocket sends. */
-export type ReviewLiveMessage =
-  | { type: 'board'; rows: ReviewBoardRow[] }
-  /** Hasura's, every 5 seconds: the page reconnects when they stop. */
-  | { type: 'ping' }
-  | { type: 'error'; status: number; error: string };
+export type ReviewLiveMessage = { type: 'board'; rows: ReviewBoardRow[] } | LiveServiceMessage;
 
 interface Result {
   body: unknown;
@@ -277,265 +272,22 @@ async function comments(request: Request, actor: Actor, teamId: string, env: Env
   return { body: await leagueApplicationService(env).addComment(actor, teamId, body), status: 201 };
 }
 
-// --- Live review list -------------------------------------------------------
-//
-// The browser can't subscribe to Hasura itself: permissions come from Discord
-// roles, which Hasura doesn't know, and the admin secret must stay here. So
-// the Worker checks the caller once, then relays one fixed subscription
-// (core's REVIEW_BOARD_SUBSCRIPTION, for the season asked for) from Hasura
-// over graphql-transport-ws, and rechecks the permission every few minutes.
-// The browser never sends GraphQL. Why: docs/adr/0003-live-review-list-is-relayed-by-the-worker.md.
-
-/** How long the browser has to send its token after connecting. */
-const AUTH_TIMEOUT_MS = 10_000;
-/** How often an open connection rechecks the caller's roles. */
-const RECHECK_MS = 5 * 60_000;
-
-// Close codes the page acts on (4000-4999 are for applications).
-export const LIVE_CLOSE = {
-  /** Not signed in, token expired or not a reviewer: don't retry with the same token. */
-  unauthorized: 4401,
-  forbidden: 4403,
-  badRequest: 4400,
-  /** Hasura or the Worker failed: retry after a pause. */
-  upstream: 4502,
-} as const;
-
-/** The parts of a WebSocket the relay uses: the Workers socket and the browser/Node one share them. */
-export interface SocketLike {
-  send(data: string): void;
-  close(code?: number, reason?: string): void;
-  addEventListener(type: 'message', listener: (event: { data: unknown }) => void): void;
-  addEventListener(type: 'close' | 'error', listener: () => void): void;
-}
-
+/** The live review list: core's one subscription, for the season asked for. */
 function live(request: Request, url: URL, env: Env, ctx: ExecutionContext): Response {
-  if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
-    return jsonResponse({ error: 'Expected a WebSocket upgrade' }, 426);
-  }
-  const pair = new WebSocketPair();
-  const [client, server] = Object.values(pair);
-  server.accept();
   const seasonId = url.searchParams.get('season') ?? '';
-  if (!UUID_PATTERN.test(seasonId)) {
-    server.close(LIVE_CLOSE.badRequest, 'season must be a season id');
-  } else {
-    ctx.waitUntil(serveLive(server, seasonId, request, url, env, ctx));
-  }
-  return new Response(null, { status: 101, webSocket: client });
-}
-
-async function serveLive(
-  client: WebSocket,
-  seasonId: string,
-  request: Request,
-  url: URL,
-  env: Env,
-  ctx: ExecutionContext,
-): Promise<void> {
-  const token = await firstAuthMessage(client);
-  if (!token) {
-    closeWith(client, LIVE_CLOSE.unauthorized, 401, 'Sign in first');
-    return;
-  }
-  let actor: Actor;
-  try {
-    // actorFor reads the token from an ordinary request.
-    const authed = new Request(request.url, { headers: { Authorization: `Bearer ${token}` } });
-    actor = await actorFor(authed, url, env, ctx);
-    if (!(await reviewerCheck(env).can(actor, 'league_application_reviewer'))) {
-      closeWith(client, LIVE_CLOSE.forbidden, 403, 'Only league application reviewers can do this');
-      return;
-    }
-  } catch (err) {
-    const status = err instanceof HttpError ? err.status : 502;
-    console.error(`${ROUTE}/live auth failed:`, err);
-    closeWith(
-      client,
-      status === 401 ? LIVE_CLOSE.unauthorized : status === 403 ? LIVE_CLOSE.forbidden : LIVE_CLOSE.upstream,
-      status,
-      status === 401 || status === 403 ? (err as Error).message : 'Could not check your access',
-    );
-    return;
-  }
-
-  let upstream: WebSocket;
-  try {
-    upstream = await openHasuraSocket(env);
-  } catch (err) {
-    console.error(`${ROUTE}/live could not reach Hasura:`, err);
-    closeWith(client, LIVE_CLOSE.upstream, 502, 'The live list could not be reached');
-    return;
-  }
-  const stop = relayReviewBoard(client, upstream, seasonId, env.NHOST_ADMIN_SECRET!);
-
-  const stopRechecks = recheckAccess(client, stop, async () => {
-    const roleIds = await rolesFor(actor.id, url, env, ctx);
-    return reviewerCheck(env).can({ roleIds }, 'league_application_reviewer');
+  return liveRoute(request, url, env, ctx, {
+    permission: 'league_application_reviewer',
+    forbidden: 'Only league application reviewers can do this',
+    subscriptions: UUID_PATTERN.test(seasonId) ? [reviewBoardSubscription(seasonId)] : null,
+    badRequest: 'season must be a season id',
   });
-  client.addEventListener('close', stopRechecks);
-  upstream.addEventListener('close', stopRechecks);
 }
 
-/**
- * Checks every few minutes that the caller may still see the list: roles can
- * be taken away while the page stays open. One failed check is let go, as
- * Discord or Nhost can hiccup. A second in a row closes the connection, and
- * the page only gets back in once its access can be checked. Returns a
- * function that stops the checks.
- */
-export function recheckAccess(client: SocketLike, stop: () => void, allowed: () => Promise<boolean>): () => void {
-  let failures = 0;
-  const end = (code: number, status: number, error: string) => {
-    clearInterval(timer);
-    stop();
-    closeWith(client, code, status, error);
+export function reviewBoardSubscription(seasonId: string): LiveSubscription {
+  return {
+    id: 'board',
+    query: REVIEW_BOARD_SUBSCRIPTION,
+    variables: { seasonId },
+    toMessage: (data): ReviewLiveMessage => ({ type: 'board', rows: toReviewBoardRows(data) }),
   };
-  const timer = setInterval(async () => {
-    try {
-      if (await allowed()) failures = 0;
-      else end(LIVE_CLOSE.forbidden, 403, 'You no longer have access to applications');
-    } catch (err) {
-      console.warn(`${ROUTE}/live recheck failed:`, err);
-      if (++failures >= 2) end(LIVE_CLOSE.upstream, 502, 'Could not check your access');
-    }
-  }, RECHECK_MS);
-  return () => clearInterval(timer);
-}
-
-function reviewerCheck(env: Env): AuthService {
-  return new AuthService(new NhostDb(env.NHOST_ADMIN_SECRET!, env.NHOST_REGION!, env.NHOST_SUBDOMAIN!));
-}
-
-/** Resolves with the token from the browser's first message, or null. */
-function firstAuthMessage(client: SocketLike): Promise<string | null> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), AUTH_TIMEOUT_MS);
-    let done = false;
-    const finish = (token: string | null) => {
-      if (!done) {
-        done = true;
-        clearTimeout(timer);
-        resolve(token);
-      }
-    };
-    client.addEventListener('message', (event) => {
-      if (done) return;
-      try {
-        const message = JSON.parse(String(event.data)) as { type?: unknown; token?: unknown };
-        finish(message.type === 'auth' && typeof message.token === 'string' && message.token ? message.token : null);
-      } catch {
-        finish(null);
-      }
-    });
-    client.addEventListener('close', () => finish(null));
-  });
-}
-
-async function openHasuraSocket(env: Env): Promise<WebSocket> {
-  const response = await fetch(nhostUrl('graphql', env), {
-    headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': 'graphql-transport-ws' },
-  });
-  const socket = response.webSocket;
-  if (!socket) {
-    throw new Error(`Hasura refused the WebSocket: HTTP ${response.status}`);
-  }
-  socket.accept();
-  return socket;
-}
-
-function closeWith(client: SocketLike, code: number, status: number, error: string): void {
-  try {
-    client.send(JSON.stringify({ type: 'error', status, error } satisfies ReviewLiveMessage));
-    client.close(code, error.slice(0, 120));
-  } catch {
-    // Already closed.
-  }
-}
-
-/**
- * Relays REVIEW_BOARD_SUBSCRIPTION for one season from an open Hasura socket
- * (graphql-transport-ws) to the browser as `board` messages. Closing either
- * side closes the other. Returns a function that stops the relay.
- */
-export function relayReviewBoard(
-  client: SocketLike,
-  upstream: SocketLike,
-  seasonId: string,
-  adminSecret: string,
-): () => void {
-  let closed = false;
-  const stop = () => {
-    if (closed) return;
-    closed = true;
-    try {
-      upstream.send(JSON.stringify({ id: 'board', type: 'complete' }));
-    } catch {
-      // Already closed.
-    }
-    try {
-      upstream.close(1000, 'Done');
-    } catch {
-      // Already closed.
-    }
-  };
-  const fail = (reason: string) => {
-    if (closed) return;
-    console.error(`${ROUTE}/live: ${reason}`);
-    stop();
-    closeWith(client, LIVE_CLOSE.upstream, 502, 'The live connection closed');
-  };
-
-  upstream.send(
-    JSON.stringify({ type: 'connection_init', payload: { headers: { 'x-hasura-admin-secret': adminSecret } } }),
-  );
-  upstream.addEventListener('message', (event) => {
-    if (closed) return;
-    let message: { type?: string; id?: string; payload?: unknown };
-    try {
-      message = JSON.parse(String(event.data));
-    } catch {
-      return;
-    }
-    switch (message.type) {
-      case 'connection_ack':
-        upstream.send(
-          JSON.stringify({
-            id: 'board',
-            type: 'subscribe',
-            payload: { query: REVIEW_BOARD_SUBSCRIPTION, variables: { seasonId } },
-          }),
-        );
-        return;
-      case 'ping':
-        upstream.send(JSON.stringify({ type: 'pong' }));
-        client.send(JSON.stringify({ type: 'ping' } satisfies ReviewLiveMessage));
-        return;
-      case 'next': {
-        const payload = message.payload as { data?: unknown; errors?: { message: string }[] };
-        if (payload?.errors?.length) {
-          fail(`subscription error: ${payload.errors.map((e) => e.message).join('; ')}`);
-          return;
-        }
-        try {
-          const rows = toReviewBoardRows(payload?.data);
-          client.send(JSON.stringify({ type: 'board', rows } satisfies ReviewLiveMessage));
-        } catch (err) {
-          fail(`bad subscription result: ${err}`);
-        }
-        return;
-      }
-      case 'error':
-        fail(`subscription error: ${JSON.stringify(message.payload)}`);
-        return;
-      case 'complete':
-        fail('Hasura ended the subscription');
-        return;
-    }
-  });
-  upstream.addEventListener('close', () => fail('Hasura closed the connection'));
-  upstream.addEventListener('error', () => fail('Hasura connection error'));
-  client.addEventListener('close', stop);
-  client.addEventListener('error', stop);
-  return stop;
 }
