@@ -194,6 +194,8 @@ export class SeasonScheduleEditorComponent {
     const first = firstTime(day);
     const last = lastTime(day);
     if (!first) return 'No times yet';
+    // A mistyped year, like 20266, can't be formatted.
+    if (DIVISIONS.some((d) => day.times[d] && isNaN(asUtc(day.times[d]).getTime()))) return 'Check the dates';
     const date = (local: string) => format(local, { weekday: 'short', month: 'short', day: 'numeric' });
     const time = (local: string) => format(local, { hour: 'numeric', minute: '2-digit' });
     const nights = first.slice(0, 10) === last.slice(0, 10) ? date(first) : `${date(first)} to ${date(last)}`;
@@ -218,5 +220,9 @@ export class SeasonScheduleEditorComponent {
 
 /** Formats an Eastern `yyyy-mm-ddThh:mm` as it reads, without converting time zones. */
 function format(local: string, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(new Date(`${local}:00Z`));
+  return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(asUtc(local));
+}
+
+function asUtc(local: string): Date {
+  return new Date(`${local}:00Z`);
 }
