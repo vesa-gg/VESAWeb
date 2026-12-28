@@ -11,6 +11,7 @@ import {
   LEAGUE_APPLICATION_REVIEW_PATH,
   LIVE_CLOSE,
   handleLeagueApplicationReviewRoute,
+  recheckAccess,
   relayReviewBoard,
   type SocketLike,
 } from './league-application-review';
@@ -160,5 +161,42 @@ describe('relayReviewBoard', () => {
     upstream.emit('message', { type: 'next', id: 'board', payload: { errors: [{ message: 'secret detail' }] } });
     expect(client.sent).toEqual([{ type: 'error', status: 502, error: 'The live connection closed' }]);
     expect(client.closed).toBe(LIVE_CLOSE.upstream);
+  });
+});
+
+describe('recheckAccess', () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** Runs one check per answer, five minutes apart, and says how the connection ended up. */
+  const after = async (...answers: (boolean | Error)[]) => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const client = new FakeSocket();
+    const stop = vi.fn();
+    const allowed = vi.fn(async () => {
+      const answer = answers[allowed.mock.calls.length - 1];
+      if (answer instanceof Error) throw answer;
+      return answer;
+    });
+    recheckAccess(client, stop, allowed);
+    await vi.advanceTimersByTimeAsync(answers.length * 5 * 60_000);
+    return { closed: client.closed, stopped: stop.mock.calls.length, checks: allowed.mock.calls.length };
+  };
+  const down = new Error('Discord is unreachable');
+
+  it('stays open while the caller is a reviewer, and through one failed check', async () => {
+    expect(await after(true, down, true)).toEqual({ closed: null, stopped: 0, checks: 3 });
+  });
+
+  it('closes for a reconnect after two failed checks in a row', async () => {
+    expect(await after(down, down, true)).toEqual({ closed: LIVE_CLOSE.upstream, stopped: 1, checks: 2 });
+  });
+
+  it('starts counting again after a check that works', async () => {
+    expect((await after(down, true, down)).closed).toBeNull();
+  });
+
+  it('closes for good once the caller is no longer a reviewer', async () => {
+    expect(await after(false, true)).toEqual({ closed: LIVE_CLOSE.forbidden, stopped: 1, checks: 1 });
   });
 });

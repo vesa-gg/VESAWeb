@@ -367,21 +367,38 @@ async function serveLive(
   }
   const stop = relayReviewBoard(client, upstream, seasonId, env.NHOST_ADMIN_SECRET!);
 
-  // Roles can be taken away while the page stays open.
-  const recheck = setInterval(async () => {
+  const stopRechecks = recheckAccess(client, stop, async () => {
+    const roleIds = await rolesFor(actor.id, url, env, ctx);
+    return reviewerCheck(env).can({ roleIds }, 'league_application_reviewer');
+  });
+  client.addEventListener('close', stopRechecks);
+  upstream.addEventListener('close', stopRechecks);
+}
+
+/**
+ * Checks every few minutes that the caller may still see the list: roles can
+ * be taken away while the page stays open. One failed check is let go, as
+ * Discord or Nhost can hiccup. A second in a row closes the connection, and
+ * the page only gets back in once its access can be checked. Returns a
+ * function that stops the checks.
+ */
+export function recheckAccess(client: SocketLike, stop: () => void, allowed: () => Promise<boolean>): () => void {
+  let failures = 0;
+  const end = (code: number, status: number, error: string) => {
+    clearInterval(timer);
+    stop();
+    closeWith(client, code, status, error);
+  };
+  const timer = setInterval(async () => {
     try {
-      const roleIds = await rolesFor(actor.id, url, env, ctx);
-      if (!(await reviewerCheck(env).can({ roleIds }, 'league_application_reviewer'))) {
-        stop();
-        closeWith(client, LIVE_CLOSE.forbidden, 403, 'You no longer have access to applications');
-      }
+      if (await allowed()) failures = 0;
+      else end(LIVE_CLOSE.forbidden, 403, 'You no longer have access to applications');
     } catch (err) {
-      // Discord or Nhost hiccuped: keep serving, try again next time.
       console.warn(`${ROUTE}/live recheck failed:`, err);
+      if (++failures >= 2) end(LIVE_CLOSE.upstream, 502, 'Could not check your access');
     }
   }, RECHECK_MS);
-  client.addEventListener('close', () => clearInterval(recheck));
-  upstream.addEventListener('close', () => clearInterval(recheck));
+  return () => clearInterval(timer);
 }
 
 function reviewerCheck(env: Env): AuthService {
