@@ -85,6 +85,8 @@ export interface ConfirmPlayersResponse {
 /** Messages the live WebSocket sends. */
 export type ReviewLiveMessage =
   | { type: 'board'; rows: ReviewBoardRow[] }
+  /** Hasura's, every 5 seconds: the page reconnects when they stop. */
+  | { type: 'ping' }
   | { type: 'error'; status: number; error: string };
 
 interface Result {
@@ -488,6 +490,7 @@ export function relayReviewBoard(
     JSON.stringify({ type: 'connection_init', payload: { headers: { 'x-hasura-admin-secret': adminSecret } } }),
   );
   upstream.addEventListener('message', (event) => {
+    if (closed) return;
     let message: { type?: string; id?: string; payload?: unknown };
     try {
       message = JSON.parse(String(event.data));
@@ -506,6 +509,7 @@ export function relayReviewBoard(
         return;
       case 'ping':
         upstream.send(JSON.stringify({ type: 'pong' }));
+        client.send(JSON.stringify({ type: 'ping' } satisfies ReviewLiveMessage));
         return;
       case 'next': {
         const payload = message.payload as { data?: unknown; errors?: { message: string }[] };

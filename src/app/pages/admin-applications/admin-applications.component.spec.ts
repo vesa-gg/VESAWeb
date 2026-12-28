@@ -72,6 +72,8 @@ function later<T>() {
 
 describe('AdminApplicationsComponent', () => {
   let live: LiveHandlers;
+  const stopLive = vi.fn();
+  const userId = signal<string | null>('alex');
   const api = {
     list: vi.fn(),
     detail: vi.fn(),
@@ -83,12 +85,14 @@ describe('AdminApplicationsComponent', () => {
     deleteComment: vi.fn(),
     live: vi.fn((_season: string, handlers: LiveHandlers) => {
       live = handlers;
-      return () => {};
+      return stopLive;
     }),
   };
 
   beforeEach(() => {
     vi.useFakeTimers();
+    userId.set('alex');
+    stopLive.mockClear();
     for (const mock of Object.values(api)) mock.mockClear();
     api.list.mockReset().mockResolvedValue(list(['Hawks', 'Owls']));
     api.detail.mockReset().mockImplementation(async (team: string) => ok({ application: application(team), form: { questions: [] } }));
@@ -99,7 +103,7 @@ describe('AdminApplicationsComponent', () => {
         provideRouter([]),
         {
           provide: AuthService,
-          useValue: { ready: Promise.resolve(), signedIn: signal(true), session: signal({ discordId: '1', displayName: 'Alex' }) },
+          useValue: { ready: Promise.resolve(), userId, signedIn: () => userId() !== null, session: signal({ discordId: '1', displayName: 'Alex' }) },
         },
         { provide: ApplicationReviewApiService, useValue: api },
       ],
@@ -109,11 +113,19 @@ describe('AdminApplicationsComponent', () => {
 
   const settle = () => vi.advanceTimersByTimeAsync(0);
 
-  /** The page with its list loaded and live, and Hawks open if asked. */
-  async function open(team?: string) {
+  /** The page with its session restored and its list asked for. */
+  async function create() {
     const fixture = TestBed.createComponent(AdminApplicationsComponent);
     fixture.detectChanges();
     await settle();
+    fixture.detectChanges();
+    await settle();
+    return fixture;
+  }
+
+  /** The page with its list loaded and live, and Hawks open if asked. */
+  async function open(team?: string) {
+    const fixture = await create();
     live.state({ state: 'live' });
     live.board([boardRow('Hawks'), boardRow('Owls')]);
     const page = fixture.componentInstance;
@@ -292,9 +304,7 @@ describe('AdminApplicationsComponent', () => {
 
     /** Hawks open on a page the live list never reached. */
     async function openOffline() {
-      const fixture = TestBed.createComponent(AdminApplicationsComponent);
-      fixture.detectChanges();
-      await settle();
+      const fixture = await create();
       live.state({ state: 'reconnecting', reason: 'offline' });
       const page = fixture.componentInstance;
       await page.select('Hawks');
@@ -392,9 +402,11 @@ describe('AdminApplicationsComponent', () => {
       const ready = later<void>();
       (TestBed.inject(AuthService) as unknown as { ready: Promise<void> }).ready = ready.promise;
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
-      TestBed.createComponent(AdminApplicationsComponent).destroy();
+      const fixture = await create();
+      fixture.destroy();
       ready.answer();
       await settle();
+      TestBed.tick();
       expect(api.list).not.toHaveBeenCalled();
       expect(api.live).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
@@ -404,14 +416,108 @@ describe('AdminApplicationsComponent', () => {
       const slow = later<unknown>();
       api.list.mockReturnValueOnce(slow.promise);
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
-      const fixture = TestBed.createComponent(AdminApplicationsComponent);
-      await settle();
+      const fixture = await create();
       expect(api.list).toHaveBeenCalledOnce();
       fixture.destroy();
       slow.answer(list(['Hawks']));
       await settle();
       expect(api.live).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('signing out', () => {
+    it('stops the live list and clears everything, and signing in again loads it fresh', async () => {
+      const { page, text } = await open('Hawks');
+      page.updateDraft('notes', 'Half written');
+      page.commentText.set('Half a comment');
+      page.setFilter('search', 'haw');
+      userId.set(null);
+      expect(text()).not.toContain('Hawks');
+      expect(stopLive).toHaveBeenCalledOnce();
+      expect(page.items()).toEqual([]);
+      expect(page.seasons()).toEqual([]);
+      expect([page.detail(), page.draft(), page.timeline(), page.selectedTeamId(), page.row()]).toEqual([null, null, null, null, null]);
+      expect(page.commentText()).toBe('');
+      expect(page.filters().search).toBe('');
+
+      const [lists, lives] = [api.list.mock.calls.length, api.live.mock.calls.length];
+      userId.set('sam');
+      text();
+      await settle();
+      expect(api.list.mock.calls.length).toBe(lists + 1);
+      expect(api.live.mock.calls.length).toBe(lives + 1);
+      expect(page.items()).toHaveLength(2);
+      expect(page.draft()?.notes ?? '').toBe('');
+    });
+
+    it('drops answers still on their way', async () => {
+      const { page, text } = await open();
+      const [slowDetail, slowList] = [later<unknown>(), later<unknown>()];
+      api.detail.mockReturnValueOnce(slowDetail.promise);
+      api.list.mockReturnValueOnce(slowList.promise);
+      void page.select('Hawks');
+      page.retryRefresh();
+      userId.set(null);
+      text();
+      slowDetail.answer(ok({ application: application('Hawks'), form: { questions: [] } }));
+      slowList.answer(list(['Hawks']));
+      await settle();
+      expect(page.detail()).toBeNull();
+      expect(page.items()).toEqual([]);
+    });
+
+    it('starts over for someone else signed in from another tab', async () => {
+      const { page, text } = await open('Hawks');
+      page.updateDraft('notes', "Alex's");
+      userId.set('sam');
+      text();
+      expect(page.draft()).toBeNull();
+      await settle();
+      expect(page.items()).toHaveLength(2);
+    });
+  });
+
+  describe('when loading a new change request fails', () => {
+    const withRequest = () =>
+      ok({ application: { ...application('Hawks'), openRequest: { id: 'new', changedFields: [], requestedBy: {} } }, form: { questions: [] } });
+    const requested = () => live.board([boardRow('Hawks', { openRequestId: 'new' }), boardRow('Owls')]);
+    const warning = "This team's change request just changed, and loading it failed";
+
+    it('says so at once, and tries again by itself', async () => {
+      const { page, text } = await open('Hawks');
+      api.detail.mockResolvedValueOnce(failed).mockResolvedValue(withRequest());
+      requested();
+      await settle();
+      expect(text()).toContain(warning);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(page.detail()?.application.openRequest?.id).toBe('new');
+      expect(text()).not.toContain(warning);
+    });
+
+    it('stops after a few tries, and Try again works', async () => {
+      const { page, text } = await open('Hawks');
+      api.detail.mockClear().mockResolvedValue(failed);
+      requested();
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(api.detail).toHaveBeenCalledTimes(4);
+      expect(text()).toContain(warning);
+      api.detail.mockResolvedValue(withRequest());
+      page.retryOpenRequest();
+      await settle();
+      expect(page.detail()?.application.openRequest?.id).toBe('new');
+      expect(text()).not.toContain(warning);
+    });
+
+    it('stops when the application is closed', async () => {
+      const { page } = await open('Hawks');
+      api.detail.mockClear().mockResolvedValue(failed);
+      requested();
+      await settle();
+      page.close();
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(api.detail).toHaveBeenCalledOnce();
+      expect(page.requestError()).toBeNull();
     });
   });
 

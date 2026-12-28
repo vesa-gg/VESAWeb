@@ -208,6 +208,14 @@
                     </div>
                   }
 
+                  @if (requestError(); as error) {
+                    @if (!dropped()) {
+                      <div class="error-banner row-banner" role="alert">
+                        <span>This team's change request just changed, and loading it failed: {{ error }}</span>
+                        <button type="button" class="btn-outline small" (click)="retryOpenRequest()">Try again</button>
+                      </div>
+                    }
+                  }
                   @if (a.openRequest; as request) {
                     <div class="info-banner">
                       <p>

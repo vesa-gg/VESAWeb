@@ -137,13 +137,17 @@ describe('relayReviewBoard', () => {
     expect(JSON.stringify(client.sent)).not.toContain('secret');
   });
 
-  it('answers pings, and never passes on what the browser sends', () => {
-    const { client, upstream } = start();
+  it('answers pings and passes them on, and never passes on what the browser sends', () => {
+    const { client, upstream, stop } = start();
     upstream.emit('message', { type: 'ping' });
     expect(upstream.sent.at(-1)).toEqual({ type: 'pong' });
+    expect(client.sent).toEqual([{ type: 'ping' }]);
     const sent = upstream.sent.length;
     client.emit('message', { type: 'subscribe', payload: { query: '{ players { id } }' } });
     expect(upstream.sent).toHaveLength(sent);
+    stop();
+    upstream.emit('message', { type: 'ping' });
+    expect(client.sent).toHaveLength(1);
   });
 
   it('closes Hasura when the browser leaves, or the relay is stopped', () => {

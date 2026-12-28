@@ -65,6 +65,9 @@ const CLOSE_BAD_REQUEST = 4400;
 const CLOSE_UNAUTHORIZED = 4401;
 const CLOSE_FORBIDDEN = 4403;
 const MAX_BACKOFF_MS = 30_000;
+/** Hasura pings every 5 seconds and the Worker passes it on, so this long without a message means the connection died. */
+const MAX_SILENCE_MS = 30_000;
+const SILENCE_CHECK_MS = 5_000;
 
 /**
  * The review page's calls to the Worker, with the signed-in user's Nhost
@@ -122,6 +125,7 @@ export class ApplicationReviewApiService {
     let socket: WebSocket | null = null;
     let stopped = false;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let silenceTimer: ReturnType<typeof setInterval> | undefined;
     let failures = 0;
 
     const connect = () => {
@@ -130,14 +134,25 @@ export class ApplicationReviewApiService {
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const url = `${protocol}//${window.location.host}${API}/live?season=${encodeURIComponent(seasonId)}`;
       let lastError: string | null = null;
-      socket = new WebSocket(url);
-      socket.addEventListener('open', () => {
+      const ws = new WebSocket(url);
+      socket = ws;
+      ws.addEventListener('open', () => {
         // Browsers can't send headers on a WebSocket: the token is the first message.
         const token = this.nhost.auth.getAccessToken();
-        socket?.send(JSON.stringify({ type: 'auth', token: token ?? '' }));
+        ws.send(JSON.stringify({ type: 'auth', token: token ?? '' }));
       });
-      socket.addEventListener('message', (event) => {
-        if (stopped) return;
+      // By the clock, not by counting checks: timers don't run during sleep.
+      let lastMessage = Date.now();
+      silenceTimer = setInterval(() => {
+        if (Date.now() - lastMessage <= MAX_SILENCE_MS) return;
+        lastError = 'The connection went quiet';
+        // A dead connection can take minutes to report that it closed.
+        onClose();
+        ws.close();
+      }, SILENCE_CHECK_MS);
+      ws.addEventListener('message', (event) => {
+        if (socket !== ws) return;
+        lastMessage = Date.now();
         let message: { type?: string; rows?: ReviewBoardRow[]; error?: string };
         try {
           message = JSON.parse(String(event.data));
@@ -152,14 +167,15 @@ export class ApplicationReviewApiService {
           lastError = message.error ?? null;
         }
       });
-      socket.addEventListener('close', (event) => {
+      const onClose = (code?: number) => {
+        if (socket !== ws) return;
         socket = null;
-        if (stopped) return;
-        if (event.code === CLOSE_FORBIDDEN || event.code === CLOSE_BAD_REQUEST) {
+        clearInterval(silenceTimer);
+        if (code === CLOSE_FORBIDDEN || code === CLOSE_BAD_REQUEST) {
           handlers.state({ state: 'stopped', reason: lastError ?? 'Live updates are off' });
           return;
         }
-        const unauthorized = event.code === CLOSE_UNAUTHORIZED;
+        const unauthorized = code === CLOSE_UNAUTHORIZED;
         if (unauthorized && !this.auth.signedIn()) {
           handlers.state({ state: 'stopped', reason: 'Sign in again to see live updates' });
           return;
@@ -169,7 +185,8 @@ export class ApplicationReviewApiService {
         const reason = unauthorized ? 'Your sign-in is being refreshed' : (lastError ?? 'The connection dropped');
         handlers.state({ state: 'reconnecting', reason });
         retryTimer = setTimeout(connect, Math.min(MAX_BACKOFF_MS, 1000 * 2 ** Math.min(failures, 5)));
-      });
+      };
+      ws.addEventListener('close', (event) => onClose(event.code));
     };
 
     void this.auth.ready.then(connect);
@@ -177,8 +194,10 @@ export class ApplicationReviewApiService {
     return () => {
       stopped = true;
       if (retryTimer) clearTimeout(retryTimer);
-      socket?.close(1000, 'Page closed');
+      clearInterval(silenceTimer);
+      const ws = socket;
       socket = null;
+      ws?.close(1000, 'Page closed');
     };
   }
 

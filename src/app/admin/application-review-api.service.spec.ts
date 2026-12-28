@@ -16,7 +16,11 @@ class FakeSocket extends EventTarget {
   send(data: string) {
     this.sent.push(JSON.parse(data));
   }
-  close() {}
+  closed = false;
+  /** As with a dead connection, no close event follows. */
+  close() {
+    this.closed = true;
+  }
   open() {
     this.dispatchEvent(new Event('open'));
   }
@@ -34,6 +38,7 @@ describe('the live review list', () => {
   const signedIn = signal(true);
   let token: string;
   let states: LiveState[];
+  let stop: () => void;
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -48,7 +53,10 @@ describe('the live review list', () => {
         { provide: NhostService, useValue: { auth: { getAccessToken: () => token } } },
       ],
     });
-    TestBed.inject(ApplicationReviewApiService).live('season', { board: () => {}, state: (state) => states.push(state) });
+    stop = TestBed.inject(ApplicationReviewApiService).live('season', {
+      board: () => {},
+      state: (state) => states.push(state),
+    });
     await vi.advanceTimersByTimeAsync(0);
   });
   afterEach(() => {
@@ -78,6 +86,50 @@ describe('the live review list', () => {
     expect(latest().sent).toEqual([{ type: 'auth', token: 'fresh' }]);
     latest().message({ type: 'board', rows: [] });
     expect(states.at(-1)).toEqual({ state: 'live' });
+  });
+
+  describe('when the connection goes quiet', () => {
+    const goLive = () => {
+      latest().open();
+      latest().message({ type: 'board', rows: [] });
+    };
+
+    it('reconnects, and ignores the old connection', async () => {
+      goLive();
+      const dead = latest();
+      await vi.advanceTimersByTimeAsync(36_000);
+      expect(states.at(-1)).toEqual({ state: 'reconnecting', reason: 'The connection went quiet' });
+      expect(dead.closed).toBe(true);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(FakeSocket.all).toHaveLength(2);
+      goLive();
+      dead.reject(4403, 'Late');
+      expect(states.at(-1)).toEqual({ state: 'live' });
+      expect(FakeSocket.all).toHaveLength(2);
+    });
+
+    it('stays connected while only pings arrive', async () => {
+      goLive();
+      for (let i = 0; i < 60; i++) {
+        await vi.advanceTimersByTimeAsync(5000);
+        latest().message({ type: 'ping' });
+      }
+      expect(FakeSocket.all).toHaveLength(1);
+      expect(states.at(-1)).toEqual({ state: 'live' });
+    });
+
+    it('notices soon after waking from sleep', async () => {
+      goLive();
+      vi.setSystemTime(Date.now() + 60 * 60_000);
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(FakeSocket.all).toHaveLength(2);
+    });
+
+    it('leaves nothing running once stopped', () => {
+      goLive();
+      stop();
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 
   it('stops once signed out', async () => {

@@ -5,8 +5,10 @@ import {
   ElementRef,
   HostListener,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -57,7 +59,7 @@ import {
   type LeagueApplicationForm,
 } from '../../services/league-application.service';
 
-/** Waits before loading the list again after it fails, while it's missing something. */
+/** Waits before loading the list or a change request again after it fails. */
 const REFRESH_RETRY_MS = [3_000, 10_000, 30_000];
 
 const REVIEW_STATUSES = Object.keys(REVIEW_STATUS_LABELS) as ApplicationReviewStatus[];
@@ -140,6 +142,8 @@ export class AdminApplicationsComponent {
   readonly detailError = signal<string | null>(null);
   private readonly activity = signal<Activity | null>(null);
   readonly activityError = signal<string | null>(null);
+  /** The change request shown is out of date, and loading the new one failed. */
+  readonly requestError = signal<string | null>(null);
 
   readonly draft = signal<ReviewDraft | null>(null);
   readonly saving = signal(false);
@@ -206,26 +210,51 @@ export class AdminApplicationsComponent {
   private requestLoad = 0;
   private detailLoad = 0;
   private refreshFailures = 0;
+  /** The Nhost user the page is loaded for. */
+  private loadedFor: string | null = null;
   /** The live row the activity was last loaded for (activityKey). */
   private activitySeen = '';
 
   constructor() {
-    const destroyRef = inject(DestroyRef);
-    destroyRef.onDestroy(() => {
+    inject(DestroyRef).onDestroy(() => {
       this.stopLive?.();
       this.resetRefresh();
       this.listLoad++;
       this.selection++;
     });
-    void this.auth.ready.then(() => {
-      // Left already: loading would bring them back here.
-      if (destroyRef.destroyed) return;
-      this.authReady.set(true);
-      if (this.auth.signedIn()) {
-        const params = this.route.snapshot.queryParamMap;
-        void this.loadList(params.get('season'), params.get('team'));
-      }
+    void this.auth.ready.then(() => this.authReady.set(true));
+    // An effect stops with the page, so leaving before the session is restored loads nothing.
+    effect(() => {
+      const userId = this.authReady() ? this.auth.userId() : null;
+      untracked(() => this.onUserChange(userId));
     });
+  }
+
+  /** Nothing anyone loaded stays on the page, or in memory, once they've signed out. */
+  private onUserChange(userId: string | null): void {
+    if (userId === this.loadedFor) return;
+    this.loadedFor = userId;
+    this.clearSeason();
+    this.seasons.set([]);
+    this.seasonId.set(null);
+    if (!userId) return;
+    const params = this.route.snapshot.queryParamMap;
+    void this.loadList(params.get('season'), params.get('team'));
+  }
+
+  private clearSeason(): void {
+    this.listLoad++;
+    this.resetRefresh();
+    this.closeDetail();
+    this.stopLive?.();
+    this.stopLive = null;
+    this.live.set({ state: 'connecting' });
+    this.loading.set(false);
+    this.loadError.set(null);
+    this.board.set(null);
+    this.applications.set([]);
+    this.forms.set({});
+    this.filters.set(EMPTY_FILTERS);
   }
 
   signIn(): void {
@@ -269,12 +298,7 @@ export class AdminApplicationsComponent {
       select.value = this.seasonId() ?? '';
       return;
     }
-    this.closeDetail();
-    this.stopLive?.();
-    this.stopLive = null;
-    this.board.set(null);
-    this.applications.set([]);
-    this.filters.set(EMPTY_FILTERS);
+    this.clearSeason();
     this.seasonId.set(select.value);
     // So trying again after a failed load doesn't reopen the last season's team.
     this.syncUrl();
@@ -375,6 +399,7 @@ export class AdminApplicationsComponent {
     this.detailError.set(null);
     this.activity.set(null);
     this.activityError.set(null);
+    this.requestError.set(null);
     this.activitySeen = '';
     this.draft.set(null);
     this.saving.set(false);
@@ -403,6 +428,7 @@ export class AdminApplicationsComponent {
       return;
     }
     this.clearSaveProblems();
+    this.requestError.set(null);
     // If the live board moved while this loaded, its row is the newer one.
     const row = this.board() === board ? undefined : this.liveRow();
     this.showDetail(detail.data, row ?? detail.data.application.board);
@@ -475,13 +501,26 @@ export class AdminApplicationsComponent {
       : '';
   }
 
-  private async refreshOpenRequest(teamId: string): Promise<void> {
+  private async refreshOpenRequest(teamId: string, failures = 0): Promise<void> {
     const selection = this.selection;
     const load = ++this.requestLoad;
     const latest = await this.api.detail(teamId);
-    if (selection !== this.selection || load !== this.requestLoad || !latest.ok) return;
+    const current = () => selection === this.selection && load === this.requestLoad;
+    if (!current()) return;
+    if (!latest.ok) {
+      this.requestError.set(latest.error);
+      const wait = REFRESH_RETRY_MS[failures];
+      if (wait) setTimeout(() => current() && void this.refreshOpenRequest(teamId, failures + 1), wait);
+      return;
+    }
+    this.requestError.set(null);
     const { openRequest } = latest.data.application;
     this.detail.update((detail) => detail && { ...detail, application: { ...detail.application, openRequest } });
+  }
+
+  retryOpenRequest(): void {
+    const teamId = this.selectedTeamId();
+    if (teamId) void this.refreshOpenRequest(teamId);
   }
 
   // --- Leaving with unsaved changes ----------------------------------------------
