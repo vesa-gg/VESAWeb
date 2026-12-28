@@ -387,6 +387,34 @@ describe('AdminApplicationsComponent', () => {
     expect(page.commentText()).toBe('Mine');
   });
 
+  describe('leaving while the page starts', () => {
+    it('loads nothing if the session is restored after', async () => {
+      const ready = later<void>();
+      (TestBed.inject(AuthService) as unknown as { ready: Promise<void> }).ready = ready.promise;
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+      TestBed.createComponent(AdminApplicationsComponent).destroy();
+      ready.answer();
+      await settle();
+      expect(api.list).not.toHaveBeenCalled();
+      expect(api.live).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("doesn't go live or change the address if the list arrives after", async () => {
+      const slow = later<unknown>();
+      api.list.mockReturnValueOnce(slow.promise);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+      const fixture = TestBed.createComponent(AdminApplicationsComponent);
+      await settle();
+      expect(api.list).toHaveBeenCalledOnce();
+      fixture.destroy();
+      slow.answer(list(['Hawks']));
+      await settle();
+      expect(api.live).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+  });
+
   it('ignores a slow answer about the change request older than the latest', async () => {
     const { page } = await open('Hawks');
     const slow = later<unknown>();

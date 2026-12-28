@@ -210,13 +210,16 @@ export class AdminApplicationsComponent {
   private activitySeen = '';
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => {
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => {
       this.stopLive?.();
       this.resetRefresh();
       this.listLoad++;
       this.selection++;
     });
     void this.auth.ready.then(() => {
+      // Left already: loading would bring them back here.
+      if (destroyRef.destroyed) return;
       this.authReady.set(true);
       if (this.auth.signedIn()) {
         const params = this.route.snapshot.queryParamMap;

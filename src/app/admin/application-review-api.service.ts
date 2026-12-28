@@ -123,7 +123,6 @@ export class ApplicationReviewApiService {
     let stopped = false;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let failures = 0;
-    let authRetried = false;
 
     const connect = () => {
       if (stopped) return;
@@ -147,7 +146,6 @@ export class ApplicationReviewApiService {
         }
         if (message.type === 'board' && Array.isArray(message.rows)) {
           failures = 0;
-          authRetried = false;
           handlers.state({ state: 'live' });
           handlers.board(message.rows);
         } else if (message.type === 'error') {
@@ -161,16 +159,15 @@ export class ApplicationReviewApiService {
           handlers.state({ state: 'stopped', reason: lastError ?? 'Live updates are off' });
           return;
         }
-        // An expired token: Nhost refreshes it in the background, so try once more.
-        if (event.code === CLOSE_UNAUTHORIZED) {
-          if (authRetried) {
-            handlers.state({ state: 'stopped', reason: lastError ?? 'Sign in again to see live updates' });
-            return;
-          }
-          authRetried = true;
+        const unauthorized = event.code === CLOSE_UNAUTHORIZED;
+        if (unauthorized && !this.auth.signedIn()) {
+          handlers.state({ state: 'stopped', reason: 'Sign in again to see live updates' });
+          return;
         }
         failures++;
-        handlers.state({ state: 'reconnecting', reason: lastError ?? 'The connection dropped' });
+        // An expired token: Nhost refreshes it in the background, so the next try sends the new one.
+        const reason = unauthorized ? 'Your sign-in is being refreshed' : (lastError ?? 'The connection dropped');
+        handlers.state({ state: 'reconnecting', reason });
         retryTimer = setTimeout(connect, Math.min(MAX_BACKOFF_MS, 1000 * 2 ** Math.min(failures, 5)));
       });
     };
