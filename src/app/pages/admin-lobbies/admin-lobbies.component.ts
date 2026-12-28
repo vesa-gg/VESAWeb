@@ -118,16 +118,26 @@ export class AdminLobbiesComponent {
   /** Head of League: lobbies, publishing, reopening and starting rounds. Core checks it too. */
   readonly isHead = computed(() => this.auth.can('manage_seasons'));
   readonly canReview = computed(() => this.auth.can('league_application_reviewer'));
-  /** The latest round, when the one on screen is an earlier one. */
+  /** The latest round, when the one on screen is an earlier one. By round order, not by which started first. */
   readonly laterRound = computed(() => {
     const board = this.board();
     const latest = board?.rounds.at(-1);
-    return board && latest && latest.round > board.round ? latest : null;
+    return board && latest && latest.boardId !== board.boardId ? latest : null;
   });
-  /** The round Head of League can start from the one on screen. */
-  readonly nextRound = computed(() =>
-    this.isHead() && this.published() && !this.laterRound() ? (this.board()?.nextRound ?? null) : null,
-  );
+  /**
+   * The round Head of League can start from the one on screen: the one it
+   * copies, once published. A placement day added late can also be started
+   * from the latest round, which is what the page opens and may be a draft.
+   */
+  readonly nextRound = computed(() => {
+    const board = this.board();
+    const next = board?.nextRound;
+    if (!next?.copies || !this.isHead()) return null;
+    const onSource = next.copies.boardId === board!.boardId;
+    return (onSource && this.published()) || (!onSource && next.late && !this.laterRound())
+      ? { ...next, copies: next.copies }
+      : null;
+  });
   readonly layout = computed(() => {
     const board = this.board();
     const season = this.season();
@@ -536,17 +546,19 @@ export class AdminLobbiesComponent {
     if (await this.run((boardId) => this.api.reopen(boardId))) this.notice.set('Reopened: this round is a draft again.');
   }
 
-  /** Starts the next placement day, or the final divisions, as a copy of this round. */
+  /** Starts the next placement day, or the final divisions, as a copy of the round before it. */
   async startRound(): Promise<void> {
     const seasonId = this.seasonId();
     if (!seasonId) return;
     this.openPanel(null);
+    const late = this.nextRound()?.late;
     const started = await this.run(() => this.api.startRound(seasonId));
     if (!started || this.seasonId() !== seasonId) return;
     await this.openBoard(seasonId, started.round);
     this.notice.set(
       `${started.label} started with ${plural(started.copied, 'team', 'teams')} where they were.` +
-        (started.leftOut.length ? ` Dropped or rejected, so left out: ${started.leftOut.join(', ')}.` : ''),
+        (started.leftOut.length ? ` Dropped or rejected, so left out: ${started.leftOut.join(', ')}.` : '') +
+        (late ? " Later rounds didn't change." : ''),
     );
   }
 

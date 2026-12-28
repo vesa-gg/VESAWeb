@@ -81,11 +81,11 @@
               Reopen for changes
             </button>
           }
-          @if (nextRound(); as next) {
-            <button type="button" class="btn small primary" (click)="openPanel('round')" [disabled]="busy()">
-              Start {{ next.label }}
-            </button>
-          }
+        }
+        @if (nextRound(); as next) {
+          <button type="button" class="btn small primary" (click)="openPanel('round')" [disabled]="busy()">
+            Start {{ next.label }}
+          </button>
         }
         <button
           type="button"
@@ -138,13 +138,24 @@
     }
     @if (panel() === 'round' && nextRound(); as next) {
       <div class="confirm">
-        <span>
-          Start {{ next.label }} as a copy of {{ board()?.label }}? Every team stays where it is, except dropped and
-          rejected ones, which go back to their lists. {{ board()?.label }} stays as a record.
-        </span>
-        <button type="button" class="btn small primary" (click)="startRound()" [disabled]="busy()">
-          Start {{ next.label }}
-        </button>
+        @if (next.copies.status === 'published') {
+          <span>
+            Start {{ next.label }} as a copy of {{ next.copies.label }}? Every team stays where it is there, except
+            dropped and rejected ones, which go back to their lists. {{ next.copies.label }} stays as a record.
+            @if (next.late) {
+              Later rounds don't change. If the day changes the divisions, reopen Final divisions and move the teams
+              there too.
+            }
+          </span>
+          <button type="button" class="btn small primary" (click)="startRound()" [disabled]="busy()">
+            Start {{ next.label }}
+          </button>
+        } @else {
+          <span>{{ next.label }} starts as a copy of {{ next.copies.label }}, which has to be published first.</span>
+          <button type="button" class="btn small primary" (click)="openRound(next.copies.round)">
+            Open {{ next.copies.label }}
+          </button>
+        }
         <button type="button" class="btn small ghost" (click)="openPanel(null)">Cancel</button>
       </div>
     }

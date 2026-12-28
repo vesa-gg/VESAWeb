@@ -53,7 +53,13 @@ const board = (overrides: Partial<LobbyBoardLive> = {}): LobbyBoardLive => ({
   placements: [{ teamId: 'a', lobbyId: 'l1', rank: 1, placedByName: 'Alice', updatedAt: '2026-12-16T00:00:00Z' }],
   claims: [],
   rounds: [round(1, 'draft')],
-  nextRound: { kind: 'placement', matchDayId: 'd2', label: 'Placement Day 2' },
+  nextRound: {
+    kind: 'placement',
+    matchDayId: 'd2',
+    label: 'Placement Day 2',
+    copies: round(1, 'published'),
+    late: false,
+  },
   log: [],
   ...overrides,
 });
@@ -208,11 +214,55 @@ describe('AdminLobbiesComponent', () => {
   });
 
   it('warns on an earlier round, which can still be reopened', async () => {
-    loaded = board({ status: 'published', rounds: [round(1, 'published'), round(2, 'draft')] });
+    loaded = board({
+      status: 'published',
+      rounds: [round(1, 'published'), round(2, 'draft')],
+      nextRound: { ...board().nextRound!, matchDayId: 'd3', label: 'Placement Day 3', copies: round(2, 'draft') },
+    });
     await open();
     expect(text()).toContain('This is an earlier round: Placement Day 2 has started');
     expect(buttons()).toContain('Reopen for changes');
-    expect(buttons()).not.toContain('Start Placement Day 2');
+    expect(buttons()).not.toContain('Start Placement Day 3');
+  });
+
+  describe('with a placement day added after Final divisions started', () => {
+    const final = { boardId: 'b2', round: 2, kind: 'divisions', matchDayId: null, label: 'Final divisions' } as const;
+    const onFinal = (copied: 'draft' | 'published') =>
+      board({
+        ...final,
+        status: 'draft',
+        rounds: [round(1, copied), { ...final, status: 'draft' }],
+        nextRound: { ...board().nextRound!, copies: round(1, copied), late: true },
+      });
+
+    it('starts it from the draft Final divisions, saying what it copies', async () => {
+      loaded = onFinal('published');
+      await open();
+      click('Start Placement Day 2');
+      expect(text()).toContain('as a copy of Placement Day 1?');
+      expect(text()).toContain("Later rounds don't change");
+      // Started third, but it comes before Final divisions.
+      const added = { ...round(2, 'draft'), boardId: 'b3', round: 3 };
+      api.startRound.mockResolvedValue({ ok: true, value: { ...added, copied: 1, leftOut: [] } });
+      loaded = board({
+        ...added,
+        rounds: [round(1, 'published'), added, { ...final, status: 'draft' }],
+        nextRound: null,
+      });
+      page().querySelector<HTMLButtonElement>('.confirm .primary')!.click();
+      await vi.waitFor(() => expect(fixture.componentInstance.notice()).toContain("Later rounds didn't change"));
+      fixture.detectChanges();
+      expect(text()).toContain('This is an earlier round: Final divisions has started');
+    });
+
+    it('asks to publish the round it copies first', async () => {
+      loaded = onFinal('draft');
+      await open();
+      click('Start Placement Day 2');
+      expect(text()).toContain('Placement Day 1, which has to be published first');
+      click('Open Placement Day 1');
+      await vi.waitFor(() => expect(api.load).toHaveBeenLastCalledWith('s', 1));
+    });
   });
 
   it('copies Discord IDs for /role-assign from a published round and lists players without one', async () => {
