@@ -46,7 +46,7 @@ export const REVIEW_STATUS_LABELS: Record<ApplicationReviewStatus, string> = {
   pending: 'Pending review',
   accepted: 'Accepted',
   waitlisted: 'Waitlisted',
-  rejected: 'Not accepted',
+  rejected: 'Rejected',
 };
 
 /**
