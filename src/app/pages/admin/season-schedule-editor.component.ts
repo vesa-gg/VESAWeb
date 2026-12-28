@@ -13,6 +13,7 @@ import {
   type MatchDayForm,
   type MatchDayType,
 } from '../../admin/season-schedule';
+import { FieldValueDirective } from './field-value.directive';
 import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
 
 /**
@@ -22,6 +23,7 @@ import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
  */
 @Component({
   selector: 'app-season-schedule-editor',
+  imports: [FieldValueDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset>
@@ -33,7 +35,7 @@ import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
               @if (day.type === 'placement') {
                 <strong>{{ names()[i] }}</strong>
                 <input type="datetime-local" [attr.aria-label]="names()[i] + ' start, every division'"
-                  [value]="day.times.Division1" (input)="setAll(i, $event)" />
+                  [appFieldValue]="day.times.Division1" (input)="setAll(i, $event)" />
               } @else {
                 <button type="button" class="toggle" [attr.aria-expanded]="open() === i" (click)="toggle(i)">
                   <strong>{{ names()[i] }}</strong>
@@ -74,7 +76,7 @@ import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
                 @for (division of divisions; track division) {
                   <div class="field">
                     <label [for]="'day-' + i + '-' + division">{{ label(division) }}</label>
-                    <input [id]="'day-' + i + '-' + division" type="datetime-local" [value]="day.times[division]"
+                    <input [id]="'day-' + i + '-' + division" type="datetime-local" [appFieldValue]="day.times[division]"
                       (input)="setOne(i, division, $event)" />
                   </div>
                 }
