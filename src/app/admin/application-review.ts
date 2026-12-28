@@ -76,7 +76,7 @@ export const TIMING_LABELS: Record<LeagueSignupTiming, string> = {
 };
 
 /** The same moment, however each side writes it ("Z" or "+00:00"). */
-function sameInstant(a: string | null | undefined, b: string | null | undefined): boolean {
+export function sameInstant(a: string | null | undefined, b: string | null | undefined): boolean {
   if (!a || !b) return !a && !b;
   return a === b || new Date(a).getTime() === new Date(b).getTime();
 }

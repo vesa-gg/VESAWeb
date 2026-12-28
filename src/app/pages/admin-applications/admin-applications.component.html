@@ -318,7 +318,7 @@
                           @if (savedMessage()) {
                             {{ savedMessage() }}
                           } @else if (a.reviewedAt) {
-                            Last reviewed {{ a.reviewedAt | date: 'MMM d, h:mm a' }}@if (a.board.reviewedBy; as by) { by {{ isMe(by) ? 'you' : name(by) }} }
+                            Last reviewed {{ a.reviewedAt | date: 'MMM d, h:mm a' }}@if (lastReviewer(); as by) { by {{ isMe(by) ? 'you' : name(by) }} }
                           } @else {
                             Not reviewed yet
                           }

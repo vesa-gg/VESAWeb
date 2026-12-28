@@ -34,6 +34,7 @@ import {
   mergeBoard,
   rebaseDraft,
   reviewerName,
+  sameInstant,
   scoreOf,
   scoreProblem,
   sortItems,
@@ -565,6 +566,7 @@ export class AdminApplicationsComponent {
       // A review covers everything the team had changed.
       changesSinceReview: flagOnly ? current.application.changesSinceReview : null,
     };
+    if (!flagOnly) saved.board = { ...saved.board, reviewedAt: saved.reviewedAt, reviewedBy: this.me() };
     this.showDetail({ ...current, application: saved }, this.savedRow(saved, flagOnly));
     this.savedMessage.set(
       flagOnly
@@ -574,6 +576,13 @@ export class AdminApplicationsComponent {
     // The live board brings this about otherwise.
     if (this.live().state !== 'live') void this.loadActivity();
   }
+
+  /** Who made the review the form shows: only a name that goes with its time. */
+  readonly lastReviewer = computed(() => {
+    const application = this.detail()?.application;
+    if (!application) return null;
+    return [application.board, this.row()].find((row) => sameInstant(row?.reviewedAt, application.reviewedAt))?.reviewedBy ?? null;
+  });
 
   /** The list row after a save: the row as it is now, with only what the save changed. */
   private savedRow(saved: OpenedApplication, flagOnly: boolean): ReviewBoardRow {

@@ -61,7 +61,7 @@ const comment = (id: string) =>
 const ok = <T>(data: T) => ({ ok: true as const, data });
 const failed = { ok: false as const, status: 502, error: 'Something went wrong' };
 const list = (teams: string[], seasonId = 'one') =>
-  ok({ seasons: [], seasonId, applications: teams.map((team) => application(team)), forms: {} });
+  ok({ seasons: [{ id: seasonId, name: 'S15', applicationCount: teams.length }], seasonId, applications: teams.map((team) => application(team)), forms: {} });
 
 /** A promise the test answers when it wants to. */
 function later<T>() {
@@ -150,6 +150,45 @@ describe('AdminApplicationsComponent', () => {
       answer.answer(ok({ ...saved, reviewedAt: '2026-12-20T05:00:00Z', updatedAt: '2026-12-14T05:00:00Z' }));
       await saving;
       expect(rowOf(page, 'Hawks')?.reviewStatus).toBe('waitlisted');
+    });
+  });
+
+  describe('who reviewed last', () => {
+    const sam = { playerId: 's', discordId: '2', name: 'Sam' };
+    const alex = { playerId: 'a', discordId: '1', name: 'Alex' };
+    const bySam = { reviewedAt: '2026-12-19T05:00:00Z', reviewedBy: sam };
+
+    /** The "Last reviewed" line, with the draft as loaded. */
+    const lastReviewed = (fixture: Awaited<ReturnType<typeof open>>['fixture']) => {
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ').match(/Last reviewed .{0,40}/)?.[0];
+    };
+
+    it("is you after you save over someone else's review", async () => {
+      api.detail.mockResolvedValue(ok({ application: application('Hawks', bySam), form: { questions: [] } }));
+      const { fixture, page } = await open('Hawks');
+      expect(lastReviewed(fixture)).toContain('by Sam');
+
+      const reviewedAt = '2026-12-20T05:00:00Z';
+      api.review.mockResolvedValue(
+        ok({ reviewStatus: 'accepted', vesaAffinityScore: null, reviewNotes: null, revisitAfterPlacements: false, reviewedAt, updatedAt: reviewedAt }),
+      );
+      page.updateDraft('reviewStatus', 'accepted');
+      await page.save();
+      page.savedMessage.set(null);
+      expect(lastReviewed(fixture)).toContain('by you');
+      expect(page.detail()?.application.board).toMatchObject({ reviewedAt, reviewedBy: { discordId: '1' } });
+    });
+
+    it('never puts one review\'s time with another\'s name', async () => {
+      // Alex's review landed after the board was read, before the application was.
+      const opened = { ...application('Hawks', bySam), reviewedAt: '2026-12-20T05:00:00Z' };
+      api.detail.mockResolvedValue(ok({ application: opened, form: { questions: [] } }));
+      const { fixture } = await open('Hawks');
+      expect(lastReviewed(fixture)).not.toContain('Sam');
+      live.board([boardRow('Hawks', { reviewedAt: '2026-12-20T05:00:00+00:00', reviewedBy: alex }), boardRow('Owls')]);
+      expect(lastReviewed(fixture)).toContain('by you');
     });
   });
 
