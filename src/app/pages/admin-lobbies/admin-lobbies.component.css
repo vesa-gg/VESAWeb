@@ -160,7 +160,7 @@ select, input {
 }
 .column.pool { overflow-y: auto; }
 .lobby-head { flex-wrap: wrap; }
-.counts-as { flex: 1; color: var(--vesa-faint); font-size: 11px; }
+.counts-as { flex: 1; white-space: nowrap; color: var(--vesa-faint); font-size: 11px; }
 .column.drop-target { border-color: var(--vesa-cyan); }
 .column-head {
   display: flex;
@@ -204,9 +204,9 @@ select, input {
 .team .name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team .elo { font-family: var(--font-mono); font-size: 12px; color: var(--vesa-cyan); font-variant-numeric: tabular-nums; }
 .team .players { color: var(--vesa-dim); font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
-.badges { display: flex; flex-wrap: wrap; gap: 4px; min-height: 18px; flex: 1; min-width: 0; }
-.actions { display: flex; gap: 4px; align-items: center; flex: 0 0 auto; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; min-height: 18px; }
+.actions { display: flex; gap: 4px; align-items: center; flex: 0 0 auto; margin-left: auto; }
 .badge {
   font-family: var(--font-mono);
   font-size: 10px;
