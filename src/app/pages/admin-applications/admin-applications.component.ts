@@ -204,6 +204,7 @@ export class AdminApplicationsComponent {
   private refreshLoad = 0;
   private activityLoad = 0;
   private requestLoad = 0;
+  private detailLoad = 0;
   private refreshFailures = 0;
   /** The live row the activity was last loaded for (activityKey). */
   private activitySeen = '';
@@ -385,18 +386,20 @@ export class AdminApplicationsComponent {
     const teamId = this.selectedTeamId();
     if (!teamId) return;
     const selection = this.selection;
+    const load = ++this.detailLoad;
     this.detailLoading.set(true);
     this.detailError.set(null);
+    this.savedMessage.set(null);
     this.requestLoad++;
     const board = this.board();
     const [detail] = await Promise.all([this.api.detail(teamId), this.loadActivity()]);
-    if (selection !== this.selection) return;
+    if (selection !== this.selection || load !== this.detailLoad) return;
     this.detailLoading.set(false);
     if (!detail.ok) {
       this.detailError.set(detail.error);
       return;
     }
-    this.clearSaveState();
+    this.clearSaveProblems();
     // If the live board moved while this loaded, its row is the newer one.
     const row = this.board() === board ? undefined : this.liveRow();
     this.showDetail(detail.data, row ?? detail.data.application.board);
@@ -435,6 +438,18 @@ export class AdminApplicationsComponent {
     }
     this.activityError.set(null);
     this.activity.set({ history: history.data, comments: comments.data });
+    if (this.live().state !== 'live') {
+      this.setCommentCount(teamId, comments.data.filter((comment) => !comment.deletedAt).length);
+    }
+  }
+
+  /** The live board brings the count otherwise. */
+  private setCommentCount(teamId: string, commentCount: number): void {
+    const counted = <T extends ApplicationForReview>(application: T): T =>
+      application.teamId === teamId ? { ...application, board: { ...application.board, commentCount } } : application;
+    this.board.update((rows) => rows && rows.map((row) => (row.teamId === teamId ? { ...row, commentCount } : row)));
+    this.applications.update((applications) => applications.map(counted));
+    this.detail.update((detail) => detail && { ...detail, application: counted(detail.application) });
   }
 
   /** After the live board changes: keeps the open application's timeline and change request current. */
@@ -491,8 +506,12 @@ export class AdminApplicationsComponent {
   }
 
   private clearSaveState(): void {
-    this.saveError.set(null);
     this.savedMessage.set(null);
+    this.clearSaveProblems();
+  }
+
+  private clearSaveProblems(): void {
+    this.saveError.set(null);
     this.confirmPlayers.set(null);
     this.showScoreProblem.set(false);
   }
@@ -566,8 +585,11 @@ export class AdminApplicationsComponent {
       // A review covers everything the team had changed.
       changesSinceReview: flagOnly ? current.application.changesSinceReview : null,
     };
-    if (!flagOnly) saved.board = { ...saved.board, reviewedAt: saved.reviewedAt, reviewedBy: this.me() };
+    // Without the live board, the list shows this row.
+    saved.board = this.withSave(saved.board, saved, flagOnly);
     this.showDetail({ ...current, application: saved }, this.savedRow(saved, flagOnly));
+    // A reload under way may have read the application before this save.
+    if (this.detailLoading()) void this.loadDetail();
     this.savedMessage.set(
       flagOnly
         ? `Saved: ${saved.revisitAfterPlacements ? 'marked to revisit after placements' : 'flag cleared'}`
@@ -587,9 +609,15 @@ export class AdminApplicationsComponent {
   /** The list row after a save: the row as it is now, with only what the save changed. */
   private savedRow(saved: OpenedApplication, flagOnly: boolean): ReviewBoardRow {
     const row = this.row() ?? saved.board;
-    if (flagOnly) return { ...row, revisitAfterPlacements: saved.revisitAfterPlacements };
     // The live board already has this review, or a later one.
-    if (row.reviewedAt && saved.reviewedAt && Date.parse(row.reviewedAt) >= Date.parse(saved.reviewedAt)) return row;
+    if (!flagOnly && row.reviewedAt && saved.reviewedAt && Date.parse(row.reviewedAt) >= Date.parse(saved.reviewedAt)) {
+      return row;
+    }
+    return this.withSave(row, saved, flagOnly);
+  }
+
+  private withSave(row: ReviewBoardRow, saved: OpenedApplication, flagOnly: boolean): ReviewBoardRow {
+    if (flagOnly) return { ...row, revisitAfterPlacements: saved.revisitAfterPlacements };
     return {
       ...row,
       updatedAt: saved.updatedAt,

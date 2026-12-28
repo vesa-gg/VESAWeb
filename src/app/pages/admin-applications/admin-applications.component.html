@@ -385,7 +385,7 @@
                     <label class="field">
                       <span class="label">Add a comment (teams never see it)</span>
                       <textarea class="input" rows="2" maxlength="2000" [ngModel]="commentText()"
-                        (ngModelChange)="commentText.set($event)" (keydown)="onCommentKey($event)"
+                        (ngModelChange)="commentText.set($event)" [readonly]="commentSaving()" (keydown)="onCommentKey($event)"
                         [class.input-error]="commentError()" [attr.aria-invalid]="!!commentError()"></textarea>
                     </label>
                     @if (commentError(); as error) { <p class="error-banner" role="alert">{{ error }}</p> }

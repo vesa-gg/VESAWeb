@@ -287,6 +287,106 @@ describe('AdminApplicationsComponent', () => {
     });
   });
 
+  describe('without the live list', () => {
+    const reviewed = { reviewStatus: 'accepted', vesaAffinityScore: 7, reviewNotes: null, revisitAfterPlacements: false, reviewedAt: '2026-12-20T05:00:00Z', updatedAt: '2026-12-14T05:00:00Z' };
+
+    /** Hawks open on a page the live list never reached. */
+    async function openOffline() {
+      const fixture = TestBed.createComponent(AdminApplicationsComponent);
+      fixture.detectChanges();
+      await settle();
+      live.state({ state: 'reconnecting', reason: 'offline' });
+      const page = fixture.componentInstance;
+      await page.select('Hawks');
+      return page;
+    }
+
+    it('shows a saved review in the list, its counts and its filters', async () => {
+      const page = await openOffline();
+      api.review.mockResolvedValue(ok(reviewed));
+      page.updateDraft('reviewStatus', 'accepted');
+      await page.save();
+      expect(rowOf(page, 'Hawks')).toMatchObject({ reviewStatus: 'accepted', vesaAffinityScore: 7, reviewedBy: { discordId: '1' } });
+      expect(page.counts()).toMatchObject({ accepted: 1, pending: 1 });
+      page.setFilter('status', 'accepted');
+      expect(page.items().map((item) => item.board.teamId)).toEqual(['Hawks']);
+    });
+
+    it('shows a saved flag in the list', async () => {
+      const page = await openOffline();
+      api.setRevisit.mockResolvedValue(ok({ ...reviewed, reviewStatus: 'pending', vesaAffinityScore: null, reviewedAt: null, revisitAfterPlacements: true }));
+      page.updateDraft('revisit', true);
+      await page.save();
+      expect(rowOf(page, 'Hawks')).toMatchObject({ revisitAfterPlacements: true, reviewStatus: 'pending', reviewedBy: null });
+    });
+
+    it('counts a comment just posted, and not a deleted one', async () => {
+      const page = await openOffline();
+      api.addComment.mockResolvedValue(ok(comment('mine')));
+      api.comments.mockResolvedValue(ok([comment('mine'), { ...comment('gone'), deletedAt: '2026-12-20T05:00:00Z' }]));
+      page.commentText.set('mine');
+      await page.addComment();
+      await settle();
+      expect(rowOf(page, 'Hawks')?.commentCount).toBe(1);
+
+      api.review.mockResolvedValue(ok(reviewed));
+      page.updateDraft('reviewStatus', 'accepted');
+      await page.save();
+      expect(rowOf(page, 'Hawks')).toMatchObject({ reviewStatus: 'accepted', commentCount: 1 });
+    });
+  });
+
+  describe('a reload that a save overtakes', () => {
+    const before = application('Hawks');
+    const savedReview = { reviewStatus: 'accepted', vesaAffinityScore: 7, reviewNotes: 'Good', revisitAfterPlacements: false, reviewedAt: '2026-12-20T05:00:00Z', updatedAt: '2026-12-14T05:00:00Z' };
+    const savedFlag = { ...savedReview, reviewStatus: 'pending', vesaAffinityScore: null, reviewNotes: null, reviewedAt: null, revisitAfterPlacements: true };
+
+    for (const [what, saved, edit] of [
+      ['review', savedReview, ['reviewStatus', 'accepted']],
+      ['flag', savedFlag, ['revisit', true]],
+    ] as const) {
+      it(`doesn't put the old ${what} back, and loads again`, async () => {
+        const { page } = await open('Hawks');
+        const slow = later<unknown>();
+        api.detail
+          .mockReturnValueOnce(slow.promise)
+          .mockResolvedValue(ok({ application: { ...before, ...saved, teamName: 'Hawks II' }, form: { questions: [] } }));
+        const reloading = page.loadDetail();
+        api.review.mockResolvedValue(ok(saved));
+        api.setRevisit.mockResolvedValue(ok(saved));
+        page.updateDraft(edit[0], edit[1]);
+        await page.save();
+        slow.answer(ok({ application: before, form: { questions: [] } }));
+        await reloading;
+        await settle();
+        expect(page.draft()).toMatchObject({ reviewStatus: saved.reviewStatus, notes: saved.reviewNotes ?? '', revisit: saved.revisitAfterPlacements });
+        expect(page.detail()?.application).toMatchObject({ teamName: 'Hawks II', reviewStatus: saved.reviewStatus });
+        expect(page.savedMessage()).toContain('Saved');
+        expect(page.detailLoading()).toBe(false);
+      });
+    }
+  });
+
+  it("can't be typed in while a comment posts, and still warns before leaving", async () => {
+    const { fixture, page } = await open('Hawks');
+    const commentBox = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('textarea')].at(-1)!;
+    const answer = later<unknown>();
+    api.addComment.mockReturnValue(answer.promise);
+    page.commentText.set('Mine');
+    const posting = page.addComment();
+    fixture.detectChanges();
+    expect(commentBox().readOnly).toBe(true);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    expect(page.canLeave()).toBe(false);
+    confirm.mockRestore();
+
+    answer.answer(failed);
+    await posting;
+    fixture.detectChanges();
+    expect(commentBox().readOnly).toBe(false);
+    expect(page.commentText()).toBe('Mine');
+  });
+
   it('ignores a slow answer about the change request older than the latest', async () => {
     const { page } = await open('Hawks');
     const slow = later<unknown>();
