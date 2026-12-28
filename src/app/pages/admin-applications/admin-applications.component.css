@@ -69,7 +69,8 @@ textarea.input { resize: vertical; }
   .layout.has-detail .list-pane { display: none; }
 }
 .list-pane { display: flex; flex-direction: column; gap: 0.75rem; }
-.layout.has-detail .list-pane { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+/* Stays beside the application, below the sticky 94px site header. */
+.layout.has-detail .list-pane { position: sticky; top: 110px; max-height: calc(100vh - 126px); overflow: auto; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
