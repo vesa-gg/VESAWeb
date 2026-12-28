@@ -194,6 +194,18 @@ describe('AdminApplicationsComponent', () => {
       expect(page.draft()?.notes).toBe('Half written');
     });
 
+    it('loads again for a change that arrives while the list is loading', async () => {
+      const { page } = await open();
+      const slow = later<unknown>();
+      api.list.mockReturnValueOnce(slow.promise).mockResolvedValue(list(['Hawks', 'Owls', 'Foxes', 'Wolves']));
+      live.board(withNew());
+      await vi.advanceTimersByTimeAsync(1600);
+      live.board([...withNew(), boardRow('Wolves')]);
+      slow.answer(list(['Hawks', 'Owls', 'Foxes']));
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(rowOf(page, 'Wolves')).toBeDefined();
+    });
+
     it('stops trying when the page closes', async () => {
       const { fixture } = await open();
       api.list.mockResolvedValue(failed);

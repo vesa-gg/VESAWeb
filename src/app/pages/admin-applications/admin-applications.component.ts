@@ -338,7 +338,9 @@ export class AdminApplicationsComponent {
       else this.refreshError.set(result.error);
       return;
     }
-    this.resetRefresh();
+    this.refreshFailures = 0;
+    this.refreshError.set(null);
+    // A reload already waiting stays: it's for a change this answer may have missed.
     this.applications.set(result.data.applications);
     this.forms.set(result.data.forms);
     this.seasons.set(result.data.seasons);
