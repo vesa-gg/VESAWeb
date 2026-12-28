@@ -56,6 +56,9 @@ import {
   type LeagueApplicationForm,
 } from '../../services/league-application.service';
 
+/** Waits before loading the list again after it fails, while it's missing something. */
+const REFRESH_RETRY_MS = [3_000, 10_000, 30_000];
+
 const REVIEW_STATUSES = Object.keys(REVIEW_STATUS_LABELS) as ApplicationReviewStatus[];
 
 /** What was said and done about the open application. */
@@ -107,6 +110,8 @@ export class AdminApplicationsComponent {
   readonly authReady = signal(false);
   readonly loading = signal(false);
   readonly loadError = signal<string | null>(null);
+  /** The list is missing a new team or changed answers, and loading it again kept failing. */
+  readonly refreshError = signal<string | null>(null);
 
   // --- The list ---
   readonly seasons = signal<LeagueApplicationSeason[]>([]);
@@ -194,13 +199,18 @@ export class AdminApplicationsComponent {
   /** Bumped on every list load and selection, so slow answers for an earlier one are dropped. */
   private listLoad = 0;
   private selection = 0;
+  /** Bumped on every request of its kind, so only the latest answer is used. */
+  private refreshLoad = 0;
+  private activityLoad = 0;
+  private requestLoad = 0;
+  private refreshFailures = 0;
   /** The live row the activity was last loaded for (activityKey). */
   private activitySeen = '';
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.stopLive?.();
-      if (this.refreshTimer) clearTimeout(this.refreshTimer);
+      this.resetRefresh();
       this.listLoad++;
       this.selection++;
     });
@@ -222,6 +232,7 @@ export class AdminApplicationsComponent {
 
   private async loadList(seasonId: string | null, openTeamId: string | null = null): Promise<void> {
     const load = ++this.listLoad;
+    this.resetRefresh();
     this.loading.set(true);
     this.loadError.set(null);
     const result = await this.api.list(seasonId);
@@ -260,6 +271,8 @@ export class AdminApplicationsComponent {
     this.applications.set([]);
     this.filters.set(EMPTY_FILTERS);
     this.seasonId.set(select.value);
+    // So trying again after a failed load doesn't reopen the last season's team.
+    this.syncUrl();
     void this.loadList(select.value);
   }
 
@@ -289,21 +302,43 @@ export class AdminApplicationsComponent {
 
   private onBoard(rows: ReviewBoardRow[]): void {
     this.board.set(rows);
-    if (this.merged().outOfDate && !this.refreshTimer) {
-      // Wait a moment: several teams can change at once near a deadline.
-      this.refreshTimer = setTimeout(() => {
-        this.refreshTimer = null;
-        void this.refreshList();
-      }, 1500);
-    }
+    // Wait a moment: several teams can change at once near a deadline.
+    if (this.merged().outOfDate) this.scheduleRefresh(1500);
     this.refreshOpenApplication();
+  }
+
+  private scheduleRefresh(wait: number): void {
+    this.refreshTimer ??= setTimeout(() => {
+      this.refreshTimer = null;
+      void this.refreshList();
+    }, wait);
+  }
+
+  private resetRefresh(): void {
+    if (this.refreshTimer) clearTimeout(this.refreshTimer);
+    this.refreshTimer = null;
+    this.refreshFailures = 0;
+    this.refreshError.set(null);
+  }
+
+  retryRefresh(): void {
+    this.resetRefresh();
+    void this.refreshList();
   }
 
   /** Loads the season's applications again, leaving the open one as it is. */
   private async refreshList(): Promise<void> {
     const load = this.listLoad;
+    const refresh = ++this.refreshLoad;
     const result = await this.api.list(this.seasonId());
-    if (load !== this.listLoad || !result.ok) return;
+    if (load !== this.listLoad || refresh !== this.refreshLoad) return;
+    if (!result.ok) {
+      const wait = REFRESH_RETRY_MS[this.refreshFailures++];
+      if (wait) this.scheduleRefresh(wait);
+      else this.refreshError.set(result.error);
+      return;
+    }
+    this.resetRefresh();
     this.applications.set(result.data.applications);
     this.forms.set(result.data.forms);
     this.seasons.set(result.data.seasons);
@@ -349,6 +384,8 @@ export class AdminApplicationsComponent {
     const selection = this.selection;
     this.detailLoading.set(true);
     this.detailError.set(null);
+    this.requestLoad++;
+    const board = this.board();
     const [detail] = await Promise.all([this.api.detail(teamId), this.loadActivity()]);
     if (selection !== this.selection) return;
     this.detailLoading.set(false);
@@ -357,19 +394,21 @@ export class AdminApplicationsComponent {
       return;
     }
     this.clearSaveState();
-    this.showDetail(detail.data);
+    // If the live board moved while this loaded, its row is the newer one.
+    const row = this.board() === board ? undefined : this.liveRow();
+    this.showDetail(detail.data, row ?? detail.data.application.board);
     // Anything that came in while it loaded.
     this.refreshOpenApplication();
   }
 
-  private showDetail(detail: ReviewDetailResponse): void {
+  /** `board` is the application's list row: the newest there is, which `detail` may not have. */
+  private showDetail(detail: ReviewDetailResponse, board: ReviewBoardRow): void {
     const before = this.detail();
     const draft = this.draft();
     const now = draftOf(detail.application);
     this.draft.set(before && draft ? rebaseDraft(draft, draftOf(before.application), now) : now);
     this.detail.set(detail);
     // The list shows it too, at once: the live board can be a moment behind.
-    const { board } = detail.application;
     this.board.update((rows) => rows && rows.map((row) => (row.teamId === board.teamId ? board : row)));
     this.applications.update((applications) =>
       applications.map((application) =>
@@ -383,9 +422,10 @@ export class AdminApplicationsComponent {
     const teamId = this.selectedTeamId();
     if (!teamId) return;
     const selection = this.selection;
+    const load = ++this.activityLoad;
     this.activitySeen = this.activityKey();
     const [history, comments] = await Promise.all([this.api.history(teamId), this.api.comments(teamId)]);
-    if (selection !== this.selection) return;
+    if (selection !== this.selection || load !== this.activityLoad) return;
     if (!history.ok || !comments.ok) {
       this.activityError.set(!history.ok ? history.error : !comments.ok ? comments.error : null);
       return;
@@ -400,7 +440,8 @@ export class AdminApplicationsComponent {
     const detail = this.detail();
     if (!row || !detail) return;
     if (this.activityKey() !== this.activitySeen) void this.loadActivity();
-    if (row.openRequestId !== (detail.application.openRequest?.id ?? null)) {
+    // A reload under way brings the request too, and comes back here after.
+    if (!this.detailLoading() && row.openRequestId !== (detail.application.openRequest?.id ?? null)) {
       void this.refreshOpenRequest(detail.application.teamId);
     }
   }
@@ -415,8 +456,9 @@ export class AdminApplicationsComponent {
 
   private async refreshOpenRequest(teamId: string): Promise<void> {
     const selection = this.selection;
+    const load = ++this.requestLoad;
     const latest = await this.api.detail(teamId);
-    if (selection !== this.selection || !latest.ok) return;
+    if (selection !== this.selection || load !== this.requestLoad || !latest.ok) return;
     const { openRequest } = latest.data.application;
     this.detail.update((detail) => detail && { ...detail, application: { ...detail.application, openRequest } });
   }
@@ -513,23 +555,15 @@ export class AdminApplicationsComponent {
       }
       return;
     }
+    // The change request may have moved while this saved.
+    const current = this.detail() ?? detail;
     const saved: OpenedApplication = {
-      ...application,
+      ...current.application,
       ...result.data,
       // A review covers everything the team had changed.
-      changesSinceReview: flagOnly ? application.changesSinceReview : null,
+      changesSinceReview: flagOnly ? current.application.changesSinceReview : null,
     };
-    saved.board = {
-      ...application.board,
-      updatedAt: saved.updatedAt,
-      reviewStatus: saved.reviewStatus,
-      vesaAffinityScore: saved.vesaAffinityScore,
-      revisitAfterPlacements: saved.revisitAfterPlacements,
-      reviewedAt: saved.reviewedAt,
-      reviewedBy: flagOnly ? application.board.reviewedBy : this.me(),
-      changedSinceReview: !!saved.changesSinceReview,
-    };
-    this.showDetail({ ...detail, application: saved });
+    this.showDetail({ ...current, application: saved }, this.savedRow(saved, flagOnly));
     this.savedMessage.set(
       flagOnly
         ? `Saved: ${saved.revisitAfterPlacements ? 'marked to revisit after placements' : 'flag cleared'}`
@@ -537,6 +571,24 @@ export class AdminApplicationsComponent {
     );
     // The live board brings this about otherwise.
     if (this.live().state !== 'live') void this.loadActivity();
+  }
+
+  /** The list row after a save: the row as it is now, with only what the save changed. */
+  private savedRow(saved: OpenedApplication, flagOnly: boolean): ReviewBoardRow {
+    const row = this.row() ?? saved.board;
+    if (flagOnly) return { ...row, revisitAfterPlacements: saved.revisitAfterPlacements };
+    // The live board already has this review, or a later one.
+    if (row.reviewedAt && saved.reviewedAt && Date.parse(row.reviewedAt) >= Date.parse(saved.reviewedAt)) return row;
+    return {
+      ...row,
+      updatedAt: saved.updatedAt,
+      reviewStatus: saved.reviewStatus,
+      vesaAffinityScore: saved.vesaAffinityScore,
+      revisitAfterPlacements: saved.revisitAfterPlacements,
+      reviewedAt: saved.reviewedAt,
+      reviewedBy: this.me(),
+      changedSinceReview: false,
+    };
   }
 
   private me(): ReviewerRef | null {
@@ -596,6 +648,8 @@ export class AdminApplicationsComponent {
       (activity) =>
         activity && { ...activity, comments: [...activity.comments.filter(({ id }) => id !== comment.id), comment] },
     );
+    // Takes over from any answer still on its way from before this comment changed.
+    void this.loadActivity();
   }
 
   // --- Template helpers --------------------------------------------------------------------

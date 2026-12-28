@@ -173,7 +173,7 @@ describe('the review form', () => {
   it('takes scores from 1 to 10 in half points, or none', () => {
     const problem = (score: string) => scoreProblem({ ...before, score });
     for (const score of ['', '1', '7.5', '10']) expect(problem(score)).toBeNull();
-    for (const score of ['0', '0.5', '10.5', '7.25', '-1']) expect(problem(score)).not.toBeNull();
+    for (const score of ['0', '0.5', '10.5', '7.25', '-1', '7,5', 'abc']) expect(problem(score)).not.toBeNull();
   });
 
   it("names the other team and its status", () => {

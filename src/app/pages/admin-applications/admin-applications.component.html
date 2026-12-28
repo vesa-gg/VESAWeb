@@ -39,6 +39,13 @@
         <p class="warn-banner">{{ problem }}</p>
       }
 
+      @if (refreshError(); as error) {
+        <div class="warn-banner row-banner" role="alert">
+          <span>The list is missing a new team or a team's latest answers, and loading them failed: {{ error }}</span>
+          <button type="button" class="btn-outline small" (click)="retryRefresh()">Try again</button>
+        </div>
+      }
+
       @if (loading() && seasons().length === 0) {
         <p class="muted">Loading…</p>
       }
@@ -270,10 +277,11 @@
                         }
                         <div class="field">
                           <label class="label" for="review-score">VESA affinity score (1 to 10)</label>
-                          <input #scoreInput id="review-score" class="input score" type="number" min="1" max="10" step="any"
+                          <!-- Text, not number: a number input makes Angular rewrite the box mid-typing (7.5, Backspace). -->
+                          <input #scoreInput id="review-score" class="input score" type="text" autocomplete="off"
                             inputmode="decimal" name="score" [class.input-error]="scoreProblem()" [attr.aria-invalid]="!!scoreProblem()"
                             [attr.aria-describedby]="scoreProblem() ? 'review-score-error' : null"
-                            [ngModel]="r.score" (ngModelChange)="updateDraft('score', $event === null ? '' : '' + $event)" />
+                            [ngModel]="r.score" (ngModelChange)="updateDraft('score', $event)" />
                           @if (scoreProblem(); as problem) { <span class="field-error" id="review-score-error">{{ problem }}</span> }
                         </div>
                         <label class="field">

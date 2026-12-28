@@ -1,0 +1,266 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApplicationReviewApiService, type LiveHandlers } from '../../admin/application-review-api.service';
+import type { LeagueApplicationComment, OpenedApplication, ReviewBoardRow } from '../../admin/application-review';
+import { AuthService } from '../../auth/auth.service';
+import { AdminApplicationsComponent } from './admin-applications.component';
+
+const boardRow = (teamId: string, changes: Partial<ReviewBoardRow> = {}): ReviewBoardRow =>
+  ({
+    teamId,
+    teamName: teamId,
+    submittedAt: '2026-12-14T05:00:00Z',
+    updatedAt: '2026-12-14T05:00:00Z',
+    timing: 'on_time',
+    reviewStatus: 'pending',
+    vesaAffinityScore: null,
+    revisitAfterPlacements: false,
+    reviewedAt: null,
+    reviewedBy: null,
+    changedSinceReview: false,
+    openRequestId: null,
+    playersOnOtherTeams: [],
+    commentCount: 0,
+    commentsChangedAt: null,
+    lastChange: null,
+    ...changes,
+  }) as ReviewBoardRow;
+
+const application = (teamId: string, changes: Partial<ReviewBoardRow> = {}): OpenedApplication => {
+  const board = boardRow(teamId, changes);
+  return {
+    teamId,
+    teamName: teamId,
+    submittedAt: board.submittedAt,
+    updatedAt: board.updatedAt,
+    reviewStatus: board.reviewStatus,
+    vesaAffinityScore: board.vesaAffinityScore,
+    reviewNotes: null,
+    reviewedAt: board.reviewedAt,
+    revisitAfterPlacements: false,
+    changesSinceReview: null,
+    openRequest: null,
+    players: [],
+    answers: {},
+    formId: 'form',
+    board,
+  } as unknown as OpenedApplication;
+};
+
+const comment = (id: string) =>
+  ({
+    id,
+    body: id,
+    author: { playerId: 'p', discordId: '1', name: 'Alex' },
+    createdAt: '2026-12-20T05:00:00Z',
+    deletedAt: null,
+  }) as unknown as LeagueApplicationComment;
+
+const ok = <T>(data: T) => ({ ok: true as const, data });
+const failed = { ok: false as const, status: 502, error: 'Something went wrong' };
+const list = (teams: string[], seasonId = 'one') =>
+  ok({ seasons: [], seasonId, applications: teams.map((team) => application(team)), forms: {} });
+
+/** A promise the test answers when it wants to. */
+function later<T>() {
+  let answer!: (value: T) => void;
+  const promise = new Promise<T>((resolve) => (answer = resolve));
+  return { promise, answer };
+}
+
+describe('AdminApplicationsComponent', () => {
+  let live: LiveHandlers;
+  const api = {
+    list: vi.fn(),
+    detail: vi.fn(),
+    history: vi.fn(),
+    comments: vi.fn(),
+    review: vi.fn(),
+    setRevisit: vi.fn(),
+    addComment: vi.fn(),
+    deleteComment: vi.fn(),
+    live: vi.fn((_season: string, handlers: LiveHandlers) => {
+      live = handlers;
+      return () => {};
+    }),
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    for (const mock of Object.values(api)) mock.mockClear();
+    api.list.mockReset().mockResolvedValue(list(['Hawks', 'Owls']));
+    api.detail.mockReset().mockImplementation(async (team: string) => ok({ application: application(team), form: { questions: [] } }));
+    api.history.mockReset().mockResolvedValue(ok({ signupHistory: [], reviewLog: [] }));
+    api.comments.mockReset().mockResolvedValue(ok([]));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: { ready: Promise.resolve(), signedIn: signal(true), session: signal({ discordId: '1', displayName: 'Alex' }) },
+        },
+        { provide: ApplicationReviewApiService, useValue: api },
+      ],
+    });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const settle = () => vi.advanceTimersByTimeAsync(0);
+
+  /** The page with its list loaded and live, and Hawks open if asked. */
+  async function open(team?: string) {
+    const fixture = TestBed.createComponent(AdminApplicationsComponent);
+    fixture.detectChanges();
+    await settle();
+    live.state({ state: 'live' });
+    live.board([boardRow('Hawks'), boardRow('Owls')]);
+    const page = fixture.componentInstance;
+    if (team) await page.select(team);
+    fixture.detectChanges();
+    const text = () => {
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).textContent ?? '';
+    };
+    return { fixture, page, text };
+  }
+  const rowOf = (page: AdminApplicationsComponent, team: string) =>
+    page.items().find((item) => item.board.teamId === team)?.board;
+
+  describe('after a save', () => {
+    const saved = { reviewStatus: 'accepted', vesaAffinityScore: null, reviewNotes: null, revisitAfterPlacements: false };
+
+    it("keeps what the live list learned since the application was opened", async () => {
+      const { page } = await open('Hawks');
+      live.board([boardRow('Hawks', { commentCount: 2, openRequestId: 'request' }), boardRow('Owls')]);
+      api.review.mockResolvedValue(ok({ ...saved, reviewedAt: '2026-12-20T05:00:00Z', updatedAt: '2026-12-14T05:00:00Z' }));
+      page.updateDraft('reviewStatus', 'accepted');
+      await page.save();
+      expect(rowOf(page, 'Hawks')).toMatchObject({ reviewStatus: 'accepted', commentCount: 2, openRequestId: 'request' });
+    });
+
+    it("doesn't cover a later review that is already on the live list", async () => {
+      const { page } = await open('Hawks');
+      const answer = later<unknown>();
+      api.review.mockReturnValue(answer.promise);
+      page.updateDraft('reviewStatus', 'accepted');
+      const saving = page.save();
+      live.board([boardRow('Hawks', { reviewStatus: 'waitlisted', reviewedAt: '2026-12-20T05:01:00Z' }), boardRow('Owls')]);
+      answer.answer(ok({ ...saved, reviewedAt: '2026-12-20T05:00:00Z', updatedAt: '2026-12-14T05:00:00Z' }));
+      await saving;
+      expect(rowOf(page, 'Hawks')?.reviewStatus).toBe('waitlisted');
+    });
+  });
+
+  it("doesn't put an older row back when an application loads slowly", async () => {
+    const { page } = await open();
+    const answer = later<unknown>();
+    api.detail.mockReturnValueOnce(answer.promise);
+    const opening = page.select('Hawks');
+    live.board([boardRow('Hawks', { commentCount: 3 }), boardRow('Owls')]);
+    answer.answer(ok({ application: application('Hawks'), form: { questions: [] } }));
+    await opening;
+    expect(rowOf(page, 'Hawks')?.commentCount).toBe(3);
+  });
+
+  describe('when a new team signs up', () => {
+    const withNew = () => [boardRow('Hawks'), boardRow('Owls'), boardRow('Foxes')];
+
+    it('tries again by itself when loading it fails', async () => {
+      const { page } = await open();
+      api.list.mockResolvedValueOnce(failed).mockResolvedValue(list(['Hawks', 'Owls', 'Foxes']));
+      live.board(withNew());
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(rowOf(page, 'Foxes')).toBeDefined();
+    });
+
+    it('says so after a few failures, and trying again keeps the open application and its draft', async () => {
+      const { page, text } = await open('Hawks');
+      page.updateDraft('notes', 'Half written');
+      const before = api.list.mock.calls.length;
+      api.list.mockResolvedValue(failed);
+      live.board(withNew());
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(api.list.mock.calls.length - before).toBe(4);
+      expect(text()).toContain('Something went wrong');
+
+      api.list.mockResolvedValue(list(['Hawks', 'Owls', 'Foxes']));
+      page.retryRefresh();
+      await settle();
+      expect(rowOf(page, 'Foxes')).toBeDefined();
+      expect(text()).not.toContain('Something went wrong');
+      expect(page.selectedTeamId()).toBe('Hawks');
+      expect(page.draft()?.notes).toBe('Half written');
+    });
+
+    it('stops trying when the page closes', async () => {
+      const { fixture } = await open();
+      api.list.mockResolvedValue(failed);
+      live.board(withNew());
+      await vi.advanceTimersByTimeAsync(1600);
+      const calls = api.list.mock.calls.length;
+      fixture.destroy();
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(api.list.mock.calls.length).toBe(calls);
+    });
+  });
+
+  describe('the discussion', () => {
+    const shown = (page: AdminApplicationsComponent) =>
+      (page.timeline() ?? []).flatMap((entry) => (entry.kind === 'comment' ? [entry.comment.id] : []));
+
+    it('ignores a slow answer older than the latest', async () => {
+      const { page } = await open('Hawks');
+      const slow = later<unknown>();
+      api.comments.mockReturnValueOnce(slow.promise).mockResolvedValue(ok([comment('first'), comment('second')]));
+      live.board([boardRow('Hawks', { commentsChangedAt: '2026-12-20T05:00:00Z' }), boardRow('Owls')]);
+      live.board([boardRow('Hawks', { commentsChangedAt: '2026-12-20T05:01:00Z' }), boardRow('Owls')]);
+      await settle();
+      slow.answer(ok([comment('first')]));
+      await settle();
+      expect(shown(page)).toEqual(['first', 'second']);
+    });
+
+    it("keeps a comment just posted when an answer from before it arrives", async () => {
+      const { page } = await open('Hawks');
+      const slow = later<unknown>();
+      api.comments.mockReturnValueOnce(slow.promise).mockResolvedValue(ok([comment('mine')]));
+      void page.loadActivity();
+      api.addComment.mockResolvedValue(ok(comment('mine')));
+      page.commentText.set('mine');
+      await page.addComment();
+      slow.answer(ok([]));
+      await settle();
+      expect(shown(page)).toEqual(['mine']);
+    });
+  });
+
+  it('ignores a slow answer about the change request older than the latest', async () => {
+    const { page } = await open('Hawks');
+    const slow = later<unknown>();
+    const withRequest = { ...application('Hawks'), openRequest: { id: 'new', changedFields: [], requestedBy: {} } };
+    api.detail
+      .mockReturnValueOnce(slow.promise)
+      .mockResolvedValue(ok({ application: withRequest, form: { questions: [] } }));
+    live.board([boardRow('Hawks', { openRequestId: 'old' }), boardRow('Owls')]);
+    live.board([boardRow('Hawks', { openRequestId: 'new' }), boardRow('Owls')]);
+    await settle();
+    slow.answer(ok({ application: { ...withRequest, openRequest: { ...withRequest.openRequest, id: 'old' } }, form: { questions: [] } }));
+    await settle();
+    expect(page.detail()?.application.openRequest?.id).toBe('new');
+  });
+
+  it("doesn't reopen the last season's team when a new season fails to load and is tried again", async () => {
+    const { page } = await open('Hawks');
+    await settle();
+    expect(TestBed.inject(Router).url).toContain('team=Hawks');
+    api.list.mockResolvedValue(failed);
+    const select = document.createElement('select');
+    select.add(new Option('two', 'two'));
+    page.changeSeason(select);
+    await settle();
+    expect(page.loadError()).toBe('Something went wrong');
+    expect(TestBed.inject(Router).url).toBe('/?season=two');
+  });
+});
