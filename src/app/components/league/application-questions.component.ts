@@ -22,7 +22,7 @@ import {
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @for (q of visibleQuestions(); track q.key) {
-      <div class="field-group" [class.follow-up]="q.showIf" [id]="'q-' + q.key" tabindex="-1">
+      <div class="field-group" [class.follow-up]="q.showIf" [class.readonly]="readonly" [id]="'q-' + q.key" tabindex="-1">
         <label class="question" [attr.for]="!readonly && q.type === 'text' ? 'app-' + q.key : null" [id]="'label-' + q.key">
           {{ q.label }}
           @if (!readonly) {
@@ -133,7 +133,19 @@ import {
       color: var(--vesa-faint);
       margin-top: 4px;
     }
-    .answer { margin: 4px 0 0; color: var(--vesa-text); white-space: pre-wrap; line-height: 1.6; }
+    .readonly .question { font-size: 0.85rem; color: var(--vesa-dim); }
+    .answer {
+      margin: 0;
+      padding: 0.6rem 0.9rem;
+      background: var(--vesa-raised);
+      border-left: 3px solid var(--vesa-blue);
+      border-radius: 0 4px 4px 0;
+      font-size: 1.05rem;
+      line-height: 1.55;
+      color: var(--vesa-text);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
     .options { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
     .option {
       display: flex;
