@@ -21,7 +21,7 @@ If `node_modules/@vesa-gg/core/docs/` is missing (a core version from before it 
 
 ## This repo's own decisions
 
-`docs/features/` holds briefs for how pages look and behave. Rules and data belong in core's briefs.
+`docs/features/` holds briefs for how pages look and behave, and `docs/specs/` the details. Rules and data belong in core's briefs.
 
 `docs/adr/` holds decisions that are only about the website, for example [0002](docs/adr/0002-forms-validate-on-submit-instead-of-disabling-buttons.md): forms check on submit and say what's missing, instead of disabling their buttons.
 

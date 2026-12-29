@@ -1,6 +1,6 @@
 # Application review page: sheets, Compare and the application modal
 
-_Status: approved (2026-12-29) and built, not yet released. [Clickable prototype](https://claude.ai/artifact/UnjDw2e73DsiJdRqpke6ww), with made-up teams, from before the modal. Decision: [0004](../adr/0004-an-application-opens-in-a-dialog-with-its-own-history-entry.md)._
+_Status: approved (2026-12-29) and built, not yet released. [Clickable prototype](https://claude.ai/artifact/UnjDw2e73DsiJdRqpke6ww), with made-up teams, from before the modal. Details: [the page's spec](../specs/application-review.md). Decision: [0004](../adr/0004-an-application-opens-in-a-dialog-with-its-own-history-entry.md)._
 
 This brief covers how the page looks and behaves. What a review is, who may do it, how the average previous division is worked out and what core sends are in core: the [application review spec](https://github.com/vesa-gg/core/blob/main/docs/specs/application-review.md) and [brief](https://github.com/vesa-gg/core/blob/main/docs/features/application-review-spreadsheet.md).
 
