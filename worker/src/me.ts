@@ -1,4 +1,4 @@
-import { AuthService, NhostDb, type Permission } from '@vesa-gg/core/web';
+import { AuthService, NhostDb, type Actor, type Permission } from '@vesa-gg/core/web';
 import type { Env } from './env';
 import { jsonResponse } from './http';
 import { HttpError, bearerToken, cleanName, discordIdFor, nhostUser, playerFor, type NhostUser } from './auth';
@@ -84,6 +84,25 @@ export async function resolveCaller(
   return { user, discordId, roleIds };
 }
 
+/**
+ * The verified caller as core's Actor: Discord ID, name and roles from both
+ * servers. 403 when the account has no linked Discord login. The name is the
+ * one /api/me shows (players.display_name first): core can store it on the
+ * caller's players row, so it must not be Nhost's "name#0".
+ */
+export async function actorFor(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Actor> {
+  const caller = await resolveCaller(request, url, env, ctx);
+  if (!caller.discordId) {
+    throw new HttpError(403, 'Link your Discord account first');
+  }
+  const player = await playerFor(caller.discordId, env);
+  return {
+    id: caller.discordId,
+    displayName: player?.display_name || cleanName(caller.user.displayName) || caller.discordId,
+    roleIds: caller.roleIds,
+  };
+}
+
 async function handleMe(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
   try {
     const { user, discordId, roleIds } = await resolveCaller(request, url, env, ctx);
@@ -125,7 +144,7 @@ export function missingConfig(env: Env): string[] {
 }
 
 /** 3. Role IDs from the scrim and league servers combined, cached briefly. */
-async function rolesFor(discordId: string, url: URL, env: Env, ctx: ExecutionContext): Promise<string[]> {
+export async function rolesFor(discordId: string, url: URL, env: Env, ctx: ExecutionContext): Promise<string[]> {
   const cache = caches.default;
   // A path no public route serves; only this Worker reads or writes it.
   const cacheKey = new Request(`${url.origin}/__worker-cache/discord-roles/${discordId}`);

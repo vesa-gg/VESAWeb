@@ -11,6 +11,7 @@ import type {
   LeagueApplicationView,
   OpenLeagueSignup,
   OwnLeagueApplication,
+  PlayerOnOtherTeamView,
 } from '@vesa-gg/core/web';
 
 /**
@@ -30,6 +31,7 @@ export type {
   LeagueApplicationView,
   OpenLeagueSignup,
   OwnLeagueApplication,
+  PlayerOnOtherTeamView,
 } from '@vesa-gg/core/web';
 
 /** The open signup, with the season's ID (stable, unlike its dates, which admins can edit). */
@@ -206,4 +208,25 @@ export function errorMessage(data: { error?: unknown; problems?: unknown }, fall
   const error = typeof data.error === 'string' ? data.error : fallback;
   const problems = Array.isArray(data.problems) ? data.problems.filter(p => typeof p === 'string') : [];
   return problems.length > 0 ? `${error}: ${problems.join('; ')}` : error;
+}
+
+/**
+ * Saving would leave some of the team's players on another active team too
+ * (docs/specs/players-on-two-teams.md in core). Tell the team, and save again
+ * with confirmPlayersOnOtherTeams if they want to go ahead.
+ */
+export class PlayersOnOtherTeamsWarning extends Error {
+  constructor(readonly players: PlayerOnOtherTeamView[]) {
+    super('Some of these players are already on another team this season.');
+  }
+}
+
+/** A failed signup or edit, as an error to show or, for players on two teams, to confirm. */
+export function signupFailure(
+  data: { error?: unknown; problems?: unknown; playersOnOtherTeams?: unknown },
+  fallback: string,
+): Error {
+  return Array.isArray(data.playersOnOtherTeams)
+    ? new PlayersOnOtherTeamsWarning(data.playersOnOtherTeams)
+    : new Error(errorMessage(data, fallback));
 }

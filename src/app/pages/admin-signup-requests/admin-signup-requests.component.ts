@@ -15,6 +15,7 @@ import {
   fieldValue,
   sameFieldValue,
 } from '../../services/league-signup-edit.service';
+import { REVIEW_STATUS_LABELS, type ApplicationReviewStatus } from '../../services/league-application.service';
 
 /** One changed field of a request, as the table shows it. */
 export interface RequestFieldRow {
@@ -43,6 +44,8 @@ export function requestRows(request: AdminSignupRequest): RequestFieldRow[] {
     };
   });
 }
+
+const reviewStatusLabel = (status: string) => REVIEW_STATUS_LABELS[status as ApplicationReviewStatus] ?? status;
 
 /** The newest season first, by start date. */
 export function newestFirst(seasons: SeasonRecord[]): SeasonRecord[] {
@@ -170,6 +173,9 @@ export function newestFirst(seasons: SeasonRecord[]): SeasonRecord[] {
                     {{ names }} {{ request.newPlayersNotInLeagueDiscord.length === 1 ? "isn't" : "aren't" }} in the League Discord.
                     New players have to be in it to join a team; you can still approve if you know why.
                   </p>
+                }
+                @for (other of request.playersOnOtherTeams; track other.player.discordId + other.team.teamId) {
+                  <p class="warning">{{ onOtherTeam(request, other) }}</p>
                 }
                 <label class="note">
                   Note for the team <span class="muted">(optional)</span>
@@ -375,6 +381,13 @@ export class AdminSignupRequestsComponent implements OnInit {
       .filter(player => ids.includes(player.discordId))
       .map(player => player.name)
       .join(' and ');
+  }
+
+  /** "Ace is also on Hawks (Accepted). This team is Pending review." */
+  onOtherTeam(request: AdminSignupRequest, { player, team }: AdminSignupRequest['playersOnOtherTeams'][number]): string {
+    const other = team.reviewStatus ? ` (${reviewStatusLabel(team.reviewStatus)})` : '';
+    const own = request.reviewStatus ? ` ${request.teamName} is ${reviewStatusLabel(request.reviewStatus)}.` : '';
+    return `${player.name ?? 'A player'} is also on ${team.teamName}${other}.${own}`;
   }
 
   decide(request: AdminSignupRequest, decision: 'approve' | 'deny') {

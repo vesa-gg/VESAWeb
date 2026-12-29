@@ -1,11 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, from } from 'rxjs';
 import { NhostService } from './nhost.service';
-import { errorMessage } from './league-application.service';
+import { signupFailure } from './league-application.service';
 import { PLATFORMS, RANKS, SignupPlayer, VESA_DIVISIONS } from './league-signup.service';
 import type {
   LeagueApplicationAnswers,
   LeagueApplicationForm,
+  PlayerOnOtherTeam,
+  PlayerOnOtherTeamView,
   SignupEditRequestStatus,
   SignupSnapshot,
   SignupSnapshotPlayer,
@@ -77,6 +79,8 @@ export interface TeamSignup {
    * adds must rejoin before they can be added.
    */
   notInLeagueDiscord: string[];
+  /** Players on the team who are on another active team too. */
+  playersOnOtherTeams: PlayerOnOtherTeamView[];
 }
 
 export interface SignupEditPayload {
@@ -88,6 +92,8 @@ export interface SignupEditPayload {
   answers?: LeagueApplicationAnswers;
   /** The application's updatedAt as loaded, passed back unchanged. */
   updatedAt: string;
+  /** The team was told which players are on another team too, and is going ahead. */
+  confirmPlayersOnOtherTeams?: boolean;
 }
 
 export type SignupEditResult = { status: 'saved'; updatedAt: string } | { status: 'requested'; requestId: string };
@@ -112,6 +118,10 @@ export interface AdminSignupRequest {
   questionLabels: Record<string, string>;
   /** Discord IDs of players a pending request adds who aren't in the League Discord now. */
   newPlayersNotInLeagueDiscord: string[];
+  /** The team's own review status now; null without an application. */
+  reviewStatus: string | null;
+  /** A pending request's players who are on another active team now. */
+  playersOnOtherTeams: PlayerOnOtherTeam[];
 }
 
 export type RequestStatusFilter = SignupEditRequestStatus | 'all';
@@ -263,7 +273,7 @@ export class LeagueSignupEditService {
     if (res.status === 204) return undefined as T;
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(errorMessage(data, `Request failed (${res.status})`));
+      throw signupFailure(data, `Request failed (${res.status})`);
     }
     return data as T;
   }
