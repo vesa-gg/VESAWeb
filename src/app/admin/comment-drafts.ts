@@ -17,7 +17,9 @@ export interface CommentDraft {
 export class CommentDrafts {
   private readonly api = inject(ApplicationReviewApiService);
   private readonly drafts = signal<Record<string, CommentDraft>>({});
-  /** Called with each comment once it's saved. */
+  /** Bumped when the season or the user changes, so an answer from before it is dropped. */
+  private cleared = 0;
+  /** Called with each comment once it's saved, also if the reviewer has left the box since. */
   onPosted: (comment: LeagueApplicationComment) => void = () => {};
 
   of(teamId: string): CommentDraft | undefined {
@@ -37,7 +39,13 @@ export class CommentDrafts {
     this.drafts.update(({ [teamId]: _, ...others }) => others);
   }
 
+  /** The teams a comment is written for. */
+  teams(): string[] {
+    return Object.keys(this.drafts()).filter((teamId) => this.written(teamId));
+  }
+
   clear(): void {
+    this.cleared++;
     this.drafts.set({});
   }
 
@@ -52,17 +60,18 @@ export class CommentDrafts {
     }
     const saving = { text: draft!.text, saving: true, error: null };
     this.set(teamId, saving);
+    const cleared = this.cleared;
     const result = await this.api.addComment(teamId, body);
-    // Signed out, or the reviewer left it behind.
+    if (cleared !== this.cleared) return false;
+    // The reviewer closed the application, and may be writing another.
     const left = this.of(teamId) !== saving;
     if (!result.ok) {
       if (!left) this.set(teamId, { ...saving, saving: false, error: [result.error, ...(result.problems ?? [])].join(' ') });
       return false;
     }
-    if (left) return false;
-    this.drop(teamId);
+    if (!left) this.drop(teamId);
     this.onPosted(result.data);
-    return true;
+    return !left;
   }
 
   private set(teamId: string, draft: CommentDraft): void {

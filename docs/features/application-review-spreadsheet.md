@@ -46,13 +46,14 @@ Application reviewers, as today.
 ## Rules and edge cases
 
 - **Unsaved text in the modal:** closing it in any of those ways, or using Previous or Next, asks first if there's an unsaved status, note or comment. The reviewer can keep editing, or leave and lose the unsaved changes. Nothing is saved automatically.
+- **Previous and Next keep their place** when the open team drops out or a filter hides it: they go to the nearest teams before and after where it was. One that has nowhere to go is hidden.
 - **Links and the Back button:** each application keeps its own address. Opening one directly, such as from the lobby board, or reloading shows the sheet with the application over it, and closing it leaves the sheet. After Previous or Next, Back closes the modal instead of stepping through each team. A team can still be opened in a new tab.
 - **Keyboard and screen readers:** focus moves into the modal, stays there, and returns to the name of the team that was open last. The page behind doesn't scroll.
 - **Rows don't jump.** Ticks and other people's changes update a row where it is, also under the modal. Rows move only when the reviewer opens a sheet, sorts or filters. A new team is added at the bottom until then.
 - **A team that drops while its application is open:** the modal stays open and says so, and nothing more can be saved.
 - **A row a filter hides after a save** doesn't close the modal. Closing it puts the focus on the sheet.
 - **Ticks** stay while sorting, filtering, switching sheets and opening applications, and are cleared by a reload or a change of season. A ticked team that a filter hides is still compared. One that drops is unticked, and the page says so. A wide comparison scrolls sideways.
-- **A half-written comment** survives live updates and sorting, and stays with an error message if saving it fails.
+- **A half-written comment** survives live updates and sorting, and stays with an error message if saving it fails. If the team drops out, it can't be posted any more, so it goes and the page says so.
 - **Two reviewers saving the same team:** the second save is refused and keeps what they typed.
 - **A comment on an answer** is an ordinary comment that starts with the question.
 - **A follow-up question a team wasn't asked** is blank in the sheet and left out of the full application. Compare shows "Not asked", only if another team there was asked it. A skipped optional question shows "No answer".

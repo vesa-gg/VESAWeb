@@ -17,6 +17,8 @@ export class SeasonComments {
   private readonly teams = signal<Comments | null>(null);
   private readonly loadError = signal<string | null>(null);
   readonly loaded = computed(() => this.teams() !== null);
+  /** Called when a season's comments first show, however many tries that took. */
+  onLoaded: () => void = () => {};
   readonly error = computed(() => this.loadError() ?? this.reloads.error());
 
   private seasonId: string | null = null;
@@ -75,7 +77,9 @@ export class SeasonComments {
       else teams.set(comment.teamId, [comment]);
     }
     for (const [teamId, comments] of this.newer) teams.set(teamId, comments);
+    const first = !this.loaded();
     this.teams.set(teams);
+    if (first) this.onLoaded();
   }
 
   /** Loads the comments the live list says have changed. */

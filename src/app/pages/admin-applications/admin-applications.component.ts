@@ -9,6 +9,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -182,7 +183,6 @@ export class AdminApplicationsComponent {
   /** The sheet in use, its columns and hidden teams: remembered on this device. */
   readonly settings = signal<SheetSettings>(loadSettings());
   readonly sheet = computed(() => sheetOf(this.settings().sheet));
-  readonly sort = signal<Sort>(this.sheet().sort);
   readonly onlyMine = signal(false);
   /** Puts ticked teams at the top of Compare skill. */
   readonly tickedFirst = signal(true);
@@ -192,6 +192,8 @@ export class AdminApplicationsComponent {
   readonly compareProblem = signal<string | null>(null);
   /** Says which ticked teams have left. */
   readonly pickNotice = signal<string | null>(null);
+  /** Says whose unposted comment went with its team. */
+  readonly draftNotice = signal<string | null>(null);
   readonly expanded = signal<ReadonlySet<string>>(new Set());
   /** Whether the ticked teams are side by side, instead of the sheet. */
   readonly comparing = signal(false);
@@ -254,6 +256,7 @@ export class AdminApplicationsComponent {
 
   readonly allColumns = computed(() => columnsFor(this.forms()));
   readonly columns = computed(() => shownColumns(this.sheet(), this.settings().columns[this.sheet().id], this.allColumns()));
+  readonly sort = signal<Sort>(this.defaultSort());
   readonly columnGroups = computed(() => {
     const groups = new Map<string, Column[]>();
     for (const column of this.allColumns()) groups.set(column.group, [...(groups.get(column.group) ?? []), column]);
@@ -297,8 +300,27 @@ export class AdminApplicationsComponent {
   );
   /** Where the open application is in the sheet's order; -1 when a filter leaves it out. */
   readonly position = computed(() => this.items().findIndex((row) => row.board.teamId === this.selectedTeamId()));
-  readonly previous = computed(() => this.items()[this.position() - 1]?.board ?? null);
-  readonly next = computed(() => this.items()[this.position() + 1]?.board ?? null);
+  /** The sheet's order when the open application was last in it, so its place stays once it's gone. */
+  private readonly place = linkedSignal<{ teamId: string | null; ids: string[] }, { teamId: string; ids: string[] } | null>({
+    source: () => ({ teamId: this.selectedTeamId(), ids: this.items().map((row) => row.board.teamId) }),
+    computation: ({ teamId, ids }, before) => {
+      if (teamId && ids.includes(teamId)) return { teamId, ids };
+      return before?.value?.teamId === teamId ? before.value : null;
+    },
+  });
+  /** The nearest teams before and after it that are still in the sheet. */
+  private readonly neighbours = computed(() => {
+    const place = this.place();
+    if (!place) return { previous: null, next: null };
+    const rows = new Map(this.items().map((row) => [row.board.teamId, row.board]));
+    const at = place.ids.indexOf(place.teamId);
+    return {
+      previous: place.ids.slice(0, at).flatMap((id) => rows.get(id) ?? []).at(-1) ?? null,
+      next: place.ids.slice(at + 1).flatMap((id) => rows.get(id) ?? [])[0] ?? null,
+    };
+  });
+  readonly previous = computed(() => this.neighbours().previous);
+  readonly next = computed(() => this.neighbours().next);
 
   private readonly sheetView = viewChild(ApplicationSheetComponent);
   private readonly commentBox = viewChild<ElementRef<HTMLTextAreaElement>>('commentBox');
@@ -351,6 +373,8 @@ export class AdminApplicationsComponent {
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   /** Bumped on every list load and selection, so slow answers for an earlier one are dropped. */
   private listLoad = 0;
+  /** What the list is loading for. The address can change it before the list arrives. */
+  private loadingFor: { season: string | null; team: string | null } = { season: null, team: null };
   private selection = 0;
   /** Bumped on every request of its kind, so only the latest answer is used. */
   private refreshLoad = 0;
@@ -390,10 +414,15 @@ export class AdminApplicationsComponent {
       this.stopLive?.();
       this.resetRefresh();
       this.comments.clear();
+      this.drafts.clear();
       this.listLoad++;
       this.selection++;
     });
-    this.drafts.onPosted = (comment) => this.onPosted(comment);
+    this.drafts.onPosted = (comment) => this.onCommentChange(comment);
+    // A search covers comments, so it can match more teams now.
+    this.comments.onLoaded = () => {
+      if (this.filters().search.trim()) this.arrange();
+    };
     // Back, Forward and links to a team; the page's own moves change it first.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => this.onAddress(params));
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
@@ -442,8 +471,9 @@ export class AdminApplicationsComponent {
     this.comparing.set(false);
     this.picks.set([]);
     this.pickNotice.set(null);
+    this.draftNotice.set(null);
     this.expanded.set(new Set());
-    this.sort.set(this.sheet().sort);
+    this.sort.set(this.defaultSort());
     this.leftSheet = null;
     this.rowCache = new Map();
     this.arrange();
@@ -458,6 +488,7 @@ export class AdminApplicationsComponent {
 
   private async loadList(seasonId: string | null, openTeamId: string | null = null): Promise<void> {
     const load = ++this.listLoad;
+    this.loadingFor = { season: seasonId, team: openTeamId };
     this.resetRefresh();
     this.loading.set(true);
     this.loadError.set(null);
@@ -474,22 +505,19 @@ export class AdminApplicationsComponent {
     this.forms.set(result.data.forms);
     this.arrange();
     this.startLive();
-    if (this.seasonId()) void this.loadComments();
-    const opened = this.isOverPage();
-    if (openTeamId && opened) {
+    if (this.seasonId()) {
+      void this.comments.load(this.seasonId()!, this.applications().map((application) => application.board));
+    }
+    // Back can have changed it since this started.
+    const { team } = this.loadingFor;
+    if (team && this.isOverPage()) {
       // A reload: the entry before it is there already.
-      void this.openTeam(openTeamId);
+      void this.openTeam(team);
       void this.syncUrl(true);
       return;
     }
     await this.syncUrl(true);
-    if (openTeamId && load === this.listLoad) void this.select(openTeamId);
-  }
-
-  private async loadComments(): Promise<void> {
-    await this.comments.load(this.seasonId()!, this.applications().map((application) => application.board));
-    // A search covers comments, so it can match more teams now.
-    if (this.comments.loaded() && this.filters().search.trim()) this.arrange();
+    if (team && load === this.listLoad) void this.select(team);
   }
 
   retryLoad(): void {
@@ -679,6 +707,18 @@ export class AdminApplicationsComponent {
     }
   }
 
+  /** A comment being written for a team that has dropped out can't be posted, or reached. */
+  private dropDrafts(rows: ReviewBoardRow[]): void {
+    const active = new Set(rows.map((row) => row.teamId));
+    const gone = this.drafts.teams().filter((id) => !active.has(id));
+    if (gone.length === 0) return;
+    const names = gone.map((id) => this.applications().find((application) => application.teamId === id)?.teamName ?? 'A team');
+    for (const id of gone) this.drafts.drop(id);
+    this.draftNotice.set(
+      `${names.join(', ')} dropped out of the season, so the comment${gone.length === 1 ? '' : 's'} you were writing there couldn't be posted.`,
+    );
+  }
+
   /** Remembers the place in the sheet, on the way to something else. */
   private leaveSheet(): void {
     const sheet = this.sheetView();
@@ -728,6 +768,7 @@ export class AdminApplicationsComponent {
   private onBoard(rows: ReviewBoardRow[]): void {
     const before = new Map(this.board()?.map((row) => [row.teamId, row]));
     this.unpickDropped(rows);
+    this.dropDrafts(rows);
     // Every team comes again on each change: the ones that didn't change keep their row.
     this.board.set(
       rows.map((row) => {
@@ -840,6 +881,8 @@ export class AdminApplicationsComponent {
     const teamId = this.selectedTeamId();
     if (teamId) this.drafts.drop(teamId);
     this.selectedTeamId.set(null);
+    // Forgets it now, so the same team opened again starts afresh.
+    this.place();
     this.detail.set(null);
     this.detailLoading.set(false);
     this.detailError.set(null);
@@ -855,13 +898,27 @@ export class AdminApplicationsComponent {
 
   /** Follows the address when something else changed it: Back, Forward or a link. */
   private onAddress(params: ParamMap): void {
+    if (this.loading()) {
+      const { season: loadingSeason } = this.loadingFor;
+      const season = params.get('season') ?? loadingSeason;
+      const team = params.get('team');
+      if (season && season !== loadingSeason) this.openSeason(season, team);
+      else this.loadingFor.team = team;
+      return;
+    }
     const current = this.seasonId();
-    // Still loading: the address is read once the list is here.
-    if (!current || this.loading()) return;
+    if (!current) return;
     const season = params.get('season') ?? current;
     const team = params.get('team');
     const comparing = params.has('compare') && this.picks().length > 1;
-    if (season === current && team === this.selectedTeamId() && comparing === this.comparing()) return;
+    // Its ticks are gone. Left in the address, it would open the comparison once other teams are ticked.
+    const clearCompare = () => {
+      if (params.has('compare') && !comparing) void this.syncUrl(true);
+    };
+    if (season === current && team === this.selectedTeamId() && comparing === this.comparing()) {
+      clearCompare();
+      return;
+    }
     if (season !== current ? !this.canLeave() : !this.canLeaveApplication()) {
       void this.syncUrl();
       return;
@@ -875,9 +932,11 @@ export class AdminApplicationsComponent {
       const opened = this.openTeam(team);
       this.comparing.set(comparing);
       void opened;
+      clearCompare();
       return;
     }
     if (before && !team) this.closeModal(before);
+    clearCompare();
     if (comparing === this.comparing()) return;
     if (comparing) this.leaveSheet();
     this.comparing.set(comparing);
@@ -920,11 +979,13 @@ export class AdminApplicationsComponent {
     this.draft.set(before && draft ? rebaseDraft(draft, draftOf(before.application), now) : now);
     this.detail.set(detail);
     // The list shows it too, at once: the live board can be a moment behind.
+    this.showInList(detail.application, board);
+  }
+
+  private showInList(opened: OpenedApplication, board: ReviewBoardRow): void {
     this.board.update((rows) => rows && rows.map((row) => (row.teamId === board.teamId ? board : row)));
     this.applications.update((applications) =>
-      applications.map((application) =>
-        application.teamId === detail.application.teamId ? detail.application : application,
-      ),
+      applications.map((application) => (application.teamId === opened.teamId ? opened : application)),
     );
     // What's open can be older than what the list had.
     this.loadBehind();
@@ -1067,6 +1128,7 @@ export class AdminApplicationsComponent {
     }
 
     const selection = this.selection;
+    const load = this.listLoad;
     const flagOnly = changes.length === 1 && changes[0] === 'revisit';
     this.saving.set(true);
     const result = flagOnly
@@ -1087,7 +1149,14 @@ export class AdminApplicationsComponent {
           },
           confirmPlayersOnOtherTeams,
         );
-    if (selection !== this.selection) return;
+    if (selection !== this.selection) {
+      // Closed while it saved: the sheet still shows it.
+      if (result.ok && load === this.listLoad) {
+        const saved = this.withResult(application, result.data, flagOnly);
+        this.showInList(saved, this.savedRow(saved, flagOnly, this.allRows().get(saved.teamId)?.board));
+      }
+      return;
+    }
     this.saving.set(false);
     if (!result.ok) {
       if (result.playersOnOtherTeams) {
@@ -1102,15 +1171,8 @@ export class AdminApplicationsComponent {
     }
     // The change request may have moved while this saved.
     const current = this.detail() ?? detail;
-    const saved: OpenedApplication = {
-      ...current.application,
-      ...result.data,
-      // A review covers everything the team had changed.
-      changesSinceReview: flagOnly ? current.application.changesSinceReview : null,
-    };
-    // Without the live board, the list shows this row.
-    saved.board = this.withSave(saved.board, saved, flagOnly);
-    this.showDetail({ ...current, application: saved }, this.savedRow(saved, flagOnly));
+    const saved = this.withResult(current.application, result.data, flagOnly);
+    this.showDetail({ ...current, application: saved }, this.savedRow(saved, flagOnly, this.row()));
     // A reload under way may have read the application before this save.
     if (this.detailLoading()) void this.loadDetail();
     this.savedMessage.set(
@@ -1129,9 +1191,21 @@ export class AdminApplicationsComponent {
     return [application.board, this.row()].find((row) => sameInstant(row?.reviewedAt, application.reviewedAt))?.reviewedBy ?? null;
   });
 
-  /** The list row after a save: the row as it is now, with only what the save changed. */
-  private savedRow(saved: OpenedApplication, flagOnly: boolean): ReviewBoardRow {
-    const row = this.row() ?? saved.board;
+  /** The application with what a save answered. */
+  private withResult(application: OpenedApplication, result: Partial<OpenedApplication>, flagOnly: boolean): OpenedApplication {
+    const saved: OpenedApplication = {
+      ...application,
+      ...result,
+      // A review covers everything the team had changed.
+      changesSinceReview: flagOnly ? application.changesSinceReview : null,
+    };
+    // Without the live board, the list shows this row.
+    return { ...saved, board: this.withSave(saved.board, saved, flagOnly) };
+  }
+
+  /** The list row after a save: `row` as it is now, with only what the save changed. */
+  private savedRow(saved: OpenedApplication, flagOnly: boolean, row: ReviewBoardRow | null = saved.board): ReviewBoardRow {
+    row ??= saved.board;
     // The live board already has this review, or a later one.
     if (!flagOnly && row.reviewedAt && saved.reviewedAt && Date.parse(row.reviewedAt) >= Date.parse(saved.reviewedAt)) {
       return row;
@@ -1193,27 +1267,28 @@ export class AdminApplicationsComponent {
     afterNextRender(() => setTimeout(goToEnd), { injector: this.injector });
   }
 
-  private onPosted(comment: LeagueApplicationComment): void {
+  /** Shows a comment just posted or deleted, whatever is open by now. */
+  private onCommentChange(comment: LeagueApplicationComment): void {
+    const { teamId } = comment;
     this.comments.put(comment);
-    if (comment.teamId === this.selectedTeamId()) {
+    if (teamId === this.selectedTeamId()) {
       this.showComment(comment);
     } else if (this.live().state !== 'live') {
-      this.setCommentCount(comment.teamId, this.comments.of(comment.teamId)?.length ?? 1);
+      const before = this.allRows().get(teamId)?.board.commentCount ?? 0;
+      const count = before + (comment.deletedAt ? -1 : 1);
+      this.setCommentCount(teamId, this.comments.of(teamId)?.length ?? Math.max(0, count));
     }
   }
 
   async deleteComment(commentId: string): Promise<void> {
     if (!confirm('Delete this comment? Other reviewers will see that you deleted one.')) return;
     const selection = this.selection;
+    const load = this.listLoad;
     const result = await this.api.deleteComment(commentId);
-    if (selection !== this.selection) return;
-    if (!result.ok) {
-      this.commentError.set(result.error);
-      return;
-    }
-    this.commentError.set(null);
-    this.comments.put(result.data);
-    this.showComment(result.data);
+    // Another season, or signed out.
+    if (load !== this.listLoad) return;
+    if (selection === this.selection) this.commentError.set(result.ok ? null : result.error);
+    if (result.ok) this.onCommentChange(result.data);
   }
 
   /** Puts a new or just-deleted comment in the thread; the live board may have already. */

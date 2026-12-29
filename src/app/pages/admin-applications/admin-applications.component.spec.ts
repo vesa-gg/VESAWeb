@@ -362,6 +362,68 @@ describe('AdminApplicationsComponent', () => {
       await page.save();
       expect(rowOf(page, 'Hawks')).toMatchObject({ reviewStatus: 'accepted', commentCount: 1 });
     });
+
+    it('shows a review and a comment that finish saving after the application was closed', async () => {
+      const page = await openOffline();
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const [review, posted] = [later<unknown>(), later<unknown>()];
+      api.review.mockReturnValue(review.promise);
+      api.addComment.mockReturnValue(posted.promise);
+      page.updateDraft('reviewStatus', 'accepted');
+      void page.save();
+      page.writeComment('mine');
+      void page.addComment();
+      page.close();
+      expect(page.selectedTeamId()).toBeNull();
+      review.answer(ok(reviewed));
+      posted.answer(ok(comment('mine')));
+      await settle();
+      expect(rowOf(page, 'Hawks')).toMatchObject({ reviewStatus: 'accepted', commentCount: 1 });
+      expect(page.comments.of('Hawks')?.map(({ id }) => id)).toEqual(['mine']);
+      confirm.mockRestore();
+    });
+
+    it('drops a comment that finishes posting after signing out', async () => {
+      const page = await openOffline();
+      const posted = later<unknown>();
+      api.addComment.mockReturnValue(posted.promise);
+      page.writeComment('mine');
+      void page.addComment();
+      userId.set(null);
+      TestBed.tick();
+      const put = vi.spyOn(page.comments, 'put');
+      posted.answer(ok(comment('mine')));
+      await settle();
+      expect(put).not.toHaveBeenCalled();
+    });
+
+    it('takes a deleted comment out of the sheet after moving to another team', async () => {
+      api.seasonComments.mockResolvedValue(ok([comment('mine'), comment('other')]));
+      api.comments.mockResolvedValue(ok([comment('mine'), comment('other')]));
+      const page = await openOffline();
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const deleted = later<unknown>();
+      api.deleteComment.mockReturnValue(deleted.promise);
+      void page.deleteComment('mine');
+      api.comments.mockResolvedValue(ok([]));
+      await page.select('Owls');
+      deleted.answer(ok({ ...comment('mine'), deletedAt: '2026-12-20T05:00:00Z' }));
+      await settle();
+      expect(page.comments.of('Hawks')?.map(({ id }) => id)).toEqual(['other']);
+      expect(rowOf(page, 'Hawks')?.commentCount).toBe(1);
+      confirm.mockRestore();
+    });
+
+    it("adds to a team's count when the season's comments haven't loaded", async () => {
+      api.list.mockResolvedValue(ok({ ...list([]).data, applications: [application('Hawks', { commentCount: 4 })] }));
+      api.seasonComments.mockResolvedValue(failed);
+      const page = (await create()).componentInstance;
+      live.state({ state: 'reconnecting', reason: 'offline' });
+      api.addComment.mockResolvedValue(ok(comment('mine')));
+      page.drafts.write('Hawks', 'mine');
+      await page.drafts.post('Hawks');
+      expect(rowOf(page, 'Hawks')?.commentCount).toBe(5);
+    });
   });
 
   describe('a reload that a save overtakes', () => {
@@ -682,6 +744,46 @@ describe('AdminApplicationsComponent', () => {
       expect(page.comments.of('Hawks')?.map(({ id }) => id)).toEqual(['old', 'new']);
     });
 
+    it("start in an order that shows when the usual column is hidden", async () => {
+      const { page, fixture } = await open();
+      page.openSheet('skill');
+      page.showColumn(page.allColumns().find(({ key }) => key === 'average')!, false);
+      fixture.destroy();
+      const again = (await create()).componentInstance;
+      expect(again.sort().key).toBe('name');
+      again.sortBy('platforms');
+      api.list.mockResolvedValue(list(['Foxes'], 'two'));
+      const select = document.createElement('select');
+      select.add(new Option('two', 'two'));
+      again.changeSeason(select);
+      await settle();
+      expect(again.sort().key).toBe('name');
+    });
+
+    it("drop a comment being written for a team that drops out, and say so, but not for one a filter hides", async () => {
+      const { page, text } = await open();
+      page.drafts.write('Hawks', 'Half written');
+      live.board([boardRow('Hawks', { reviewStatus: 'accepted' }), boardRow('Owls')]);
+      page.setFilter('status', 'pending');
+      expect(order(page)).toEqual(['Owls']);
+      expect(page.drafts.of('Hawks')?.text).toBe('Half written');
+      live.board([boardRow('Owls')]);
+      expect(page.canLeave()).toBe(true);
+      expect(text()).toContain("Hawks dropped out of the season, so the comment you were writing there couldn't be posted.");
+    });
+
+    it('find teams by comments that only load on a second try, and stay put on later loads', async () => {
+      api.seasonComments.mockResolvedValueOnce(failed).mockResolvedValue(ok([comment('scrims', 'Owls')]));
+      const { page } = await open();
+      page.setFilter('search', 'scrims');
+      expect(order(page)).toEqual([]);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(order(page)).toEqual(['Owls']);
+      api.seasonComments.mockResolvedValue(ok([comment('scrims', 'Hawks')]));
+      await page.comments.load('one', []);
+      expect(order(page)).toEqual(['Owls']);
+    });
+
     it('take a comment in the row, and keep it when saving fails', async () => {
       const { page, fixture, text } = await open();
       const root = fixture.nativeElement as HTMLElement;
@@ -823,6 +925,95 @@ describe('AdminApplicationsComponent', () => {
       expect(page.comparing()).toBe(true);
       expect(url()).toContain('compare=1');
     });
+
+    it("stays closed when Back is pressed before the list arrives", async () => {
+      const { fixture } = await open();
+      await click(fixture, 'Owls');
+      fixture.destroy();
+      const slow = later<unknown>();
+      api.list.mockReturnValueOnce(slow.promise);
+      const page = (await create()).componentInstance;
+      await back();
+      slow.answer(list(['Hawks', 'Owls']));
+      await settle();
+      expect(page.selectedTeamId()).toBeNull();
+      expect(url()).toBe('/?season=one');
+    });
+
+    it('opens the season Back went to while another was loading', async () => {
+      const router = TestBed.inject(Router);
+      await router.navigate([], { queryParams: { season: 'one' } });
+      await router.navigate([], { queryParams: { season: 'two' } });
+      const slow = later<unknown>();
+      api.list.mockReturnValueOnce(slow.promise);
+      const page = (await create()).componentInstance;
+      await back();
+      slow.answer(list(['Foxes'], 'two'));
+      await settle();
+      expect(page.seasonId()).toBe('one');
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+    });
+
+    it("keeps its place when the open team drops out or a filter hides it", async () => {
+      api.list.mockResolvedValue(list(['Aces', 'Bears', 'Crows', 'Doves']));
+      const page = (await create()).componentInstance;
+      const board = (...teams: string[]) => live.board(teams.map((team) => boardRow(team)));
+      const around = () => [page.previous()?.teamId, page.next()?.teamId];
+      board('Aces', 'Bears', 'Crows', 'Doves');
+      await page.select('Crows');
+      expect(around()).toEqual(['Bears', 'Doves']);
+      board('Aces', 'Bears', 'Doves');
+      expect(around()).toEqual(['Bears', 'Doves']);
+      // Its neighbour leaves as well.
+      board('Aces', 'Bears');
+      expect(around()).toEqual(['Bears', undefined]);
+      await page.select('Bears');
+      expect(around()).toEqual(['Aces', undefined]);
+      page.setFilter('search', 'Aces');
+      expect(around()).toEqual(['Aces', undefined]);
+      page.clearFilters();
+      // Opened from elsewhere, it never had a place.
+      page.setFilter('search', 'Aces');
+      page.close();
+      await settle();
+      await page.select('Bears');
+      expect(around()).toEqual([undefined, undefined]);
+    });
+
+    for (const reload of [true, false]) {
+      it(`doesn't close into a comparison ${reload ? 'from before a reload' : 'that was cleared'}`, async () => {
+        const opened = await open();
+        opened.page.pick('Hawks', true);
+        opened.page.pick('Owls', true);
+        opened.page.compare();
+        await settle();
+        let { page, fixture } = opened;
+        if (reload) {
+          await click(fixture, 'Owls');
+          fixture.destroy();
+          fixture = await create();
+          page = fixture.componentInstance;
+          expect(page.selectedTeamId()).toBe('Owls');
+          page.close();
+          await settle();
+        } else {
+          page.closeCompare();
+          await settle();
+          page.clearPicks();
+          await back();
+        }
+        expect(page.comparing()).toBe(false);
+        expect(url()).toBe('/?season=one');
+
+        page.pick('Hawks', true);
+        page.pick('Owls', true);
+        await click(fixture, 'Hawks');
+        page.close();
+        await settle();
+        expect(page.selectedTeamId()).toBeNull();
+        expect(page.comparing()).toBe(false);
+      });
+    }
 
     describe('with something unsaved', () => {
       let confirm: ReturnType<typeof vi.spyOn>;

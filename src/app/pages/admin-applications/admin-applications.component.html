@@ -66,6 +66,13 @@
         </div>
       }
 
+      @if (draftNotice(); as notice) {
+        <div class="info-banner row-banner" role="status">
+          <span>{{ notice }}</span>
+          <button type="button" class="link" (click)="draftNotice.set(null)">Dismiss</button>
+        </div>
+      }
+
       @if (loading() && seasons().length === 0) {
         <p class="muted">Loading…</p>
       }
@@ -233,6 +240,12 @@
     <div class="modal-body">
       @if (liveProblem(); as problem) {
         <p class="warn-banner">{{ problem }}</p>
+      }
+      @if (draftNotice(); as notice) {
+        <div class="info-banner row-banner" role="status">
+          <span>{{ notice }}</span>
+          <button type="button" class="link" (click)="draftNotice.set(null)">Dismiss</button>
+        </div>
       }
       @if (detailError(); as error) {
         <div class="error-banner row-banner">
