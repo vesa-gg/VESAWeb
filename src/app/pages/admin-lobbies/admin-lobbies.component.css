@@ -216,7 +216,6 @@ select, input {
   border: 1px solid var(--vesa-line-strong);
   color: var(--vesa-dim);
 }
-.badge.score { border-color: var(--vesa-blue-dim); color: var(--vesa-text); }
 .badge[data-status='waitlisted'], .badge[data-status='pending'] { border-color: var(--vesa-blue-dim); color: var(--vesa-blue); }
 .badge.warn, .badge[data-status='rejected'] { border-color: var(--vesa-red-dim); color: var(--vesa-red-bright); }
 .holder { margin-top: 6px; font-size: 11px; color: var(--vesa-blue); }

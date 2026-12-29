@@ -64,7 +64,7 @@ const board = (overrides: Partial<LobbyBoardLive> = {}): LobbyBoardLive => ({
   ...overrides,
 });
 
-const TEAMS = [team('a'), team('b'), team('c', { reviewStatus: 'pending' })];
+const TEAMS = [team('a', { affinityScore: 8.5 }), team('b'), team('c', { reviewStatus: 'pending' })];
 
 describe('AdminLobbiesComponent', () => {
   const userId = signal<string | null>('user');
@@ -164,6 +164,14 @@ describe('AdminLobbiesComponent', () => {
     await open();
     expect(buttons()).not.toContain('Reopen for changes');
     expect(buttons()).not.toContain('Start Placement Day 2');
+  });
+
+  it("shows a team's review status and a link to its review, but not the reviewers' score", async () => {
+    permissions = ['league_admin', 'league_application_reviewer'];
+    await open();
+    expect(card('a').querySelector('[data-status="accepted"]')).not.toBeNull();
+    expect(card('a').querySelector('a.review')).not.toBeNull();
+    expect(card('a').textContent).not.toMatch(/Fit|8\.5/);
   });
 
   it('shows changes as they arrive, and flags a placed team that was rejected', async () => {

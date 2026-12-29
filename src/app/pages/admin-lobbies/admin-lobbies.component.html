@@ -510,9 +510,6 @@
         @for (division of prevDivisions(card); track division) {
           <span class="badge" title="Previous season division">{{ division }}</span>
         }
-        @if (card.team.affinityScore !== null) {
-          <span class="badge score" title="Reviewers' affinity score">Fit {{ card.team.affinityScore }}</span>
-        }
         @if (nearLobby(card); as near) {
           <span class="badge" title="The lobby whose average ELO is closest to this team's">Near {{ near }}</span>
         }
