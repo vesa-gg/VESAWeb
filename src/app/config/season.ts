@@ -3,8 +3,9 @@
  * rollover: the signup page badge and the schedule widget read from here.
  *
  * Signup dates are not here. They come from the season's row in Nhost, which
- * admins edit (LeagueSeasonService). The match schedule stays in code because
- * Nhost has nowhere to store it yet.
+ * admins edit (LeagueSeasonService). Season setup also stores the match days in
+ * Nhost, but this public schedule doesn't read them: when a match day moves,
+ * change it in both places.
  */
 
 export interface MatchDaySlot {

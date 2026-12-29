@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { NhostService } from '../services/nhost.service';
+import { toMatchDayRequests, usualSchedule, type MatchDay } from './season-schedule';
 import type { SeasonRecord, SeasonRequest, SeasonUpdateRequest, SpreadsheetField } from './season-form';
 
 /** POST /api/admin/league/seasons's answer (core CreatedSeason). */
@@ -82,6 +83,14 @@ export class LeagueSeasonApiService {
   }
 }
 
+/** The usual match days, as if stored. */
+const sampleSchedule = (startDay: string): MatchDay[] =>
+  toMatchDayRequests(usualSchedule(startDay)).map((day, i, days) => ({
+    ...day,
+    id: `sample-${startDay}-${i}`,
+    number: days.slice(0, i + 1).filter((d) => d.type === day.type).length,
+  }));
+
 /** Sample seasons for the preview; the dates are illustrative. */
 const SAMPLE_SEASONS: SeasonRecord[] = [
   {
@@ -91,6 +100,9 @@ const SAMPLE_SEASONS: SeasonRecord[] = [
     signupPrioEndDate: '2026-08-05T04:00:00.000Z',
     signupEndDate: '2026-08-06T04:00:00.000Z',
     startDate: '2026-08-10T04:00:00.000Z',
+    endDate: '2026-10-09T12:00:00.000Z',
+    rules: { rosterChangeLimit: 2, reviewCutoff: '19:00' },
+    schedule: sampleSchedule('2026-08-10'),
     signupSheet: { spreadsheetId: 'sample-s15-signups-00000000000' },
     subSheet: { spreadsheetId: 'sample-s15-sub-log-00000000000' },
     rosterSheet: { spreadsheetId: 'sample-s15-rosters-00000000000' },
@@ -103,6 +115,9 @@ const SAMPLE_SEASONS: SeasonRecord[] = [
     signupPrioEndDate: '2026-04-08T04:00:00.000Z',
     signupEndDate: '2026-04-09T04:00:00.000Z',
     startDate: '2026-04-13T04:00:00.000Z',
+    endDate: '2026-06-12T12:00:00.000Z',
+    rules: { rosterChangeLimit: 2, reviewCutoff: '19:00' },
+    schedule: sampleSchedule('2026-04-13'),
     signupSheet: { spreadsheetId: 'sample-s14-signups-00000000000' },
     subSheet: { spreadsheetId: 'sample-s14-sub-log-00000000000' },
     rosterSheet: { spreadsheetId: 'sample-s14-rosters-00000000000' },

@@ -14,7 +14,7 @@ import {
   SPREADSHEET_LABELS,
   describeChanges,
   hasSeasonChanges,
-  etDay,
+  hasStarted,
   seasonToForm,
   sheetUrl,
   suggestNextName,
@@ -24,7 +24,10 @@ import {
   type SeasonForm,
   type SeasonRecord,
 } from '../../admin/season-form';
+import { etDay } from '../../admin/eastern-time';
+import { earliestEnd, usualSchedule, type MatchDayForm } from '../../admin/season-schedule';
 import { LeagueSeasonService } from '../../services/league-season.service';
+import { SeasonScheduleEditorComponent } from './season-schedule-editor.component';
 import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
 
 /** Preview only: the "All staff" sample account stands in for a season creator. */
@@ -36,6 +39,10 @@ const EMPTY_FORM: SeasonForm = {
   signupPrioEndDate: '',
   signupEndDate: '',
   startDate: '',
+  endDate: '',
+  rosterChangeLimit: '2',
+  reviewCutoff: '19:00',
+  schedule: usualSchedule(''),
   signups: '',
   subLog: '',
   rosters: '',
@@ -53,7 +60,7 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
  */
 @Component({
   selector: 'app-admin-league-seasons',
-  imports: [ChipComponent],
+  imports: [ChipComponent, SeasonScheduleEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="panel-block">
@@ -67,7 +74,7 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
         <p class="note">
           Copy the Signups, Sub Input Log and Rosters templates from League Ops › COPY THESE FOR NEW SEASON, share each copy
           with the service account as an editor, and paste their links here. The bot and website use the new sheets once
-          signups open. Dates are midnight Eastern.
+          signups open. Dates are midnight Eastern, and every time is Eastern.
         </p>
         @if (editing()) {
           <p class="note">
@@ -121,9 +128,41 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
             @for (field of dateFields; track field) {
               <div class="field">
                 <label [for]="'season-' + field">{{ labels[field] }}</label>
-                <input [id]="'season-' + field" type="date" [value]="form()[field]" (input)="set(field, $event)" />
+                <input [id]="'season-' + field" type="date" [value]="form()[field]"
+                  [disabled]="field === 'startDate' && started()" (input)="set(field, $event)" />
               </div>
             }
+            <div class="field end">
+              <label for="season-endDate">Season ends</label>
+              <input id="season-endDate" type="datetime-local" [value]="form().endDate" (input)="set('endDate', $event)" />
+            </div>
+          </div>
+          <p class="note">
+            @if (started()) { The season has started, so its start date can't change. }
+            The season has to stay open for at least 12 hours after its last games start.
+          </p>
+
+          <app-season-schedule-editor [days]="form().schedule" [seasonId]="editing()?.id ?? null" [started]="started()"
+            (daysChange)="setSchedule($event)" />
+          @if (!editing()) {
+            <p class="note">
+              The match days follow the season start until you change one.
+              @if (scheduleEdited()) {
+                <button type="button" class="mini-btn" (click)="resetSchedule()">Go back to the usual schedule</button>
+              }
+            </p>
+          }
+
+          <div class="form-row sheets">
+            <div class="field">
+              <label for="season-rosterChangeLimit">Roster changes per team</label>
+              <input id="season-rosterChangeLimit" type="number" min="0" step="1" [value]="form().rosterChangeLimit"
+                (input)="set('rosterChangeLimit', $event)" />
+            </div>
+            <div class="field">
+              <label for="season-reviewCutoff">Review cutoff on match days</label>
+              <input id="season-reviewCutoff" type="time" [value]="form().reviewCutoff" (input)="set('reviewCutoff', $event)" />
+            </div>
           </div>
           <div class="form-row sheets">
             @for (field of sheetFields; track field) {
@@ -192,6 +231,7 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
             <tr>
               <th>Season</th>
               @for (field of dateFields; track field) { <th [class.hide-sm]="field === 'signupPrioEndDate'">{{ labels[field] }}</th> }
+              <th>Season ends</th>
               <th><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
@@ -202,6 +242,7 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
                 @for (field of dateFields; track field) {
                   <td class="num muted" [class.hide-sm]="field === 'signupPrioEndDate'">{{ day(s[field]) }}</td>
                 }
+                <td class="num muted">{{ day(s.endDate) }}</td>
                 <td class="actions">
                   @if (!createDisabledReason() && editing()?.id !== s.id) {
                     <button type="button" class="mini-btn" [disabled]="busy()" (click)="startEdit(s)">Edit</button>
@@ -209,7 +250,7 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="6" class="muted">No seasons yet.</td></tr>
+              <tr><td colspan="7" class="muted">No seasons yet.</td></tr>
             }
           </tbody>
         </table>
@@ -220,10 +261,13 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
     ADMIN_SHARED_STYLES,
     `
       .field.name { flex: 0 0 110px; min-width: 110px; }
+      .field.end { flex: 0 1 260px; }
       .form-row.sheets { margin-top: 12px; }
       td.actions { text-align: right; white-space: nowrap; }
       .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-      .field input[type='date'] { color-scheme: dark; }
+      .field input { color-scheme: dark; }
+      .field input:disabled { opacity: 0.6; }
+      .season-form .note { margin: 12px 0 0; color: var(--vesa-dim); font-size: 13px; }
       .form-actions, .confirm-actions { display: flex; gap: 10px; align-items: center; margin-top: 16px; }
       .confirm {
         margin-top: 16px;
@@ -282,6 +326,12 @@ export class AdminLeagueSeasonsComponent implements OnInit {
   /** The season being edited; null for a new season. */
   readonly editing = signal<SeasonRecord | null>(null);
 
+  /** New season: whether the admin changed the match days or end date from the ones worked out from the start date. */
+  readonly scheduleEdited = signal(false);
+  private readonly endEdited = signal(false);
+  /** The season being edited has started: its start date and first match day are fixed. */
+  readonly started = computed(() => hasStarted(this.editing()));
+
   readonly seasons = computed(() => this.load()?.seasons ?? []);
   readonly suggestedName = computed(() => suggestNextName(this.seasons()));
   readonly problems = computed(() => {
@@ -312,9 +362,35 @@ export class AdminLeagueSeasonsComponent implements OnInit {
     await this.refresh();
   }
 
-  set(field: keyof SeasonForm, event: Event): void {
+  set(field: Exclude<keyof SeasonForm, 'schedule'>, event: Event): void {
     const value = (event.target as HTMLInputElement).value;
-    this.form.update((f) => ({ ...f, [field]: value }));
+    if (field === 'endDate') this.endEdited.set(true);
+    this.form.update((f) => {
+      const next = { ...f, [field]: value };
+      if (field === 'startDate' && !this.editing() && !this.scheduleEdited()) next.schedule = usualSchedule(value);
+      return this.withEnd(next);
+    });
+    this.changed();
+  }
+
+  setSchedule(schedule: MatchDayForm[]): void {
+    this.scheduleEdited.set(true);
+    this.form.update((f) => this.withEnd({ ...f, schedule }));
+    this.changed();
+  }
+
+  resetSchedule(): void {
+    this.scheduleEdited.set(false);
+    this.form.update((f) => this.withEnd({ ...f, schedule: usualSchedule(f.startDate) }));
+    this.changed();
+  }
+
+  /** A new season ends as early as its match days allow, until the admin picks an end. */
+  private withEnd(form: SeasonForm): SeasonForm {
+    return this.editing() || this.endEdited() ? form : { ...form, endDate: earliestEnd(form.schedule) };
+  }
+
+  private changed(): void {
     this.confirming.set(false);
     this.error.set(null);
   }
@@ -373,6 +449,8 @@ export class AdminLeagueSeasonsComponent implements OnInit {
     }
     this.form.set({ ...EMPTY_FORM });
     this.touched.set(false);
+    this.scheduleEdited.set(false);
+    this.endEdited.set(false);
     await Promise.all([this.refresh(), this.publicSeasons.refresh()]);
   }
 
@@ -389,6 +467,8 @@ export class AdminLeagueSeasonsComponent implements OnInit {
   }
 
   private resetStatus(): void {
+    this.scheduleEdited.set(false);
+    this.endEdited.set(false);
     this.touched.set(false);
     this.confirming.set(false);
     this.error.set(null);

@@ -1,7 +1,7 @@
+import { etDay, etLocalIso, etMidnightIso } from './eastern-time';
+import { addMatchDay, matchDayName, toMatchDayRequests, usualSchedule, type MatchDay } from './season-schedule';
 import {
   describeChanges,
-  etDay,
-  etMidnightIso,
   hasSeasonChanges,
   seasonToForm,
   spreadsheetId,
@@ -13,6 +13,9 @@ import {
   type SeasonRecord,
 } from './season-form';
 
+const stored = (startDay: string): MatchDay[] =>
+  toMatchDayRequests(usualSchedule(startDay)).map((day, i) => ({ ...day, id: `d${i}`, number: 1 }));
+
 const S15: SeasonRecord = {
   id: 's15',
   name: 'S15',
@@ -20,6 +23,9 @@ const S15: SeasonRecord = {
   signupPrioEndDate: '2026-08-05T04:00:00+00:00',
   signupEndDate: '2026-08-06T04:00:00+00:00',
   startDate: '2026-08-10T04:00:00+00:00',
+  endDate: '2026-10-09T12:00:00+00:00',
+  rules: { rosterChangeLimit: 2, reviewCutoff: '19:00' },
+  schedule: stored('2026-08-10'),
   signupSheet: { spreadsheetId: 'S15signups_0123456789abcdef' },
   subSheet: { spreadsheetId: 'S15sublog_0123456789abcdefg' },
   rosterSheet: { spreadsheetId: 'S15rosters_0123456789abcdef' },
@@ -34,6 +40,10 @@ const S16: SeasonForm = {
   signupPrioEndDate: '2026-12-27',
   signupEndDate: '2026-12-28',
   startDate: '2027-01-04',
+  endDate: '2027-03-05T08:00',
+  rosterChangeLimit: '2',
+  reviewCutoff: '19:00',
+  schedule: usualSchedule('2027-01-04'),
   signups: LINK('S16signups_0123456789abcdef'),
   subLog: LINK('S16sublog_0123456789abcdefg'),
   rosters: 'S16rosters_0123456789abcdef',
@@ -84,7 +94,7 @@ describe('validateSeasonForm', () => {
 
   it('checks the dates are in order', () => {
     expect(
-      validateSeasonForm({ ...S16, signupPrioEndDate: '2026-12-10', signupEndDate: '2026-12-01', startDate: '2026-12-13' }, []),
+      validateSeasonForm({ ...S16, signupPrioEndDate: '2026-12-10', signupEndDate: '2026-12-01', startDate: '2026-12-13', schedule: usualSchedule('2026-12-13') }, []),
     ).toEqual([
       "Prio signups can't end before signups open.",
       "Signups can't close before prio signups end.",
@@ -149,12 +159,16 @@ describe('seasonToForm', () => {
       signupPrioEndDate: '2026-08-05',
       signupEndDate: '2026-08-06',
       startDate: '2026-08-10',
+      endDate: '2026-10-09T08:00',
+      rosterChangeLimit: '2',
+      reviewCutoff: '19:00',
+      schedule: usualSchedule('2026-08-10').map((day, i) => ({ ...day, id: `d${i}` })),
       signups: 'https://docs.google.com/spreadsheets/d/S15signups_0123456789abcdef/edit',
       subLog: 'https://docs.google.com/spreadsheets/d/S15sublog_0123456789abcdefg/edit',
       rosters: 'https://docs.google.com/spreadsheets/d/S15rosters_0123456789abcdef/edit',
       applicationFormId: '6a1f3c2e-8d4b-4f7a-9c1e-2b5d7e9f0a13',
     });
-    expect(validateSeasonForm(form, [])).toEqual([]);
+    expect(validateSeasonForm(form, [], S15)).toEqual([]);
   });
 });
 
@@ -217,6 +231,9 @@ describe('toSeasonRequest', () => {
       signupPrioEndDate: '2026-12-27T05:00:00.000Z',
       signupEndDate: '2026-12-28T05:00:00.000Z',
       startDate: '2027-01-04T05:00:00.000Z',
+      endDate: '2027-03-05T13:00:00.000Z',
+      rules: { rosterChangeLimit: 2, reviewCutoff: '19:00' },
+      schedule: toMatchDayRequests(S16.schedule),
       spreadsheets: {
         signups: LINK('S16signups_0123456789abcdef'),
         subLog: LINK('S16sublog_0123456789abcdefg'),
@@ -224,5 +241,88 @@ describe('toSeasonRequest', () => {
       },
       applicationFormId: null,
     });
+  });
+});
+
+describe('match days', () => {
+  const at = (days: SeasonForm['schedule'], index: number, change: Partial<SeasonForm['schedule'][number]['times']>) =>
+    days.map((day, i) => (i === index ? { ...day, times: { ...day.times, ...change } } : day));
+
+  it('start from the usual schedule at 8 PM Eastern', () => {
+    const days = usualSchedule('2027-01-04');
+    expect(days.map((_, i) => matchDayName(days, i))).toEqual([
+      ...[1, 2, 3, 4].map((n) => `Placement Day ${n}`),
+      ...[1, 2, 3, 4, 5, 6].map((n) => `Week ${n}`),
+      'Match Point',
+    ]);
+    expect(days[1].times.Division1).toBe('2027-01-06T20:00');
+    expect(days[4].times).toMatchObject({
+      Division3: '2027-01-18T20:00',
+      Division2: '2027-01-20T20:00',
+      Division1: '2027-01-21T20:00',
+    });
+    // Summer time starts on March 14.
+    expect(etLocalIso('2027-03-15T20:00')).toBe('2027-03-16T00:00:00.000Z');
+  });
+
+  it('add after the last day of their type', () => {
+    const days = addMatchDay(usualSchedule('2027-01-04'), 'regular');
+    expect(matchDayName(days, 10)).toBe('Week 7');
+    expect(days[10].times.Division3).toBe('2027-03-01T20:00');
+    // It's now in Match Point's week, which has to move.
+    expect(validateSeasonForm({ ...S16, schedule: days }, [])).toEqual([
+      'Match Point must start after Week 7 (Division 1).',
+    ]);
+    expect(addMatchDay([], 'regular')[0].times.Division1).toBe('');
+  });
+
+  it('are checked like core does', () => {
+    const check = (change: Partial<SeasonForm>, editing?: SeasonRecord) =>
+      validateSeasonForm({ ...S16, ...change }, [], editing);
+    const { schedule } = S16;
+    expect(check({ schedule: at(schedule, 0, { Division2: '2027-01-04T21:00' }) })).toEqual([
+      'Placement Day 1 must start at the same time for every division.',
+    ]);
+    expect(check({ schedule: at(schedule, 4, { Division2: '' }) })).toEqual(['Week 1 needs a start time for Division 2.']);
+    expect(check({ schedule: schedule.slice(0, 4) })).toEqual(['The schedule needs at least one regular week.']);
+    expect(check({ schedule: schedule.slice(1) })).toEqual([
+      'The season start (2027-01-04) must be the day of Placement Day 1 (2027-01-06).',
+    ]);
+    expect(check({ endDate: '2027-03-05T07:59' })).toEqual([
+      "The season must end at least 12 hours after Match Point's last games start.",
+    ]);
+    expect(check({ signupEndDate: '2027-03-20' })).toEqual(["The season can't end before signups close."]);
+    expect(check({ rosterChangeLimit: '-1', reviewCutoff: '' })).toEqual([
+      'The roster change limit must be a whole number, 0 or more.',
+      'The review cutoff needs a time.',
+    ]);
+  });
+
+  it('let the first one be postponed once the season has started', () => {
+    const form = seasonToForm(S15);
+    const moved = { ...form, schedule: [usualSchedule('2026-08-11')[0], ...form.schedule.slice(1)] };
+    expect(validateSeasonForm(moved, [], S15)).toEqual([]);
+  });
+
+  it('are sent with the schedule as loaded, keeping untouched times exactly', () => {
+    const form = seasonToForm(S15);
+    const request = toSeasonUpdateRequest(
+      { ...form, rosterChangeLimit: '3', schedule: at(form.schedule, 4, { Division1: '2026-08-28T21:30' }) },
+      S15,
+    );
+    expect(Object.keys(request)).toEqual(['season', 'rules', 'schedule']);
+    expect(request.rules).toEqual({ rosterChangeLimit: 3 });
+    expect(request.schedule!.loaded).toBe(S15.schedule);
+    expect(request.schedule!.matchDays[4]).toEqual({
+      id: 'd4',
+      type: 'regular',
+      startTimes: { ...S15.schedule[4].startTimes, Division1: '2026-08-29T01:30:00.000Z' },
+    });
+  });
+
+  it('are sent when one is removed', () => {
+    const form = seasonToForm(S15);
+    const request = toSeasonUpdateRequest({ ...form, schedule: form.schedule.filter((d) => d.id !== 'd6') }, S15);
+    expect(request.schedule!.matchDays).toHaveLength(10);
   });
 });
