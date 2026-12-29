@@ -1,4 +1,4 @@
-import type { ReviewLogEntry, SignupHistoryEntry } from '@vesa-gg/core/web';
+import type { LeagueApplicationComment, ReviewLogEntry, SignupHistoryEntry } from '@vesa-gg/core/web';
 import type { LeagueApplicationForm } from '../services/league-application.service';
 import {
   EMPTY_FILTERS,
@@ -9,12 +9,11 @@ import {
   draftChanges,
   draftOf,
   filterItems,
+  flagsOf,
   mergeBoard,
   playerDetails,
   rebaseDraft,
-  scoreProblem,
   signupAnswers,
-  sortItems,
   staleReasons,
   type ApplicationForReview,
   type ReviewBoardRow,
@@ -106,11 +105,16 @@ describe('the list', () => {
 
     const dropped = mergeBoard(loaded, [boardRow('1', { reviewStatus: 'accepted' })]);
     expect(dropped.items.map(({ board }) => board.reviewStatus)).toEqual(['accepted']);
-    expect(dropped.outOfDate).toBe(false);
+    expect(dropped).toMatchObject({ newTeams: false, behind: [] });
 
-    expect(mergeBoard(loaded, [boardRow('1'), boardRow('2'), boardRow('3')]).outOfDate).toBe(true);
+    expect(mergeBoard(loaded, [boardRow('1'), boardRow('2'), boardRow('3')]).newTeams).toBe(true);
     const edit = { at: '2026-12-09T00:00:00Z', source: 'team_edit' as const };
-    expect(mergeBoard(loaded, [boardRow('1', { lastChange: edit })]).outOfDate).toBe(true);
+    const edited = boardRow('1', { lastChange: edit });
+    const reviewed = boardRow('2', { reviewedAt: '2026-12-09T00:00:00Z' });
+    expect(mergeBoard(loaded, [edited, reviewed])).toMatchObject({ newTeams: false, behind: [edited, reviewed] });
+    // The application can be newer than the row, as after saving a review here.
+    const saved = application('2', {}, { reviewedAt: '2026-12-09T00:00:00Z' });
+    expect(mergeBoard([saved], [boardRow('2')]).behind).toEqual([]);
   });
 
   it('filters by each flag, timing, answers and search, and counts statuses among what matches', () => {
@@ -139,12 +143,30 @@ describe('the list', () => {
     expect(counts).toEqual({ all: 3, pending: 2, accepted: 1, waitlisted: 0, rejected: 0 });
   });
 
-  it('sorts by score with unscored last', () => {
+  it('searches notes and comments, counts returning players, and hides rejected teams unless they are asked for', () => {
     const { items } = mergeBoard(
-      [application('1'), application('2', { vesaAffinityScore: 6 }), application('3', { vesaAffinityScore: 8.5 })],
+      [
+        application('1', {}, { reviewNotes: 'Late to scrims' }),
+        application('2', { reviewStatus: 'rejected' }, { returningPlayers: 0 }),
+        application('3'),
+      ],
       null,
     );
-    expect(ids(sortItems(items, 'score'))).toEqual(['3', '2', '1']);
+    const comments = (teamId: string) => (teamId === '3' ? [{ body: 'Toxic in chat' }] : []) as LeagueApplicationComment[];
+    const filter = (filters: object) => filterItems(items, { ...EMPTY_FILTERS, ...filters }, FORMS, comments);
+    const shown = (filters: object) => ids(filter(filters).shown);
+    expect(shown({ search: 'late to' })).toEqual(['1']);
+    expect(shown({ search: 'toxic' })).toEqual(['3']);
+    expect(shown({ returning: 0 })).toEqual(['2']);
+    expect(shown({ hideRejected: true })).toEqual(['1', '3']);
+    expect(shown({ hideRejected: true, status: 'rejected' })).toEqual(['2']);
+    expect(filter({ hideRejected: true }).counts).toMatchObject({ all: 2, rejected: 1 });
+  });
+
+  it("marks what reviewers should know with the team's name", () => {
+    expect(flagsOf(boardRow('1'))).toEqual([]);
+    const all = boardRow('1', { timing: 'season_started', changedSinceReview: true, openRequestId: 'r', playersOnOtherTeams: [onHawks], revisitAfterPlacements: true });
+    expect(flagsOf(all).map(({ kind }) => kind)).toEqual(['late', 'changed', 'request', 'two-teams', 'revisit']);
   });
 });
 
@@ -159,15 +181,13 @@ describe('the signup details', () => {
       division: 'Division 2 — Vanguard',
       previousTeam: 'Old Owls',
       platform: 'PlayStation',
-      elo: 1523.5,
       overstatUrl: 'https://overstat.gg/player/123/overview',
     });
   });
 
   it('says so when something was left out', () => {
-    expect(playerDetails({ ...player, previousSeasonTeamName: null, elo: null, overstatId: null })).toMatchObject({
+    expect(playerDetails({ ...player, previousSeasonTeamName: null, overstatId: null })).toMatchObject({
       previousTeam: 'Not entered',
-      elo: null,
       overstatUrl: null,
     });
     expect(playerDetails({ ...player, previousSeasonDivision: 'None', previousSeasonTeamName: null })).toMatchObject({
@@ -203,25 +223,19 @@ describe('staleReasons', () => {
 });
 
 describe('the review form', () => {
-  const before = { reviewStatus: 'pending' as const, score: '', notes: 'Maybe', revisit: false };
+  const before = { reviewStatus: 'pending' as const, notes: 'Maybe', revisit: false };
 
   it("keeps what the reviewer changed on a reload, and takes everyone else's changes", () => {
     const draft = { ...before, notes: 'Strong comms' };
-    const now = { reviewStatus: 'accepted' as const, score: '8', notes: 'Yes', revisit: false };
+    const now = { reviewStatus: 'accepted' as const, notes: 'Yes', revisit: false };
     expect(rebaseDraft(draft, before, now)).toEqual({ ...now, notes: 'Strong comms' });
   });
 
-  it("doesn't count spaces, 8 against 8.0, or the flag on a decided application as changes", () => {
-    const loaded = draftOf(application('1', { vesaAffinityScore: 8 }, { reviewNotes: 'Good' }));
-    expect(draftChanges({ ...loaded, score: '8.0', notes: ' Good ' }, loaded)).toEqual([]);
+  it("doesn't count spaces or the flag on a decided application as changes", () => {
+    const loaded = draftOf(application('1', {}, { reviewNotes: 'Good' }));
+    expect(draftChanges({ ...loaded, notes: ' Good ' }, loaded)).toEqual([]);
     expect(draftChanges({ ...loaded, revisit: true }, loaded)).toEqual(['revisit']);
     expect(draftChanges({ ...loaded, reviewStatus: 'accepted', revisit: true }, loaded)).toEqual(['reviewStatus']);
-  });
-
-  it('takes scores from 1 to 10 in half points, or none', () => {
-    const problem = (score: string) => scoreProblem({ ...before, score });
-    for (const score of ['', '1', '7.5', '10']) expect(problem(score)).toBeNull();
-    for (const score of ['0', '0.5', '10.5', '7.25', '-1', '7,5', 'abc']) expect(problem(score)).not.toBeNull();
   });
 
   it("names the other team and its status", () => {
@@ -274,7 +288,7 @@ describe('the timeline', () => {
     expect(timeline.map((entry) => (entry.kind === 'comment' ? 'comment' : entry.text))).toEqual([
       'Wraith Main submitted the application',
       'comment',
-      'Alex changed it from Pending review to Accepted, changed the score from none to 8, added notes, cleared "revisit after placements"',
+      'Alex changed it from Pending review to Accepted, added notes, cleared "revisit after placements"',
       'Ace edited the application, which sent it from Accepted back to Pending review',
     ]);
     expect(timeline[2]).toMatchObject({ notes: { before: null, after: 'Good' } });
@@ -285,8 +299,10 @@ describe('the timeline', () => {
 
   it('describes a first, confirmed and flag-only entry', () => {
     const { after } = review() as Extract<ReviewLogEntry, { action: 'review' }>;
-    expect(describeReview(review({ before: null }), 'alex')).toBe('You reviewed it: Accepted, score 8');
+    expect(describeReview(review({ before: null }), 'alex')).toBe('You reviewed it: Accepted');
     expect(describeReview(review({ before: after }), null)).toBe('Alex confirmed the review: Accepted');
+    // The page doesn't show scores.
+    expect(describeReview(review({ before: { ...after, vesaAffinityScore: 5 } }), null)).toBe('Alex saved a review: Accepted');
     expect(describeReview({ ...review(), action: 'flag', revisitAfterPlacements: true } as ReviewLogEntry, null)).toBe(
       'Alex marked it to revisit after placements',
     );

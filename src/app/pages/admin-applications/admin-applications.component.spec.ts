@@ -50,15 +50,17 @@ const application = (teamId: string, changes: Partial<ReviewBoardRow> = {}): Ope
       { playerId: 'p2', name: 'Bo', rank: 'Pred', platform: 'pc', previousSeasonDivision: 'None', previousSeasonTeamName: null, overstatId: null, elo: null },
     ],
     returningPlayers: 1,
+    averagePreviousDivision: 2,
     answers: {},
     formId: 'form',
     board,
   } as unknown as OpenedApplication;
 };
 
-const comment = (id: string) =>
+const comment = (id: string, teamId = 'Hawks') =>
   ({
     id,
+    teamId,
     body: id,
     author: { playerId: 'p', discordId: '1', name: 'Alex' },
     createdAt: '2026-12-20T05:00:00Z',
@@ -86,6 +88,7 @@ describe('AdminApplicationsComponent', () => {
     detail: vi.fn(),
     history: vi.fn(),
     comments: vi.fn(),
+    seasonComments: vi.fn(),
     review: vi.fn(),
     setRevisit: vi.fn(),
     addComment: vi.fn(),
@@ -98,12 +101,15 @@ describe('AdminApplicationsComponent', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    localStorage.clear();
     userId.set('alex');
     stopLive.mockClear();
     for (const mock of Object.values(api)) mock.mockClear();
     api.list.mockReset().mockResolvedValue(list(['Hawks', 'Owls']));
     api.detail.mockReset().mockImplementation(async (team: string) => ok({ application: application(team), form: { questions: [] } }));
     api.history.mockReset().mockResolvedValue(ok({ signupHistory: [], reviewLog: [] }));
+    api.seasonComments.mockReset().mockResolvedValue(ok([]));
+    api.review.mockReset();
     api.comments.mockReset().mockResolvedValue(ok([]));
     TestBed.configureTestingModule({
       providers: [
@@ -298,7 +304,7 @@ describe('AdminApplicationsComponent', () => {
       api.comments.mockReturnValueOnce(slow.promise).mockResolvedValue(ok([comment('mine')]));
       void page.loadActivity();
       api.addComment.mockResolvedValue(ok(comment('mine')));
-      page.commentText.set('mine');
+      page.writeComment('mine');
       await page.addComment();
       slow.answer(ok([]));
       await settle();
@@ -341,7 +347,7 @@ describe('AdminApplicationsComponent', () => {
       const page = await openOffline();
       api.addComment.mockResolvedValue(ok(comment('mine')));
       api.comments.mockResolvedValue(ok([comment('mine'), { ...comment('gone'), deletedAt: '2026-12-20T05:00:00Z' }]));
-      page.commentText.set('mine');
+      page.writeComment('mine');
       await page.addComment();
       await settle();
       expect(rowOf(page, 'Hawks')?.commentCount).toBe(1);
@@ -389,7 +395,7 @@ describe('AdminApplicationsComponent', () => {
     const commentBox = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('textarea')].at(-1)!;
     const answer = later<unknown>();
     api.addComment.mockReturnValue(answer.promise);
-    page.commentText.set('Mine');
+    page.writeComment('Mine');
     const posting = page.addComment();
     fixture.detectChanges();
     expect(commentBox().readOnly).toBe(true);
@@ -401,7 +407,7 @@ describe('AdminApplicationsComponent', () => {
     await posting;
     fixture.detectChanges();
     expect(commentBox().readOnly).toBe(false);
-    expect(page.commentText()).toBe('Mine');
+    expect(page.commentDraft()?.text).toBe('Mine');
   });
 
   describe('leaving while the page starts', () => {
@@ -436,9 +442,11 @@ describe('AdminApplicationsComponent', () => {
   it('shows the team and player details from the signup', async () => {
     const { fixture, text } = await open('Hawks');
     expect(text()).toContain('1 returning player');
-    for (const shown of ['Competitive Experience', 'Two years of EEC', 'None (open schedule)', 'Old Owls', '1,524']) {
+    for (const shown of ['Competitive Experience', 'Two years of EEC', 'None (open schedule)', 'Old Owls']) {
       expect(text()).toContain(shown);
     }
+    // Not shown for now.
+    expect(text()).not.toMatch(/ELO|1,?52[34]|score/i);
     const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.roster a')];
     expect(links.map((link) => link.href)).toEqual(['https://overstat.gg/player/7/overview']);
   });
@@ -447,16 +455,19 @@ describe('AdminApplicationsComponent', () => {
     it('stops the live list and clears everything, and signing in again loads it fresh', async () => {
       const { page, text } = await open('Hawks');
       page.updateDraft('notes', 'Half written');
-      page.commentText.set('Half a comment');
+      page.writeComment('Half a comment');
       page.setFilter('search', 'haw');
+      page.pick('Owls', true);
       userId.set(null);
       expect(text()).not.toContain('Hawks');
       expect(stopLive).toHaveBeenCalledOnce();
       expect(page.items()).toEqual([]);
       expect(page.seasons()).toEqual([]);
       expect([page.detail(), page.draft(), page.timeline(), page.selectedTeamId(), page.row()]).toEqual([null, null, null, null, null]);
-      expect(page.commentText()).toBe('');
+      expect(page.commentDraft()).toBeUndefined();
       expect(page.filters().search).toBe('');
+      expect(page.picks()).toEqual([]);
+      expect(page.comments.of('Hawks')).toBeNull();
 
       const [lists, lives] = [api.list.mock.calls.length, api.live.mock.calls.length];
       userId.set('sam');
@@ -564,5 +575,213 @@ describe('AdminApplicationsComponent', () => {
     await settle();
     expect(page.loadError()).toBe('Something went wrong');
     expect(TestBed.inject(Router).url).toBe('/?season=two');
+  });
+
+  const order = (page: AdminApplicationsComponent) => page.items().map((item) => item.board.teamId);
+  const at = (minute: number) => `2026-12-20T05:0${minute}:00Z`;
+
+  describe('the sheets', () => {
+    const teams = (returning: Record<string, number>) =>
+      ok({
+        ...list([]).data,
+        applications: Object.entries(returning).map(([team, returningPlayers]) => ({
+          ...application(team),
+          returningPlayers,
+          averagePreviousDivision: 4 - returningPlayers,
+        })),
+      });
+
+    it("keep the rows where they are when someone else changes something, until the reviewer sorts", async () => {
+      api.list.mockResolvedValue(teams({ Hawks: 1, Owls: 3, Foxes: 2 }));
+      const page = (await create()).componentInstance;
+      expect(order(page)).toEqual(['Owls', 'Foxes', 'Hawks']);
+
+      api.detail.mockResolvedValue(ok({ application: { ...application('Hawks', { lastChange: { at: at(1), source: 'team_edit' } }), returningPlayers: 3 }, form: { questions: [] } }));
+      live.board([boardRow('Hawks', { lastChange: { at: at(1), source: 'team_edit' } }), boardRow('Owls'), boardRow('Foxes', { reviewStatus: 'accepted' })]);
+      await settle();
+      expect(order(page)).toEqual(['Owls', 'Foxes', 'Hawks']);
+      expect(page.items()[2].application.returningPlayers).toBe(3);
+      expect(page.items()[1].board.reviewStatus).toBe('accepted');
+      // Only the edited team was loaded again.
+      expect(api.list).toHaveBeenCalledOnce();
+      expect(api.detail.mock.calls).toEqual([['Hawks']]);
+
+      page.sortBy('name');
+      expect(order(page)).toEqual(['Foxes', 'Hawks', 'Owls']);
+      page.sortBy('name');
+      expect(order(page)).toEqual(['Owls', 'Hawks', 'Foxes']);
+    });
+
+    it("don't put an older note back when a reload crosses a save", async () => {
+      const { page } = await open('Hawks');
+      const slow = later<unknown>();
+      const edited = { lastChange: { at: at(1), source: 'team_edit' as const } };
+      const saved = { reviewStatus: 'accepted', vesaAffinityScore: null, reviewNotes: 'New note', revisitAfterPlacements: false, reviewedAt: at(2), updatedAt: at(1) };
+      const beforeSave = ok({ application: application('Hawks', edited), form: { questions: [] } });
+      api.detail.mockReturnValueOnce(slow.promise).mockResolvedValue(beforeSave);
+      live.board([boardRow('Hawks', edited), boardRow('Owls')]);
+      api.review.mockResolvedValue(ok(saved));
+      page.updateDraft('notes', 'New note');
+      await page.save();
+      slow.answer(beforeSave);
+      await settle();
+      const hawks = page.items().find((item) => item.board.teamId === 'Hawks')!.application;
+      expect(hawks).toMatchObject({ reviewNotes: 'New note', board: { lastChange: { at: at(1) } } });
+    });
+
+    it('add a new team at the bottom and take a dropped one out', async () => {
+      const { page } = await open();
+      api.list.mockResolvedValue(list(['Hawks', 'Owls', 'Aces']));
+      live.board([boardRow('Owls'), boardRow('Aces')]);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(order(page)).toEqual(['Owls', 'Aces']);
+    });
+
+    it('keep a team that no longer matches the filter until the reviewer filters again', async () => {
+      const { page } = await open();
+      page.setFilter('status', 'pending');
+      live.board([boardRow('Hawks', { reviewStatus: 'accepted' }), boardRow('Owls')]);
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+      page.setFilter('status', 'pending');
+      expect(order(page)).toEqual(['Owls']);
+    });
+
+    it('remember the sheet, its columns and hidden rejected teams on this device', async () => {
+      const { page, fixture } = await open();
+      page.openSheet('skill');
+      page.showColumn(page.allColumns().find(({ key }) => key === 'platforms')!, true);
+      // Hiding the sorted column goes back to a column that's there.
+      page.showColumn(page.allColumns().find(({ key }) => key === 'average')!, false);
+      expect(page.sort().key).toBe('name');
+      page.setHideRejected(true);
+      fixture.destroy();
+      const again = (await create()).componentInstance;
+      expect(again.sheet().id).toBe('skill');
+      expect(again.settings().hideRejected).toBe(true);
+      const shown = again.columns().map(({ key }) => key);
+      expect(shown).toContain('platforms');
+      expect(shown).not.toContain('average');
+      again.resetColumns();
+      expect(again.columns()[0].key).toBe('average');
+    });
+
+    it("show each team's comments, and load only the ones that moved", async () => {
+      api.seasonComments.mockResolvedValue(ok([comment('old')]));
+      const { page, text } = await open();
+      expect(text()).toContain('old');
+      api.comments.mockResolvedValue(ok([comment('old'), comment('new')]));
+      live.board([boardRow('Hawks', { commentCount: 2, commentsChangedAt: at(1) }), boardRow('Owls')]);
+      await settle();
+      expect(api.comments.mock.calls).toEqual([['Hawks']]);
+      expect(api.seasonComments).toHaveBeenCalledOnce();
+      expect(page.comments.of('Hawks')?.map(({ id }) => id)).toEqual(['old', 'new']);
+    });
+
+    it('take a comment in the row, and keep it when saving fails', async () => {
+      const { page, fixture, text } = await open();
+      const root = fixture.nativeElement as HTMLElement;
+      root.querySelector<HTMLButtonElement>('[aria-label="Add a comment on Hawks"]')!.click();
+      fixture.detectChanges();
+      await settle();
+      const box = root.querySelector<HTMLTextAreaElement>('[aria-label="Comment on Hawks"]')!;
+      box.value = 'Good comms';
+      box.dispatchEvent(new Event('input'));
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      expect(page.canLeave()).toBe(false);
+      confirm.mockRestore();
+      page.sortBy('name');
+
+      api.addComment.mockResolvedValue(failed);
+      await page.drafts.post('Hawks');
+      expect(text()).toContain('Something went wrong');
+      expect(page.drafts.of('Hawks')?.text).toBe('Good comms');
+
+      api.addComment.mockResolvedValue(ok({ ...comment('mine'), body: 'Good comms' }));
+      await page.drafts.post('Hawks');
+      expect(page.drafts.of('Hawks')).toBeUndefined();
+      expect(page.canLeave()).toBe(true);
+      expect(text()).toContain('Good comms');
+    });
+  });
+
+  describe('comparing', () => {
+    it('needs two teams, says so, and shows them side by side', async () => {
+      const { page, text } = await open();
+      page.pick('Hawks', true);
+      page.compare();
+      expect(text()).toContain('Tick at least one more team to compare.');
+      page.pick('Owls', true);
+      page.compare();
+      await settle();
+      expect(text()).toContain('Comparing 2 teams');
+      expect(TestBed.inject(Router).url).toContain('compare=1');
+      page.removeFromComparison('Owls');
+      expect(page.comparing()).toBe(false);
+      expect(page.picks()).toEqual(['Hawks']);
+    });
+
+    it('puts ticked teams first in Compare skill, and unticks one that drops out', async () => {
+      const { page, text } = await open();
+      page.pick('Owls', true);
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+      page.openSheet('skill');
+      expect(order(page)).toEqual(['Owls', 'Hawks']);
+      page.setTickedFirst(false);
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+      live.board([boardRow('Hawks')]);
+      expect(page.picks()).toEqual([]);
+      expect(text()).toContain('Owls dropped out of the season');
+    });
+  });
+
+  describe('the full application', () => {
+    it("steps through the sheet's order, and Back in the browser closes it", async () => {
+      const { page, text } = await open();
+      const router = TestBed.inject(Router);
+      await router.navigate([], { queryParams: { season: 'one', team: 'Hawks' } });
+      await settle();
+      expect(page.selectedTeamId()).toBe('Hawks');
+      expect(text()).toContain('1 of 2');
+      expect(page.previous()).toBeNull();
+      await page.select(page.next()!.teamId, true);
+      await settle();
+      expect(router.url).toContain('team=Owls');
+      await router.navigate([], { queryParams: { season: 'one' } });
+      await settle();
+      expect(page.selectedTeamId()).toBeNull();
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+    });
+
+    it('stays, with its address, when the reviewer keeps their unsaved changes', async () => {
+      const { page } = await open('Hawks');
+      await settle();
+      page.updateDraft('notes', 'Half written');
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const router = TestBed.inject(Router);
+      await router.navigate([], { queryParams: { season: 'one' } });
+      await settle();
+      expect(confirm).toHaveBeenCalledOnce();
+      confirm.mockRestore();
+      expect(page.draft()?.notes).toBe('Half written');
+      expect(router.url).toContain('team=Hawks');
+    });
+
+    it("sends the stored score back, though it isn't shown", async () => {
+      api.detail.mockResolvedValue(ok({ application: application('Hawks', { vesaAffinityScore: 7.5 }), form: { questions: [] } }));
+      const { page } = await open('Hawks');
+      api.review.mockResolvedValue(failed);
+      page.updateDraft('reviewStatus', 'accepted');
+      await page.save();
+      expect(api.review.mock.calls[0][1]).toMatchObject({ reviewStatus: 'accepted', vesaAffinityScore: 7.5 });
+    });
+
+    it('starts a comment with the question it is about', async () => {
+      const { page } = await open('Hawks');
+      page.commentOn('Region');
+      expect(page.commentDraft()?.text).toBe('Region: ');
+      page.writeComment('Region: far');
+      page.commentOn('Goals');
+      expect(page.commentDraft()?.text).toBe('Region: far\n\nGoals: ');
+    });
   });
 });

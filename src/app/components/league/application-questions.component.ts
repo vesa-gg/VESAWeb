@@ -38,7 +38,10 @@ import {
         }
 
         @if (readonly) {
-          <p class="answer">{{ answerText(q) || '—' }}</p>
+          <p class="answer">{{ answerText(q) || 'No answer' }}</p>
+          @if (canComment) {
+            <button type="button" class="comment-on" [attr.aria-label]="'Comment on: ' + q.label" (click)="commentOn.emit(q.label)">Comment on this</button>
+          }
         } @else {
           @switch (q.type) {
             @case ('text') {
@@ -146,6 +149,8 @@ import {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
+    .comment-on { align-self: flex-start; background: none; border: none; padding: 0; color: var(--vesa-blue); font: inherit; font-size: 12px; cursor: pointer; }
+    .comment-on:hover { text-decoration: underline; }
     .options { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
     .option {
       display: flex;
@@ -173,6 +178,9 @@ export class ApplicationQuestionsComponent {
   @Input() readonly = false;
   /** Shows what each question still needs; set once the person tried to continue. */
   @Input() showErrors = false;
+  /** With `readonly`: offers to comment on each answer. */
+  @Input() canComment = false;
+  @Output() commentOn = new EventEmitter<string>();
   @Output() changed = new EventEmitter<void>();
 
   visibleQuestions(): ApplicationQuestion[] {

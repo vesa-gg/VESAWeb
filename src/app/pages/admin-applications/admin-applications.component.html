@@ -4,7 +4,7 @@
     <h1>League Applications</h1>
   </div>
 
-  <div class="page-body">
+  <div class="page-body" [class.narrow]="!!selectedTeamId()">
     @if (!authReady()) {
       <p class="muted center">Loading…</p>
     } @else if (!auth.signedIn()) {
@@ -15,14 +15,36 @@
       </div>
     } @else {
       <div class="toolbar">
-        <label class="field">
-          <span class="label">Season</span>
-          <select #season class="input" (change)="changeSeason(season)" [disabled]="seasons().length === 0">
-            @for (s of seasons(); track s.id) {
-              <option [value]="s.id" [selected]="s.id === seasonId()">{{ s.name }} ({{ s.applicationCount }})</option>
+        @if (selectedTeamId()) {
+          <nav class="steps" aria-label="Applications">
+            <button type="button" class="btn-outline small" (click)="close()">← {{ comparing() ? 'Back to comparison' : 'Back to sheet' }}</button>
+            @if (!comparing()) {
+              @if (previous(); as b) {
+                <button type="button" class="btn-outline small" [attr.aria-label]="'Previous: ' + b.teamName" (click)="select(b.teamId, true)">Previous</button>
+              }
+              @if (next(); as b) {
+                <button type="button" class="btn-outline small" [attr.aria-label]="'Next: ' + b.teamName" (click)="select(b.teamId, true)">Next</button>
+              }
+              @if (!loading()) {
+                <span class="muted">{{ position() < 0 ? 'Not in the current filter' : position() + 1 + ' of ' + items().length }}</span>
+              }
             }
-          </select>
-        </label>
+          </nav>
+        } @else if (comparing()) {
+          <nav class="steps" aria-label="Comparison">
+            <button type="button" class="btn-outline small" (click)="closeCompare()">← Back to sheet</button>
+            <h2 #pageTitle tabindex="-1">Comparing {{ pickedRows().length }} teams</h2>
+          </nav>
+        } @else {
+          <label class="field">
+            <span class="label">Season</span>
+            <select #season class="input" (change)="changeSeason(season)" [disabled]="seasons().length === 0">
+              @for (s of seasons(); track s.id) {
+                <option [value]="s.id" [selected]="s.id === seasonId()">{{ s.name }} ({{ s.applicationCount }})</option>
+              }
+            </select>
+          </label>
+        }
         @if (seasonId()) {
           <span class="live" [attr.data-state]="live().state" role="status">
             <span class="dot"></span>{{ liveLabel() }}
@@ -46,6 +68,19 @@
         </div>
       }
 
+      @if (comments.error(); as error) {
+        <div class="warn-banner row-banner" role="alert">
+          <span>Some comments failed to load, so the ones here may be missing or old: {{ error }}</span>
+          <button type="button" class="btn-outline small" (click)="comments.retry()">Try again</button>
+        </div>
+      }
+      @if (pickNotice(); as notice) {
+        <div class="info-banner row-banner" role="status">
+          <span>{{ notice }}</span>
+          <button type="button" class="link" (click)="pickNotice.set(null)">Dismiss</button>
+        </div>
+      }
+
       @if (loading() && seasons().length === 0) {
         <p class="muted">Loading…</p>
       }
@@ -57,126 +92,28 @@
       }
 
       @if (seasons().length > 0) {
-        <div class="layout" [class.has-detail]="selectedTeamId()">
-          <section class="list-pane" aria-label="Applications">
-            <div class="chips" role="group" aria-label="Review status">
-              @for (f of statusFilters; track f.value) {
-                <button type="button" class="chip" [class.active]="filters().status === f.value"
-                  [attr.aria-pressed]="filters().status === f.value" (click)="setFilter('status', f.value)">
-                  {{ f.label }} <span class="count">{{ counts()[f.value] }}</span>
-                </button>
-              }
-            </div>
-            <div class="chips" role="group" aria-label="Flags">
-              @for (f of flagFilters; track f.key) {
-                <button type="button" class="chip" [class.active]="filters()[f.key]"
-                  [attr.aria-pressed]="filters()[f.key]" (click)="setFilter(f.key, !filters()[f.key])">
-                  {{ f.label }}
-                </button>
-              }
-            </div>
-
-            <div class="filters">
-              <input class="input" type="search" placeholder="Search teams, players and answers"
-                [ngModel]="filters().search" (ngModelChange)="setFilter('search', $event)" aria-label="Search" />
-              <div class="filter-row">
-                <select class="input" [ngModel]="filters().timing" (ngModelChange)="setFilter('timing', $event)" aria-label="When they signed up">
-                  <option value="all">Signed up any time</option>
-                  <option value="on_time">{{ timingLabels.on_time }}</option>
-                  <option value="after_prio_window">{{ timingLabels.after_prio_window }}</option>
-                  <option value="season_started">{{ timingLabels.season_started }}</option>
-                </select>
-                <select class="input" [ngModel]="sort()" (ngModelChange)="sort.set($event)" aria-label="Sort">
-                  <option value="submitted">Oldest first</option>
-                  <option value="score">Highest score first</option>
-                  <option value="name">Team name</option>
-                </select>
+        @if (selectedTeamId()) {
+          <section class="detail-pane" aria-label="Application">
+            @if (detailError(); as error) {
+              <div class="error-banner row-banner">
+                <span>{{ error }}</span>
+                <button type="button" class="btn-outline small" (click)="loadDetail()" [disabled]="detailLoading()">Try again</button>
               </div>
-              @if (questionFilters().length > 0) {
-                <div class="filter-row">
-                  <select class="input" [ngModel]="filters().questionKey" (ngModelChange)="setFilter('questionKey', $event)" aria-label="Filter by question">
-                    <option value="">Filter by an answer…</option>
-                    @for (q of questionFilters(); track q.key) {
-                      <option [value]="q.key">{{ q.label }}</option>
-                    }
-                  </select>
-                  @if (selectedQuestionFilter(); as q) {
-                    <select class="input" [ngModel]="filters().optionValue" (ngModelChange)="setFilter('optionValue', $event)" aria-label="Answer">
-                      <option value="">Any answer</option>
-                      @for (o of q.options; track o.value) {
-                        <option [value]="o.value">{{ o.label }}</option>
-                      }
-                    </select>
-                  }
-                </div>
-              }
-            </div>
-
-            <ul class="rows">
-              @for (item of items(); track item.board.teamId) {
-                @let b = item.board;
-                <li>
-                  <button type="button" class="row" [class.selected]="selectedTeamId() === b.teamId"
-                    [attr.aria-current]="selectedTeamId() === b.teamId" (click)="select(b.teamId)">
-                    <span class="row-main">
-                      <span class="team">{{ b.teamName }}</span>
-                      <span class="sub">
-                        {{ b.submittedAt | date: 'MMM d' }}
-                        @if (b.vesaAffinityScore !== null) { · Score {{ b.vesaAffinityScore }} }
-                        @if (b.commentCount > 0) { · {{ b.commentCount }} {{ b.commentCount === 1 ? 'comment' : 'comments' }} }
-                      </span>
-                      <span class="flags">
-                        @if (b.timing !== 'on_time') {
-                          <span class="flag" data-flag="late">{{ timingLabels[b.timing] }}</span>
-                        }
-                        @if (b.changedSinceReview) { <span class="flag" data-flag="changed">Changed since review</span> }
-                        @if (b.openRequestId) { <span class="flag" data-flag="request">Open change request</span> }
-                        @if (b.revisitAfterPlacements) { <span class="flag" data-flag="revisit">Revisit after placements</span> }
-                        @if (b.playersOnOtherTeams.length > 0) { <span class="flag" data-flag="two-teams">Player on two teams</span> }
-                      </span>
-                    </span>
-                    <span class="status" [attr.data-status]="b.reviewStatus">{{ statusLabels[b.reviewStatus] }}</span>
-                  </button>
-                </li>
-              } @empty {
-                <li class="muted empty">
-                  @if (loading()) {
-                    Loading…
-                  } @else {
-                    No applications match.
-                    <button type="button" class="link" (click)="clearFilters()">Clear filters</button>
-                  }
-                </li>
-              }
-            </ul>
-          </section>
-
-          @if (selectedTeamId()) {
-            <section class="detail-pane" aria-label="Application">
-              <button type="button" class="link close" (click)="close()">← All applications</button>
-              @if (detailError(); as error) {
-                <div class="error-banner row-banner">
-                  <span>{{ error }}</span>
-                  <button type="button" class="btn-outline small" (click)="loadDetail()" [disabled]="detailLoading()">Try again</button>
-                </div>
-              }
-              @if (detailLoading() && !detail()) {
-                <p class="muted">Loading…</p>
-              }
-              @if (detail(); as d) {
-                @let a = d.application;
+            }
+            @if (detailLoading() && !detail()) {
+              <p class="muted">Loading…</p>
+            }
+            @if (detail(); as d) {
+              @let a = d.application;
+              <div class="application">
                 <div class="card">
                   <div class="card-head">
                     <div>
-                      <h2>{{ a.teamName }}</h2>
-                      <p class="muted">
-                        Submitted {{ a.submittedAt | date: 'MMM d, y, h:mm a' }}
-                        @if (a.board.timing !== 'on_time') {
-                          <span class="flag" data-flag="late">{{ timingLabels[a.board.timing] }}</span>
-                        }
-                      </p>
+                      <h2 #pageTitle tabindex="-1">{{ a.teamName }}</h2>
+                      <p class="muted">Submitted {{ a.submittedAt | date: 'MMM d, y, h:mm a' }}</p>
+                      <app-team-flags [board]="row() ?? a.board" />
                     </div>
-                    <span class="status" [attr.data-status]="a.reviewStatus">{{ statusLabels[a.reviewStatus] }}</span>
+                    <app-review-status [status]="a.reviewStatus" />
                   </div>
 
                   @if (dropped()) {
@@ -257,7 +194,7 @@
                       <thead>
                         <tr>
                           <th>Player</th><th>Rank</th><th>Previous VESA Division</th><th>Previous Season Team Name</th>
-                          <th>Platform</th><th>ELO</th><th>Overstat</th>
+                          <th>Platform</th><th>Overstat</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -268,7 +205,6 @@
                             <td data-label="Previous VESA Division">{{ p.division }}</td>
                             <td data-label="Previous Season Team Name">{{ p.previousTeam }}</td>
                             <td data-label="Platform">{{ p.platform }}</td>
-                            <td data-label="ELO">{{ p.elo === null ? 'None yet' : (p.elo | number: '1.0-0') }}</td>
                             <td data-label="Overstat">
                               @if (p.overstatUrl; as url) {
                                 <a [href]="url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="p.name + ' on Overstat'">View</a>
@@ -281,161 +217,283 @@
                       </tbody>
                     </table>
                   </div>
-                  <app-application-questions [questions]="signupQuestions" section="team" [answers]="teamAnswers()" [readonly]="true" />
+                  <app-application-questions [questions]="signupQuestions" section="team" [answers]="teamAnswers()" [readonly]="true"
+                    [canComment]="!dropped()" (commentOn)="commentOn($event)" />
                   <h3>About the Team</h3>
-                  <app-application-questions [questions]="d.form.questions" section="team" [answers]="a.answers" [readonly]="true" />
+                  <app-application-questions [questions]="d.form.questions" section="team" [answers]="a.answers" [readonly]="true"
+                    [canComment]="!dropped()" (commentOn)="commentOn($event)" />
                   <h3>League Rules</h3>
-                  <app-application-questions [questions]="d.form.questions" section="rules" [answers]="a.answers" [readonly]="true" />
+                  <app-application-questions [questions]="d.form.questions" section="rules" [answers]="a.answers" [readonly]="true"
+                    [canComment]="!dropped()" (commentOn)="commentOn($event)" />
                 </div>
 
-                @if (draft(); as r) {
-                  @if (!dropped()) {
-                    <form class="card" (ngSubmit)="save()">
-                      <h3 class="first">Review</h3>
-                      <fieldset class="review" [disabled]="saving()">
-                        <div class="statuses" role="radiogroup" aria-label="Review status">
-                          @for (s of reviewStatuses; track s) {
-                            <label class="status-option" [attr.data-status]="s" [class.active]="r.reviewStatus === s">
-                              <input type="radio" name="reviewStatus" [value]="s" [ngModel]="r.reviewStatus"
-                                (ngModelChange)="updateDraft('reviewStatus', $event)" />
-                              {{ statusLabels[s] }}
+                <div class="aside">
+                  @if (draft(); as r) {
+                    @if (!dropped()) {
+                      <form class="card" (ngSubmit)="save()">
+                        <h3 class="first">Review</h3>
+                        <fieldset class="review" [disabled]="saving()">
+                          <div class="statuses" role="radiogroup" aria-label="Review status">
+                            @for (s of reviewStatuses; track s) {
+                              <label class="status-option" [attr.data-status]="s" [class.active]="r.reviewStatus === s">
+                                <input type="radio" name="reviewStatus" [value]="s" [ngModel]="r.reviewStatus"
+                                  (ngModelChange)="updateDraft('reviewStatus', $event)" />
+                                {{ statusLabels[s] }}
+                              </label>
+                            }
+                          </div>
+                          @if (r.reviewStatus === 'pending') {
+                            <label class="check">
+                              <input type="checkbox" name="revisit" [ngModel]="r.revisit" (ngModelChange)="updateDraft('revisit', $event)" />
+                              Revisit after placements, to see how the team plays first
                             </label>
+                          } @else if (a.revisitAfterPlacements) {
+                            <p class="muted">Deciding this application clears "revisit after placements".</p>
                           }
-                        </div>
-                        @if (r.reviewStatus === 'pending') {
-                          <label class="check">
-                            <input type="checkbox" name="revisit" [ngModel]="r.revisit" (ngModelChange)="updateDraft('revisit', $event)" />
-                            Revisit after placements, to see how the team plays first
+                          <label class="field">
+                            <span class="label">Notes (reviewers only)</span>
+                            <textarea class="input" rows="4" maxlength="5000" name="notes" [ngModel]="r.notes"
+                              (ngModelChange)="updateDraft('notes', $event)"></textarea>
                           </label>
-                        } @else if (a.revisitAfterPlacements) {
-                          <p class="muted">Deciding this application clears "revisit after placements".</p>
-                        }
-                        <div class="field">
-                          <label class="label" for="review-score">VESA affinity score (1 to 10)</label>
-                          <!-- Text, not number: a number input makes Angular rewrite the box mid-typing (7.5, Backspace). -->
-                          <input #scoreInput id="review-score" class="input score" type="text" autocomplete="off"
-                            inputmode="decimal" name="score" [class.input-error]="scoreProblem()" [attr.aria-invalid]="!!scoreProblem()"
-                            [attr.aria-describedby]="scoreProblem() ? 'review-score-error' : null"
-                            [ngModel]="r.score" (ngModelChange)="updateDraft('score', $event)" />
-                          @if (scoreProblem(); as problem) { <span class="field-error" id="review-score-error">{{ problem }}</span> }
-                        </div>
-                        <label class="field">
-                          <span class="label">Notes (reviewers only)</span>
-                          <textarea class="input" rows="4" maxlength="5000" name="notes" [ngModel]="r.notes"
-                            (ngModelChange)="updateDraft('notes', $event)"></textarea>
-                        </label>
-                      </fieldset>
+                        </fieldset>
 
-                      @if (confirmPlayers(); as players) {
-                        <div class="warn-banner" role="alert">
-                          <p>
-                            Taking back this rejection puts {{ players.length === 1 ? 'a player' : 'players' }} on two teams:
-                          </p>
-                          <ul>
-                            @for (other of players; track other.player.discordId + other.team.teamId) {
-                              <li>{{ describeOtherTeam(other) }}</li>
-                            }
-                          </ul>
-                          <button type="button" class="btn-outline small" (click)="save(true)">Save anyway</button>
-                          <button type="button" class="link" (click)="confirmPlayers.set(null)">Cancel</button>
-                        </div>
-                      }
-                      @if (saveError(); as error) {
-                        <div class="error-banner row-banner" role="alert">
-                          <span>{{ error.message }}</span>
-                          @if (error.conflict) {
-                            <button type="button" class="btn-outline small" (click)="loadDetail()" [disabled]="detailLoading()">Reload</button>
-                          }
-                        </div>
-                      }
-                      <div class="card-foot">
-                        <span class="muted" role="status">
-                          @if (savedMessage()) {
-                            {{ savedMessage() }}
-                          } @else if (a.reviewedAt) {
-                            Last reviewed {{ a.reviewedAt | date: 'MMM d, h:mm a' }}@if (lastReviewer(); as by) { by {{ isMe(by) ? 'you' : name(by) }} }
-                          } @else {
-                            Not reviewed yet
-                          }
-                        </span>
-                        <button type="submit" class="btn-primary" [disabled]="saving()">{{ saveLabel() }}</button>
-                      </div>
-                    </form>
-                  }
-                }
-
-                <div class="card">
-                  <h3 class="first">Discussion and History</h3>
-                  @if (activityError(); as error) {
-                    <div class="error-banner row-banner">
-                      <span>The history failed to load: {{ error }}</span>
-                      <button type="button" class="btn-outline small" (click)="loadActivity()">Try again</button>
-                    </div>
-                  }
-                  <ol class="timeline">
-                    @for (e of timeline(); track e.id) {
-                      <li [attr.data-kind]="e.kind">
-                        <time class="muted" [attr.datetime]="e.at">{{ e.at | date: 'MMM d, h:mm a' }}</time>
-                        <div class="entry">
-                          @if (e.kind === 'comment') {
-                            @let c = e.comment;
-                            <div class="comment-head">
-                              <strong>{{ name(c.author) }}</strong>
-                              @if (c.deletedAt) {
-                                <span class="muted">Comment deleted {{ c.deletedAt | date: 'MMM d, h:mm a' }}</span>
-                              } @else if (isMe(c.author)) {
-                                <button type="button" class="link small" (click)="deleteComment(c.id)">Delete</button>
+                        @if (confirmPlayers(); as players) {
+                          <div class="warn-banner" role="alert">
+                            <p>
+                              Taking back this rejection puts {{ players.length === 1 ? 'a player' : 'players' }} on two teams:
+                            </p>
+                            <ul>
+                              @for (other of players; track other.player.discordId + other.team.teamId) {
+                                <li>{{ describeOtherTeam(other) }}</li>
                               }
-                            </div>
-                            @if (!c.deletedAt) { <p class="comment-body">{{ c.body }}</p> }
-                          } @else {
-                            {{ e.text }}
-                            @if (e.fields.length > 0) {
-                              <details>
-                                <summary>What changed</summary>
-                                <table class="diff">
-                                  <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
-                                  <tbody>
-                                    @for (f of e.fields; track f.field) {
-                                      <tr><th scope="row">{{ f.label }}</th><td class="before">{{ f.before ?? '—' }}</td><td>{{ f.after ?? '—' }}</td></tr>
-                                    }
-                                  </tbody>
-                                </table>
-                              </details>
+                            </ul>
+                            <button type="button" class="btn-outline small" (click)="save(true)">Save anyway</button>
+                            <button type="button" class="link" (click)="confirmPlayers.set(null)">Cancel</button>
+                          </div>
+                        }
+                        @if (saveError(); as error) {
+                          <div class="error-banner row-banner" role="alert">
+                            <span>{{ error.message }}</span>
+                            @if (error.conflict) {
+                              <button type="button" class="btn-outline small" (click)="loadDetail()" [disabled]="detailLoading()">Reload</button>
                             }
-                            @if (e.notes; as notes) {
-                              <details>
-                                <summary>Notes</summary>
-                                @if (notes.before) { <p class="notes before"><span class="label">Before</span>{{ notes.before }}</p> }
-                                <p class="notes"><span class="label">{{ notes.before ? 'After' : 'Notes' }}</span>{{ notes.after ?? 'No notes' }}</p>
-                              </details>
+                          </div>
+                        }
+                        <div class="card-foot">
+                          <span class="muted" role="status">
+                            @if (savedMessage()) {
+                              {{ savedMessage() }}
+                            } @else if (a.reviewedAt) {
+                              Last reviewed {{ a.reviewedAt | date: 'MMM d, h:mm a' }}@if (lastReviewer(); as by) { by {{ isMe(by) ? 'you' : name(by) }} }
+                            } @else {
+                              Not reviewed yet
                             }
-                          }
+                          </span>
+                          <button type="submit" class="btn-primary" [disabled]="saving()">{{ saveLabel() }}</button>
                         </div>
-                      </li>
+                      </form>
                     }
-                  </ol>
+                  }
 
-                  @if (!dropped()) {
-                    <label class="field">
-                      <span class="label">Add a comment (teams never see it)</span>
-                      <textarea class="input" rows="2" maxlength="2000" [ngModel]="commentText()"
-                        (ngModelChange)="commentText.set($event)" [readonly]="commentSaving()" (keydown)="onCommentKey($event)"
-                        [class.input-error]="commentError()" [attr.aria-invalid]="!!commentError()"></textarea>
-                    </label>
-                    @if (commentError(); as error) { <p class="error-banner" role="alert">{{ error }}</p> }
-                    <div class="card-foot">
-                      <span class="muted">Ctrl or ⌘ + Enter to post</span>
-                      <button type="button" class="btn-outline" (click)="addComment()" [disabled]="commentSaving()">
-                        {{ commentSaving() ? 'Posting…' : 'Post Comment' }}
-                      </button>
-                    </div>
+                  <div class="card">
+                    <h3 class="first">Discussion and History</h3>
+                    @if (activityError(); as error) {
+                      <div class="error-banner row-banner">
+                        <span>The history failed to load: {{ error }}</span>
+                        <button type="button" class="btn-outline small" (click)="loadActivity()">Try again</button>
+                      </div>
+                    }
+                    <ol class="timeline">
+                      @for (e of timeline(); track e.id) {
+                        <li [attr.data-kind]="e.kind">
+                          <time class="muted" [attr.datetime]="e.at">{{ e.at | date: 'MMM d, h:mm a' }}</time>
+                          <div class="entry">
+                            @if (e.kind === 'comment') {
+                              @let c = e.comment;
+                              <div class="comment-head">
+                                <strong>{{ name(c.author) }}</strong>
+                                @if (c.deletedAt) {
+                                  <span class="muted">Comment deleted {{ c.deletedAt | date: 'MMM d, h:mm a' }}</span>
+                                } @else if (isMe(c.author)) {
+                                  <button type="button" class="link small" (click)="deleteComment(c.id)">Delete</button>
+                                }
+                              </div>
+                              @if (!c.deletedAt) { <p class="comment-body">{{ c.body }}</p> }
+                            } @else {
+                              {{ e.text }}
+                              @if (e.fields.length > 0) {
+                                <details>
+                                  <summary>What changed</summary>
+                                  <table class="diff">
+                                    <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
+                                    <tbody>
+                                      @for (f of e.fields; track f.field) {
+                                        <tr><th scope="row">{{ f.label }}</th><td class="before">{{ f.before ?? '—' }}</td><td>{{ f.after ?? '—' }}</td></tr>
+                                      }
+                                    </tbody>
+                                  </table>
+                                </details>
+                              }
+                              @if (e.notes; as notes) {
+                                <details>
+                                  <summary>Notes</summary>
+                                  @if (notes.before) { <p class="notes before"><span class="label">Before</span>{{ notes.before }}</p> }
+                                  <p class="notes"><span class="label">{{ notes.before ? 'After' : 'Notes' }}</span>{{ notes.after ?? 'No notes' }}</p>
+                                </details>
+                              }
+                            }
+                          </div>
+                        </li>
+                      }
+                    </ol>
+
+                    @if (!dropped()) {
+                      @let written = commentDraft();
+                      <label class="field">
+                        <span class="label">Add a comment (teams never see it)</span>
+                        <textarea #commentBox class="input" rows="3" maxlength="2000" [ngModel]="written?.text ?? ''"
+                          (ngModelChange)="writeComment($event)" [readonly]="written?.saving" (keydown)="onCommentKey($event)"
+                          [class.input-error]="written?.error" [attr.aria-invalid]="!!written?.error"></textarea>
+                      </label>
+                      @if (written?.error ?? commentError(); as error) { <p class="error-banner" role="alert">{{ error }}</p> }
+                      <div class="card-foot">
+                        <span class="muted">Ctrl or ⌘ + Enter to post</span>
+                        <button type="button" class="btn-outline" (click)="addComment()" [disabled]="written?.saving">
+                          {{ written?.saving ? 'Posting…' : 'Post Comment' }}
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </section>
+        } @else if (comparing()) {
+          <app-application-compare [rows]="pickedRows()" [columns]="comparedColumns()" [onlyMine]="onlyMine()"
+            [myDiscordId]="myDiscordId()" [seasonId]="seasonId()" (remove)="removeFromComparison($event)" />
+        } @else {
+          <section class="sheets" [class.all-filters]="filtersOpen()" aria-label="Applications">
+            <div class="bar">
+              <div class="tabs" role="group" aria-label="Sheet">
+                @for (s of sheets; track s.id) {
+                  <button type="button" class="tab" [class.active]="sheet().id === s.id" [attr.aria-pressed]="sheet().id === s.id"
+                    (click)="openSheet(s.id)">{{ s.label }}</button>
+                }
+              </div>
+              <span class="muted about">{{ sheet().about }}</span>
+              <details #columnMenu class="menu">
+                <summary class="btn-outline small">Columns</summary>
+                <div class="menu-body">
+                  <p class="muted">Remembered on this device, for each sheet.</p>
+                  <button type="button" class="link" (click)="resetColumns()">Back to default</button>
+                  @for (group of columnGroups(); track group.label) {
+                    <fieldset>
+                      <legend class="label">{{ group.label }}</legend>
+                      @for (column of group.columns; track column.key) {
+                        <label class="check">
+                          <input type="checkbox" [checked]="isShown(column)" (change)="showColumn(column, $any($event.target).checked)" />
+                          {{ column.label }}
+                        </label>
+                      }
+                    </fieldset>
                   }
                 </div>
+              </details>
+            </div>
+
+            <div class="chips">
+              <div class="chips" role="group" aria-label="Review status">
+                @for (f of statusFilters; track f.value) {
+                  <button type="button" class="chip" [class.active]="filters().status === f.value"
+                    [attr.aria-pressed]="filters().status === f.value" (click)="setFilter('status', f.value)">
+                    {{ f.label }} <span class="count">{{ counts()[f.value] }}</span>
+                  </button>
+                }
+              </div>
+              <label class="check">
+                <input type="checkbox" [checked]="settings().hideRejected" (change)="setHideRejected($any($event.target).checked)" />
+                Hide rejected teams@if (hiddenRejected(); as hidden) { ({{ hidden }} hidden) }
+              </label>
+            </div>
+            <div class="filters">
+              <input class="input search" type="search" placeholder="Search teams, players, answers, notes and comments"
+                [ngModel]="filters().search" (ngModelChange)="setFilter('search', $event)" aria-label="Search" />
+              <button type="button" class="btn-outline small filters-toggle" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+                {{ filtersOpen() ? 'Fewer filters' : 'More filters' }}@if (extraFilters(); as n) { ({{ n }} on) }
+              </button>
+              <select class="input" [ngModel]="filters().returning" (ngModelChange)="setFilter('returning', $event)" aria-label="Returning players">
+                @for (f of returningFilters; track f.value) {
+                  <option [ngValue]="f.value">{{ f.label }}</option>
+                }
+              </select>
+              <select class="input" [ngModel]="filters().timing" (ngModelChange)="setFilter('timing', $event)" aria-label="When they signed up">
+                <option value="all">Signed up any time</option>
+                <option value="on_time">{{ timingLabels.on_time }}</option>
+                <option value="after_prio_window">{{ timingLabels.after_prio_window }}</option>
+                <option value="season_started">{{ timingLabels.season_started }}</option>
+              </select>
+              @if (questionFilters().length > 0) {
+                <select class="input" [ngModel]="filters().questionKey" (ngModelChange)="setFilter('questionKey', $event)" aria-label="Filter by question">
+                  <option value="">Filter by an answer…</option>
+                  @for (q of questionFilters(); track q.key) {
+                    <option [value]="q.key">{{ q.label }}</option>
+                  }
+                </select>
+                @if (selectedQuestionFilter(); as q) {
+                  <select class="input" [ngModel]="filters().optionValue" (ngModelChange)="setFilter('optionValue', $event)" aria-label="Answer">
+                    <option value="">Any answer</option>
+                    @for (o of q.options; track o.value) {
+                      <option [value]="o.value">{{ o.label }}</option>
+                    }
+                  </select>
+                }
               }
-            </section>
-          }
-        </div>
+            </div>
+            <div class="chips flags">
+              <div class="chips" role="group" aria-label="Flags">
+                @for (f of flagFilters; track f.key) {
+                  <button type="button" class="chip" [class.active]="filters()[f.key]"
+                    [attr.aria-pressed]="filters()[f.key]" (click)="setFilter(f.key, !filters()[f.key])">
+                    {{ f.label }}
+                  </button>
+                }
+              </div>
+              <label class="check">
+                <input type="checkbox" [checked]="onlyMine()" (change)="onlyMine.set($any($event.target).checked)" />
+                Only my comments
+              </label>
+              @if (sheet().id === 'skill') {
+                <label class="check">
+                  <input type="checkbox" [checked]="tickedFirst()" (change)="setTickedFirst($any($event.target).checked)" />
+                  Ticked teams first
+                </label>
+              }
+            </div>
+
+            @if (picks().length > 0) {
+              <div class="tray" role="region" aria-label="Compare">
+                <strong>{{ picks().length }} ticked</strong>
+                <span class="names">{{ pickedNames() }}</span>
+                <button type="button" class="btn-outline small" (click)="compare()">Compare</button>
+                <button type="button" class="link" (click)="clearPicks()">Clear</button>
+                @if (compareProblem(); as problem) { <span class="field-error" role="alert">{{ problem }}</span> }
+              </div>
+            }
+            @if (items().length > 0) {
+              <app-application-sheet [rows]="items()" [columns]="columns()" [sort]="sort()" [picks]="picks()"
+                [lastTicked]="lastTicked()" [expanded]="expanded()" [onlyMine]="onlyMine()" [myDiscordId]="myDiscordId()"
+                [seasonId]="seasonId()" (sortBy)="sortBy($event)" (pick)="pick($event.teamId, $event.on)" (toggleRow)="toggleRow($event)" />
+              <p class="muted" role="status">{{ items().length }} of {{ teamCount() }} teams</p>
+            } @else if (loading()) {
+              <p class="muted">Loading…</p>
+            } @else if (!loadError()) {
+              <p class="muted">
+                No applications match.
+                <button type="button" class="link" (click)="clearFilters()">Clear filters</button>
+              </p>
+            }
+          </section>
+        }
       }
     }
   </div>
