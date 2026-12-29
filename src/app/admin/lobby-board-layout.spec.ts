@@ -348,7 +348,11 @@ describe('copying lobbies', () => {
 
   it('keeps names from breaking or running as formulas, and Discord IDs whole', () => {
     expect(toTsv([['a\tb', 'c', '=1+1', id(1)]])).toBe(`a b\tc\t'=1+1\t'${id(1)}`);
-    expect(toCsv([['=HYPERLINK("x")', 'Team, Inc', id(1)]])).toBe(`"'=HYPERLINK(""x"")","Team, Inc","${id(1)}"\r\n`);
+    // The last cell reads as ="1000…", a formula that gives the ID as text.
+    expect(toCsv([['=HYPERLINK("x")', 'Team, Inc', '8000', id(1)]])).toBe(
+      `"'=HYPERLINK(""x"")","Team, Inc",8000,"=""${id(1)}"""\r\n`,
+    );
+    expect(toCsv([[`="${id(1)}"&A1`]])).toMatch(/^"'=/);
   });
 
   it('lists Discord IDs for /role-assign, each player once, and says who has none', () => {

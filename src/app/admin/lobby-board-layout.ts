@@ -378,11 +378,15 @@ export function toTsv(rows: string[][]): string {
     .join('\n');
 }
 
-/** CSV for a download. Discord IDs are quoted so they stay text. */
+/**
+ * CSV for a download. Discord IDs are written as ="123": a spreadsheet reads
+ * a plain or quoted one as a number and rounds it, and this way the cell shows,
+ * and copies as, just the ID.
+ */
 export function toCsv(rows: string[][]): string {
   const cell = (value: string) => {
-    const safe = withoutFormula(value);
-    return /[",\n\r]/.test(safe) || /^\d{15,}$/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+    const safe = /^\d{15,}$/.test(value) ? `="${value}"` : withoutFormula(value);
+    return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   return rows.map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n';
 }
