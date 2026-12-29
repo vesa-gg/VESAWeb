@@ -10,8 +10,10 @@ import {
   draftOf,
   filterItems,
   mergeBoard,
+  playerDetails,
   rebaseDraft,
   scoreProblem,
+  signupAnswers,
   sortItems,
   staleReasons,
   type ApplicationForReview,
@@ -67,7 +69,23 @@ function application(
     reviewedAt: row.reviewedAt,
     reviewNotes: null,
     submittedByPlayerId: 'p1',
-    players: [{ playerId: 'p1', discordId: 'd1', name: 'Wraith Main' }],
+    teamCompKnowledge: 'Two years of EEC',
+    teamNoDays: '',
+    additionalComments: 'We have a coach',
+    players: [
+      {
+        playerId: 'p1',
+        discordId: 'd1',
+        name: 'Wraith Main',
+        rank: 'LowDiamond',
+        platform: 'playstation',
+        previousSeasonDivision: 'Division2',
+        previousSeasonTeamName: 'Old Owls',
+        overstatId: '123',
+        elo: 1523.5,
+      },
+    ],
+    returningPlayers: 1,
     changesSinceReview: null,
     board: row,
     ...overrides,
@@ -114,7 +132,7 @@ describe('the list', () => {
     expect(shown({ timing: 'after_prio_window' })).toEqual(['2']);
     expect(shown({ questionKey: 'region', optionValue: 'na' })).toEqual(['1', '2', '4']);
     expect(shown({ search: 'north AMERICA' })).toEqual(['1', '2', '4']);
-    expect(shown({ search: 'wraith' })).toHaveLength(4);
+    for (const search of ['wraith', 'old owls', 'eec', 'coach']) expect(shown({ search })).toHaveLength(4);
     expect(shown({ status: 'accepted' })).toEqual(['1']);
 
     const { counts } = filterItems(items, { ...EMPTY_FILTERS, status: 'accepted', search: 'north' }, FORMS);
@@ -127,6 +145,36 @@ describe('the list', () => {
       null,
     );
     expect(ids(sortItems(items, 'score'))).toEqual(['3', '2', '1']);
+  });
+});
+
+describe('the signup details', () => {
+  const [player] = application('1').players;
+
+  it('shows a player as the signup form words it', () => {
+    expect(playerDetails(player)).toEqual({
+      playerId: 'p1',
+      name: 'Wraith Main',
+      rank: 'Low Diamond',
+      division: 'Division 2 — Vanguard',
+      previousTeam: 'Old Owls',
+      platform: 'PlayStation',
+      elo: 1523.5,
+      overstatUrl: 'https://overstat.gg/player/123/overview',
+    });
+  });
+
+  it('says so when something was left out', () => {
+    expect(playerDetails({ ...player, previousSeasonTeamName: null, elo: null, overstatId: null })).toMatchObject({
+      previousTeam: 'Not entered',
+      elo: null,
+      overstatUrl: null,
+    });
+    expect(playerDetails({ ...player, previousSeasonDivision: 'None', previousSeasonTeamName: null })).toMatchObject({
+      division: 'None (new to VESA)',
+      previousTeam: '—',
+    });
+    expect(signupAnswers(application('1'))['teamNoDays']).toBe('None (open schedule)');
   });
 });
 

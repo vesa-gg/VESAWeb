@@ -42,7 +42,14 @@ const application = (teamId: string, changes: Partial<ReviewBoardRow> = {}): Ope
     revisitAfterPlacements: false,
     changesSinceReview: null,
     openRequest: null,
-    players: [],
+    teamCompKnowledge: 'Two years of EEC',
+    teamNoDays: '',
+    additionalComments: '',
+    players: [
+      { playerId: 'p1', name: 'Ace', rank: 'Masters', platform: 'pc', previousSeasonDivision: 'Division2', previousSeasonTeamName: 'Old Owls', overstatId: '7', elo: 1523.5 },
+      { playerId: 'p2', name: 'Bo', rank: 'Pred', platform: 'pc', previousSeasonDivision: 'None', previousSeasonTeamName: null, overstatId: null, elo: null },
+    ],
+    returningPlayers: 1,
     answers: {},
     formId: 'form',
     board,
@@ -424,6 +431,16 @@ describe('AdminApplicationsComponent', () => {
       expect(api.live).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
     });
+  });
+
+  it('shows the team and player details from the signup', async () => {
+    const { fixture, text } = await open('Hawks');
+    expect(text()).toContain('1 returning player');
+    for (const shown of ['Competitive Experience', 'Two years of EEC', 'None (open schedule)', 'Old Owls', '1,524']) {
+      expect(text()).toContain(shown);
+    }
+    const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.roster a')];
+    expect(links.map((link) => link.href)).toEqual(['https://overstat.gg/player/7/overview']);
   });
 
   describe('signing out', () => {

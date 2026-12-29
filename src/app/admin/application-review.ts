@@ -14,8 +14,9 @@ import type {
   SignupHistoryEntry,
   SignupSnapshot,
 } from '@vesa-gg/core/web';
-import { REVIEW_STATUS_LABELS } from '../services/league-application.service';
-import { fieldLabel, fieldValue } from '../services/league-signup-edit.service';
+import { REVIEW_STATUS_LABELS, type ApplicationQuestion } from '../services/league-application.service';
+import { fieldLabel, fieldValue, optionLabel } from '../services/league-signup-edit.service';
+import { PLATFORMS, RANKS, VESA_DIVISIONS, overstatPlayerUrl } from '../services/league-signup.service';
 
 /**
  * What the application review page (/admin/applications) shows, kept apart
@@ -50,7 +51,7 @@ export interface ReviewFilters {
   changed: boolean;
   openRequest: boolean;
   twoTeams: boolean;
-  /** Matched against team and player names and every answer. */
+  /** Matched against team and player names, previous teams and everything the team wrote. */
   search: string;
   /** A choice or multi question's key and an option value; empty for none. */
   questionKey: string;
@@ -140,7 +141,10 @@ function matches(
   if (!search) return true;
   return [
     board.teamName,
-    ...application.players.map((player) => player.name ?? ''),
+    ...application.players.flatMap((player) => [player.name ?? '', player.previousSeasonTeamName ?? '']),
+    application.teamCompKnowledge,
+    application.teamNoDays,
+    application.additionalComments,
     answersText(forms[application.formId], application.answers),
   ]
     .join('\n')
@@ -345,6 +349,40 @@ export function changesSinceReview(
     const last = entries[entries.length - 1];
     return last ? changedFields([field], entries[0].before, last.after, form) : [];
   });
+}
+
+const signupQuestion = (key: string, label: string) => ({ key, label, section: 'team', type: 'text', required: false }) as ApplicationQuestion;
+
+/** The signup form's own questions about the team, worded as there, to show like the application's. */
+export const SIGNUP_QUESTIONS: ApplicationQuestion[] = [
+  signupQuestion('teamCompKnowledge', 'Competitive Experience'),
+  signupQuestion('teamNoDays', 'Scheduling Conflicts'),
+  signupQuestion('additionalComments', 'Anything Else?'),
+];
+
+export function signupAnswers(application: ApplicationForReview): LeagueApplicationAnswers {
+  return {
+    teamCompKnowledge: application.teamCompKnowledge,
+    // The form says to leave it blank for an open schedule.
+    teamNoDays: application.teamNoDays?.trim() || 'None (open schedule)',
+    additionalComments: application.additionalComments,
+  };
+}
+
+/** A player's signup details as the review page shows them. */
+export function playerDetails(player: ApplicationForReview['players'][number]) {
+  const isNew = player.previousSeasonDivision === 'None';
+  return {
+    playerId: player.playerId,
+    name: player.name ?? 'Unknown player',
+    rank: optionLabel(RANKS, player.rank),
+    division: isNew ? 'None (new to VESA)' : optionLabel(VESA_DIVISIONS, player.previousSeasonDivision),
+    previousTeam: player.previousSeasonTeamName?.trim() || (isNew ? '—' : 'Not entered'),
+    platform: optionLabel(PLATFORMS, player.platform),
+    elo: player.elo ?? null,
+    // Built from the stored ID, which core checked: never a link the team typed.
+    overstatUrl: player.overstatId ? overstatPlayerUrl(encodeURIComponent(player.overstatId)) : null,
+  };
 }
 
 /** One line of the timeline, oldest first. */

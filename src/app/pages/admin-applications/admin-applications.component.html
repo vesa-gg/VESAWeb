@@ -175,11 +175,6 @@
                           <span class="flag" data-flag="late">{{ timingLabels[a.board.timing] }}</span>
                         }
                       </p>
-                      <p class="players">
-                        @for (p of a.players; track p.playerId; let last = $last) {
-                          {{ p.name ?? 'Unknown player' }}{{ last ? '' : ' · ' }}
-                        }
-                      </p>
                     </div>
                     <span class="status" [attr.data-status]="a.reviewStatus">{{ statusLabels[a.reviewStatus] }}</span>
                   </div>
@@ -255,6 +250,38 @@
                     </div>
                   }
 
+                  <h3>Team &amp; Players</h3>
+                  <p class="returning">{{ a.returningPlayers }} returning {{ a.returningPlayers === 1 ? 'player' : 'players' }}</p>
+                  <div class="roster-box">
+                    <table class="roster">
+                      <thead>
+                        <tr>
+                          <th>Player</th><th>Rank</th><th>Previous VESA Division</th><th>Previous Season Team Name</th>
+                          <th>Platform</th><th>ELO</th><th>Overstat</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (p of players(); track p.playerId) {
+                          <tr>
+                            <th scope="row">{{ p.name }}</th>
+                            <td data-label="Rank">{{ p.rank }}</td>
+                            <td data-label="Previous VESA Division">{{ p.division }}</td>
+                            <td data-label="Previous Season Team Name">{{ p.previousTeam }}</td>
+                            <td data-label="Platform">{{ p.platform }}</td>
+                            <td data-label="ELO">{{ p.elo === null ? 'None yet' : (p.elo | number: '1.0-0') }}</td>
+                            <td data-label="Overstat">
+                              @if (p.overstatUrl; as url) {
+                                <a [href]="url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="p.name + ' on Overstat'">View</a>
+                              } @else {
+                                None
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                  <app-application-questions [questions]="signupQuestions" section="team" [answers]="teamAnswers()" [readonly]="true" />
                   <h3>About the Team</h3>
                   <app-application-questions [questions]="d.form.questions" section="team" [answers]="a.answers" [readonly]="true" />
                   <h3>League Rules</h3>

@@ -11,7 +11,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
@@ -24,6 +24,7 @@ import {
 } from '../../admin/application-review-api.service';
 import {
   EMPTY_FILTERS,
+  SIGNUP_QUESTIONS,
   TIMING_LABELS,
   buildTimeline,
   changedFields,
@@ -34,11 +35,13 @@ import {
   filterItems,
   filterableQuestions,
   mergeBoard,
+  playerDetails,
   rebaseDraft,
   reviewerName,
   sameInstant,
   scoreOf,
   scoreProblem,
+  signupAnswers,
   sortItems,
   staleReasons,
   type ApplicationForReview,
@@ -84,7 +87,7 @@ interface Activity {
  */
 @Component({
   selector: 'app-admin-applications',
-  imports: [DatePipe, FormsModule, RouterModule, ApplicationQuestionsComponent],
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterModule, ApplicationQuestionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-applications.component.html',
   styleUrl: './admin-applications.component.css',
@@ -98,6 +101,7 @@ export class AdminApplicationsComponent {
   readonly statusLabels = REVIEW_STATUS_LABELS;
   readonly timingLabels = TIMING_LABELS;
   readonly describeOtherTeam = describeOtherTeam;
+  readonly signupQuestions = SIGNUP_QUESTIONS;
   readonly reviewStatuses = REVIEW_STATUSES;
   readonly statusFilters: { value: StatusFilter; label: string }[] = [
     { value: 'all', label: 'All' },
@@ -185,6 +189,11 @@ export class AdminApplicationsComponent {
     const detail = this.detail();
     const activity = this.activity();
     return detail && activity ? changesSinceReview(detail.application, activity.history.signupHistory, detail.form) : [];
+  });
+  readonly players = computed(() => this.detail()?.application.players.map(playerDetails) ?? []);
+  readonly teamAnswers = computed(() => {
+    const detail = this.detail();
+    return detail ? signupAnswers(detail.application) : {};
   });
   readonly requestChanges = computed(() => {
     const detail = this.detail();
