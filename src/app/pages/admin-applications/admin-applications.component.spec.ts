@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -100,6 +101,10 @@ describe('AdminApplicationsComponent', () => {
   };
 
   beforeEach(() => {
+    // jsdom has no showModal; the browser's own is tried in Chrome.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
     vi.useFakeTimers();
     localStorage.clear();
     userId.set('alex');
@@ -735,35 +740,145 @@ describe('AdminApplicationsComponent', () => {
   });
 
   describe('the full application', () => {
-    it("steps through the sheet's order, and Back in the browser closes it", async () => {
-      const { page, text } = await open();
-      const router = TestBed.inject(Router);
-      await router.navigate([], { queryParams: { season: 'one', team: 'Hawks' } });
+    // So the router follows Back, as on the site.
+    beforeEach(() => TestBed.inject(Router).initialNavigation());
+
+    const url = () => TestBed.inject(Router).url;
+    const back = async () => {
+      TestBed.inject(Location).back();
       await settle();
-      expect(page.selectedTeamId()).toBe('Hawks');
+    };
+    /** Clicks the team's name, in the sheet or the comparison. */
+    async function click(fixture: Awaited<ReturnType<typeof open>>['fixture'], team: string) {
+      fixture.detectChanges();
+      const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('a.open')];
+      links.find((link) => link.textContent === team)!.click();
+      await settle();
+      fixture.detectChanges();
+    }
+    const dialog = (fixture: Awaited<ReturnType<typeof open>>['fixture']) => {
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelector('dialog');
+    };
+
+    it('opens over the sheet from the team name, with its own address, and closes to the sheet', async () => {
+      const { fixture, page } = await open();
+      await settle();
+      const sheet = url();
+      page.pick('Owls', true);
+      await click(fixture, 'Hawks');
+      expect(dialog(fixture)?.open).toBe(true);
+      expect(dialog(fixture)?.textContent).toContain('Hawks');
+      expect(url()).toContain('team=Hawks');
+      expect(fixture.nativeElement.querySelector('app-application-sheet')).not.toBeNull();
+      page.close();
+      await settle();
+      expect(dialog(fixture)).toBeNull();
+      expect(url()).toBe(sheet);
+      expect(page.picks()).toEqual(['Owls']);
+      expect(document.body.style.overflow).toBe('');
+    });
+
+    it('moves with Next, and one Back still closes it', async () => {
+      const { fixture, page, text } = await open();
+      await click(fixture, 'Hawks');
       expect(text()).toContain('1 of 2');
       expect(page.previous()).toBeNull();
-      await page.select(page.next()!.teamId, true);
+      await page.select(page.next()!.teamId);
       await settle();
-      expect(router.url).toContain('team=Owls');
-      await router.navigate([], { queryParams: { season: 'one' } });
-      await settle();
+      expect(url()).toContain('team=Owls');
+      await back();
       expect(page.selectedTeamId()).toBeNull();
+      expect(url()).not.toContain('team=');
       expect(order(page)).toEqual(['Hawks', 'Owls']);
     });
 
-    it('stays, with its address, when the reviewer keeps their unsaved changes', async () => {
-      const { page } = await open('Hawks');
+    it('opened by its own address, shows over the sheet, and Back closes it', async () => {
+      await TestBed.inject(Router).navigate([], { queryParams: { season: 'one', team: 'Owls' } });
+      const fixture = await create();
+      const page = fixture.componentInstance;
       await settle();
-      page.updateDraft('notes', 'Half written');
-      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-      const router = TestBed.inject(Router);
-      await router.navigate([], { queryParams: { season: 'one' } });
+      expect(page.selectedTeamId()).toBe('Owls');
+      expect(url()).toContain('team=Owls');
+      expect(dialog(fixture)).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('app-application-sheet')).not.toBeNull();
+      await back();
+      expect(page.selectedTeamId()).toBeNull();
+      expect(url()).toBe('/?season=one');
+    });
+
+    it('opens over the comparison, without Previous and Next, and closes to it', async () => {
+      const { fixture, page } = await open();
+      page.pick('Hawks', true);
+      page.pick('Owls', true);
+      page.compare();
       await settle();
-      expect(confirm).toHaveBeenCalledOnce();
-      confirm.mockRestore();
-      expect(page.draft()?.notes).toBe('Half written');
-      expect(router.url).toContain('team=Hawks');
+      await click(fixture, 'Owls');
+      expect(dialog(fixture)?.textContent).toContain('Owls');
+      expect(dialog(fixture)?.querySelector('[aria-label^="Previous"], [aria-label^="Next"]')).toBeNull();
+      page.close();
+      await settle();
+      expect(dialog(fixture)).toBeNull();
+      expect(page.comparing()).toBe(true);
+      expect(url()).toContain('compare=1');
+    });
+
+    describe('with something unsaved', () => {
+      let confirm: ReturnType<typeof vi.spyOn>;
+      beforeEach(() => (confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)));
+      afterEach(() => confirm.mockRestore());
+
+      const ways: [string, (page: AdminApplicationsComponent, dialog: HTMLDialogElement) => unknown][] = [
+        ['the X', (_, dialog) => dialog.querySelector<HTMLElement>('.close')!.click()],
+        ['Escape', (_, dialog) => dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))],
+        [
+          'a click outside',
+          (_, dialog) => {
+            dialog.dispatchEvent(new Event('pointerdown'));
+            dialog.dispatchEvent(new Event('click'));
+          },
+        ],
+        ['Back', () => TestBed.inject(Location).back()],
+        ['Next', (page) => page.select('Owls')],
+      ];
+      for (const [name, leave] of ways) {
+        it(`asks before ${name} leaves it, and only leaves if told to`, async () => {
+          const { fixture, page } = await open();
+          await click(fixture, 'Hawks');
+          page.updateDraft('notes', 'Half written');
+          await leave(page, dialog(fixture)!);
+          await settle();
+          expect(confirm).toHaveBeenCalledOnce();
+          expect(page.draft()?.notes).toBe('Half written');
+          expect(url()).toContain('team=Hawks');
+
+          confirm.mockReturnValue(true);
+          await leave(page, dialog(fixture)!);
+          await settle();
+          expect(page.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
+          expect(url().includes('team=')).toBe(name === 'Next');
+        });
+      }
+
+      it('asks for an unposted comment too', async () => {
+        const { page } = await open('Hawks');
+        page.writeComment('Half written');
+        page.close();
+        expect(confirm).toHaveBeenCalledOnce();
+        expect(page.selectedTeamId()).toBe('Hawks');
+      });
+    });
+
+    it("doesn't close when text selected inside it is let go outside", async () => {
+      const { fixture, page } = await open('Hawks');
+      const modal = dialog(fixture)!;
+      const press = new Event('pointerdown', { bubbles: true, cancelable: true });
+      modal.querySelector('h2')!.dispatchEvent(press);
+      // Cancelled, a press doesn't move the focus or select text.
+      expect(press.defaultPrevented).toBe(false);
+      modal.dispatchEvent(new Event('click'));
+      expect(page.selectedTeamId()).toBe('Hawks');
     });
 
     it("sends the stored score back, though it isn't shown", async () => {

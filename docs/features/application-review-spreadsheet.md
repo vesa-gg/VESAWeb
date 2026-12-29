@@ -1,6 +1,6 @@
 # Application review page: sheets, Compare and the application modal
 
-_Status: draft, waiting for approval. The sheets, Compare and the rules below were approved on 2026-12-29 in core's brief and are built on this branch. New here: the full application opens in a modal (today's build opens it as its own page). [Clickable prototype](https://claude.ai/artifact/UnjDw2e73DsiJdRqpke6ww), with made-up teams, from before the modal._
+_Status: approved (2026-12-29) and built, not yet released. [Clickable prototype](https://claude.ai/artifact/UnjDw2e73DsiJdRqpke6ww), with made-up teams, from before the modal. Decision: [0004](../adr/0004-an-application-opens-in-a-dialog-with-its-own-history-entry.md)._
 
 This brief covers how the page looks and behaves. What a review is, who may do it, how the average previous division is worked out and what core sends are in core: the [application review spec](https://github.com/vesa-gg/core/blob/main/docs/specs/application-review.md) and [brief](https://github.com/vesa-gg/core/blob/main/docs/features/application-review-spreadsheet.md).
 
@@ -33,10 +33,8 @@ Application reviewers, as today.
 
 **The full application**
 
-- **It opens in a modal** when a reviewer clicks a team name, over the sheet or the comparison. The sheet stays as it was underneath: sort, filters, ticks and scroll.
-- It nearly fills the window: answers scroll on the left; status, note and comments stay in view on the right. On a phone it fills the screen, in one column.
-- It closes with an X, Escape, a click outside it, or the browser's Back button.
-- **Previous and Next** go through teams in the sheet's current order without closing it. They aren't shown when it was opened from Compare.
+- **The full application opens in a modal** over the sheet or the comparison, from the team name. It nearly fills the window. The answers scroll on the left, and the status, note and comments stay in view on the right. Previous and Next go through the teams in the sheet's current order without closing it. They're hidden when it's opened from Compare.
+- **Closing the modal:** the X, Escape, a click outside it or the browser's Back button. The sheet or comparison is where the reviewer left it, with the same sorting, filters, ticks and scroll position.
 - A reviewer can comment on a particular answer.
 
 ## Non-goals
@@ -47,9 +45,9 @@ Application reviewers, as today.
 
 ## Rules and edge cases
 
-- **Unsaved work:** closing the modal by any route, or moving to another team, asks first if there's an unsaved status, note or comment.
-- **Links and Back:** each application keeps its own address. Opening one directly, such as from the lobby board, or reloading, shows the sheet with the modal open. Closing it then leaves the sheet, not the page before it. Previous and Next change the address without adding to the Back history, so one Back always closes the modal. Cmd-click or Ctrl-click opens a team in a new tab.
-- **Keyboard and screen readers:** focus moves into the modal, stays there, and returns to the team name. The page behind doesn't scroll.
+- **Unsaved text in the modal:** closing it in any of those ways, or using Previous or Next, asks first if there's an unsaved status, note or comment. The reviewer can keep editing, or leave and lose the unsaved changes. Nothing is saved automatically.
+- **Links and the Back button:** each application keeps its own address. Opening one directly, such as from the lobby board, or reloading shows the sheet with the application over it, and closing it leaves the sheet. After Previous or Next, Back closes the modal instead of stepping through each team. A team can still be opened in a new tab.
+- **Keyboard and screen readers:** focus moves into the modal, stays there, and returns to the name of the team that was open last. The page behind doesn't scroll.
 - **Rows don't jump.** Ticks and other people's changes update a row where it is, also under the modal. Rows move only when the reviewer opens a sheet, sorts or filters. A new team is added at the bottom until then.
 - **A team that drops while its application is open:** the modal stays open and says so, and nothing more can be saved.
 - **A row a filter hides after a save** doesn't close the modal. Closing it puts the focus on the sheet.
@@ -59,7 +57,7 @@ Application reviewers, as today.
 - **A comment on an answer** is an ordinary comment that starts with the question.
 - **A follow-up question a team wasn't asked** is blank in the sheet and left out of the full application. Compare shows "Not asked", only if another team there was asked it. A skipped optional question shows "No answer".
 - **Saved columns that a season's form doesn't have** are skipped. If the browser can't save choices, the defaults show.
-- **On a phone** the sheet scrolls sideways, with the team name staying in view.
+- **On a phone** the sheet scrolls sideways, with the team name staying in view. The modal fills the screen, in one column.
 
 ## How we'll know it works
 

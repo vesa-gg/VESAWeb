@@ -13,12 +13,13 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, Location } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule, Scroll, type ParamMap } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { ApplicationCompareComponent } from '../../components/application-review/application-compare.component';
+import { ApplicationModalComponent } from '../../components/application-review/application-modal.component';
 import { ApplicationSheetComponent, type SheetScroll } from '../../components/application-review/application-sheet.component';
 import { ReviewStatusComponent, TeamFlagsComponent } from '../../components/application-review/team-badges.component';
 import { ApplicationQuestionsComponent } from '../../components/league/application-questions.component';
@@ -100,8 +101,8 @@ interface Activity {
  *
  * - Two sheets, a row per team, for looking across all of them; ticked teams
  *   can be compared side by side, and a team's name opens its full
- *   application, the only place to set its status
- *   (docs/features/application-review-spreadsheet.md in core).
+ *   application in a modal, the only place to set its status
+ *   (docs/features/application-review-spreadsheet.md).
  * - Rows move only when the reviewer opens a sheet, sorts or filters. Anyone
  *   else's change shows in the row where it is.
  * - The list is live: the Worker relays a Hasura subscription, so everyone's
@@ -110,8 +111,9 @@ interface Activity {
  *   someone else changes them, the page says what changed and offers a
  *   reload, which keeps the reviewer's unsaved changes. Core refuses a save
  *   against anything out of date.
- * - `?season=&team=` is an application's own address, for links from
- *   elsewhere and the browser's Back button.
+ * - `?season=&team=` is an application's own address. There's always an entry
+ *   without the team before it in the browser's history, so Back closes the
+ *   modal (docs/adr/0004).
  */
 @Component({
   selector: 'app-admin-applications',
@@ -120,6 +122,7 @@ interface Activity {
     FormsModule,
     RouterModule,
     ApplicationCompareComponent,
+    ApplicationModalComponent,
     ApplicationQuestionsComponent,
     ApplicationSheetComponent,
     ReviewStatusComponent,
@@ -135,6 +138,7 @@ export class AdminApplicationsComponent {
   private readonly api = inject(ApplicationReviewApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly injector = inject(Injector);
   readonly drafts = inject(CommentDrafts);
   readonly comments = new SeasonComments(this.api);
@@ -189,7 +193,7 @@ export class AdminApplicationsComponent {
   /** Says which ticked teams have left. */
   readonly pickNotice = signal<string | null>(null);
   readonly expanded = signal<ReadonlySet<string>>(new Set());
-  /** Whether the ticked teams are side by side; the open application shows over it. */
+  /** Whether the ticked teams are side by side, instead of the sheet. */
   readonly comparing = signal(false);
 
   private readonly merged = computed(() => mergeBoard(this.applications(), this.board()));
@@ -285,6 +289,12 @@ export class AdminApplicationsComponent {
   readonly commentDraft = computed(() => this.drafts.of(this.selectedTeamId() ?? ''));
   /** Deleting a comment failed. */
   readonly commentError = signal<string | null>(null);
+  readonly openTeamName = computed(
+    () =>
+      this.detail()?.application.teamName ??
+      this.applications().find((application) => application.teamId === this.selectedTeamId())?.teamName ??
+      'Application',
+  );
   /** Where the open application is in the sheet's order; -1 when a filter leaves it out. */
   readonly position = computed(() => this.items().findIndex((row) => row.board.teamId === this.selectedTeamId()));
   readonly previous = computed(() => this.items()[this.position() - 1]?.board ?? null);
@@ -293,7 +303,9 @@ export class AdminApplicationsComponent {
   private readonly sheetView = viewChild(ApplicationSheetComponent);
   private readonly commentBox = viewChild<ElementRef<HTMLTextAreaElement>>('commentBox');
   private readonly columnMenu = viewChild<ElementRef<HTMLDetailsElement>>('columnMenu');
-  private readonly pageTitle = viewChild<ElementRef<HTMLElement>>('pageTitle');
+  private readonly compareView = viewChild(ApplicationCompareComponent);
+  private readonly compareTitle = viewChild<ElementRef<HTMLElement>>('compareTitle');
+  private readonly applicationTitle = viewChild<ElementRef<HTMLElement>>('applicationTitle');
 
   readonly myDiscordId = computed(() => this.auth.session()?.discordId ?? null);
 
@@ -362,10 +374,12 @@ export class AdminApplicationsComponent {
       );
     },
   );
-  /** Where the reviewer was in the sheet, to come back to. */
+  /** Where the reviewer was in the sheet, to come back to from the comparison. */
   private leftSheet: { scroll: SheetScroll; page: number } | null = null;
-  /** Put the page back there once the router has scrolled to the top. */
+  /** Where to put the page once the router has scrolled it to the top. */
   private returnTo: number | null = null;
+  /** Where the page under the modal is: it stays there. */
+  private pageBehind = 0;
   /** The Nhost user the page is loaded for. */
   private loadedFor: string | null = null;
   /** The live row the activity was last loaded for (activityKey). */
@@ -383,7 +397,7 @@ export class AdminApplicationsComponent {
     // Back, Forward and links to a team; the page's own moves change it first.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => this.onAddress(params));
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
-      const page = this.returnTo;
+      const page = this.selectedTeamId() ? this.pageBehind : this.returnTo;
       if (event instanceof Scroll && page !== null) {
         this.returnTo = null;
         // The router scrolls once everyone has this event.
@@ -461,11 +475,15 @@ export class AdminApplicationsComponent {
     this.arrange();
     this.startLive();
     if (this.seasonId()) void this.loadComments();
-    if (openTeamId) {
-      void this.select(openTeamId, true);
-    } else {
-      this.syncUrl(true);
+    const opened = this.isOverPage();
+    if (openTeamId && opened) {
+      // A reload: the entry before it is there already.
+      void this.openTeam(openTeamId);
+      void this.syncUrl(true);
+      return;
     }
+    await this.syncUrl(true);
+    if (openTeamId && load === this.listLoad) void this.select(openTeamId);
   }
 
   private async loadComments(): Promise<void> {
@@ -491,7 +509,7 @@ export class AdminApplicationsComponent {
     this.clearSeason();
     this.seasonId.set(seasonId);
     // So trying again after a failed load doesn't reopen the last season's team.
-    if (!teamId) this.syncUrl(true);
+    if (!teamId) void this.syncUrl(true);
     void this.loadList(seasonId, teamId);
   }
 
@@ -628,14 +646,14 @@ export class AdminApplicationsComponent {
     }
     this.leaveSheet();
     this.comparing.set(true);
-    this.syncUrl();
-    this.focusTitle();
+    void this.syncUrl();
+    this.focusCompareTitle();
   }
 
   /** From the comparison to the sheet. */
   closeCompare(): void {
     this.comparing.set(false);
-    this.syncUrl();
+    void this.syncUrl();
     this.showSheetAgain();
   }
 
@@ -656,8 +674,8 @@ export class AdminApplicationsComponent {
     );
     if (this.comparing() && this.picks().length < 2) {
       this.comparing.set(false);
-      this.syncUrl(true);
-      if (!this.selectedTeamId()) this.showSheetAgain();
+      void this.syncUrl(true);
+      this.showSheetAgain();
     }
   }
 
@@ -667,8 +685,8 @@ export class AdminApplicationsComponent {
     if (sheet) this.leftSheet = { scroll: sheet.scrollPosition(), page: window.scrollY };
   }
 
-  /** Back to the same place in the sheet, on the team that was open. */
-  private showSheetAgain(teamId: string | null = null): void {
+  /** From the comparison, back to the same place in the sheet. */
+  private showSheetAgain(): void {
     const left = this.leftSheet;
     if (!left) return;
     this.returnTo = left.page;
@@ -676,18 +694,21 @@ export class AdminApplicationsComponent {
       () => {
         this.sheetView()?.scrollTo(left.scroll);
         window.scrollTo(0, left.page);
-        if (teamId) this.sheetView()?.focusTeam(teamId);
       },
       { injector: this.injector },
     );
   }
 
   /** So keyboard and screen reader users start at the top of what just opened. */
-  private focusTitle(): void {
+  private focusCompareTitle(): void {
+    this.focusWhenLost(() => this.compareTitle()?.nativeElement);
+  }
+
+  /** Not away from something already in use: only once what was pressed is gone. */
+  private focusWhenLost(target: () => HTMLElement | undefined): void {
     afterNextRender(
       () => {
-        // Not away from something already in use: what was pressed to get here is gone.
-        if (document.activeElement === document.body) this.pageTitle()?.nativeElement.focus({ preventScroll: true });
+        if (document.activeElement === document.body) target()?.focus({ preventScroll: true });
       },
       { injector: this.injector },
     );
@@ -775,30 +796,43 @@ export class AdminApplicationsComponent {
 
   // --- Opening an application ---------------------------------------------------
 
-  /** Opens a team's application. `replace` keeps Back going to the sheet. */
-  async select(teamId: string, replace = false): Promise<void> {
+  /** Opens a team's application, or moves the modal to it: Back closes it either way. */
+  async select(teamId: string): Promise<void> {
     if (teamId === this.selectedTeamId() || !this.canLeaveApplication()) return;
+    const moving = !!this.selectedTeamId();
     const opened = this.openTeam(teamId);
-    this.syncUrl(replace);
+    void this.syncUrl(moving);
     await opened;
   }
 
   private async openTeam(teamId: string): Promise<void> {
-    if (!this.selectedTeamId() && !this.comparing()) this.leaveSheet();
+    if (!this.selectedTeamId()) this.pageBehind = window.scrollY;
     this.closeDetail();
     this.selectedTeamId.set(teamId);
     await this.loadDetail();
-    if (this.selectedTeamId() === teamId && this.detail()) this.focusTitle();
+    // Next is gone at the last team, and so on.
+    if (this.selectedTeamId() === teamId) this.focusWhenLost(() => this.applicationTitle()?.nativeElement);
   }
 
-  /** Back to the comparison it was opened from, or the sheet. */
+  /** Closes the modal, leaving the sheet or comparison as it was. */
   close(): void {
-    if (!this.canLeaveApplication()) return;
     const teamId = this.selectedTeamId();
+    if (!teamId || !this.canLeaveApplication()) return;
+    this.closeModal(teamId);
+    // Its own entry goes too, so Back doesn't open it again.
+    if (this.isOverPage()) this.location.back();
+    else void this.syncUrl(true);
+  }
+
+  private closeModal(teamId: string): void {
+    this.returnTo = window.scrollY;
     this.closeDetail();
-    this.syncUrl();
-    if (this.comparing()) this.focusTitle();
-    else this.showSheetAgain(teamId);
+    afterNextRender(() => (this.sheetView() ?? this.compareView())?.focusTeam(teamId), { injector: this.injector });
+  }
+
+  /** Whether the entry before this one in the browser's history is this page without the application. */
+  private isOverPage(): boolean {
+    return !!(this.location.getState() as { overPage?: boolean } | null)?.overPage;
   }
 
   private closeDetail(): void {
@@ -829,7 +863,7 @@ export class AdminApplicationsComponent {
     const comparing = params.has('compare') && this.picks().length > 1;
     if (season === current && team === this.selectedTeamId() && comparing === this.comparing()) return;
     if (season !== current ? !this.canLeave() : !this.canLeaveApplication()) {
-      this.syncUrl();
+      void this.syncUrl();
       return;
     }
     if (season !== current) {
@@ -843,11 +877,12 @@ export class AdminApplicationsComponent {
       void opened;
       return;
     }
-    if (before && !team) this.closeDetail();
-    if (comparing && !this.comparing() && !before) this.leaveSheet();
+    if (before && !team) this.closeModal(before);
+    if (comparing === this.comparing()) return;
+    if (comparing) this.leaveSheet();
     this.comparing.set(comparing);
-    if (comparing) this.focusTitle();
-    else if (!team) this.showSheetAgain(before);
+    if (comparing) this.focusCompareTitle();
+    else this.showSheetAgain();
   }
 
   /** Loads the open application as it is now. What the reviewer has changed in the form stays. */
@@ -1226,11 +1261,13 @@ export class AdminApplicationsComponent {
   });
 
   /** Puts what's open in the address. `replace` when Back shouldn't come back to it. */
-  private syncUrl(replace = false): void {
-    void this.router.navigate([], {
+  private syncUrl(replace = false): Promise<boolean> {
+    return this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { season: this.seasonId(), team: this.selectedTeamId(), compare: this.comparing() ? 1 : null },
       replaceUrl: replace,
+      // For isOverPage; an application's entry always follows one without it.
+      state: this.selectedTeamId() ? { overPage: true } : undefined,
     });
   }
 }

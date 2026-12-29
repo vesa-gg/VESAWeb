@@ -39,7 +39,7 @@ export interface SheetScroll {
             @let id = row.board.teamId;
             <tr [class.picked]="picks().includes(id)" [class.last-ticked]="lastTicked() === id" [class.expanded]="expanded().has(id)">
               <th scope="row" class="team">
-                <a class="open" [attr.data-team]="id" [routerLink]="[]" [queryParams]="{ season: seasonId(), team: id }">{{ row.board.teamName }}</a>
+                <a class="open" [attr.data-team]="id" [routerLink]="[]" [queryParams]="{ season: seasonId(), team: id }" [state]="{ overPage: true }">{{ row.board.teamName }}</a>
                 <app-team-flags [board]="row.board" />
               </th>
               <td class="pick">
@@ -124,6 +124,7 @@ export class ApplicationSheetComponent {
 
   focusTeam(teamId: string): void {
     const links = this.host.nativeElement.querySelectorAll<HTMLElement>('a.open');
-    [...links].find((link) => link.dataset['team'] === teamId)?.focus({ preventScroll: true });
+    // A filter can have left the team out since.
+    ([...links].find((link) => link.dataset['team'] === teamId) ?? this.scroller().nativeElement).focus({ preventScroll: true });
   }
 }

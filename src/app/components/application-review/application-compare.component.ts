@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import type { Column, SheetRow } from '../../admin/application-sheet';
 import { SheetCellComponent } from './sheet-cell.component';
@@ -17,7 +17,8 @@ import { TeamFlagsComponent } from './team-badges.component';
             <td class="team"></td>
             @for (row of rows(); track row.board.teamId) {
               <th scope="col">
-                <a class="open" [routerLink]="[]" [queryParams]="{ season: seasonId(), team: row.board.teamId, compare: 1 }">{{ row.board.teamName }}</a>
+                <a class="open" [attr.data-team]="row.board.teamId" [routerLink]="[]" [state]="{ overPage: true }"
+                  [queryParams]="{ season: seasonId(), team: row.board.teamId, compare: 1 }">{{ row.board.teamName }}</a>
                 <app-team-flags [board]="row.board" />
                 <button type="button" class="remove" [attr.aria-label]="'Remove ' + row.board.teamName + ' from the comparison'" (click)="remove.emit(row.board.teamId)">Remove</button>
               </th>
@@ -63,7 +64,14 @@ export class ApplicationCompareComponent {
   readonly seasonId = input<string | null>(null);
   readonly remove = output<string>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   readonly expanded = signal<ReadonlySet<string>>(new Set());
+
+  focusTeam(teamId: string): void {
+    const links = this.host.nativeElement.querySelectorAll<HTMLElement>('a.open');
+    [...links].find((link) => link.dataset['team'] === teamId)?.focus({ preventScroll: true });
+  }
 
   toggle(teamId: string): void {
     this.expanded.update((open) => {
