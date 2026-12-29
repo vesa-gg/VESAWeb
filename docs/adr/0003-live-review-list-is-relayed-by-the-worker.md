@@ -2,6 +2,8 @@
 
 _Status: accepted (2026-12-27)._
 
+_Correction (2026-12-29): someone who loses the reviewer role stops getting updates within about 6 minutes, not 5. The Worker caches Discord roles for 60 seconds, so a recheck can still see the old ones._
+
 ## Context
 
 Several reviewers work through a season's league applications at the same time, so the list on `/admin/applications` has to update as others review, comment or edit ([spec](https://github.com/vesa-gg/core/blob/main/docs/specs/application-review.md)). Hasura already has live queries (GraphQL subscriptions over a WebSocket).
