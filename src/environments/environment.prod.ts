@@ -38,7 +38,7 @@ export const environment = {
     // on player profiles. Mock-up, built from the existing scrim/league files.
     vutCards: false,
     // /admin/lobbies (league admins sort teams into lobbies together) and its account-menu link.
-    lobbyBoard: false,
+    lobbyBoard: true,
     // /admin preview: mock data until Discord login (#78).
     adminPreview: false
   }
