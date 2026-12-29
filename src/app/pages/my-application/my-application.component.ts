@@ -106,7 +106,7 @@ import { LeagueSeasonService, formatDeadline } from '../../services/league-seaso
                       <a class="btn-outline" [routerLink]="['/league/signup/edit', item.application.teamId]">View Your Request</a>
                     }
                     @default {
-                      <span class="muted">Placements have started, so changes go to League admins as a request.</span>
+                      <span class="muted">The priority deadline has passed, so changes go to League admins as a request.</span>
                       <a class="btn-outline" [routerLink]="['/league/signup/edit', item.application.teamId]">Request a Change</a>
                     }
                   }

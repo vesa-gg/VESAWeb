@@ -464,6 +464,11 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     return this.team.signup.players.some(player => player.discordId === discordId) ? 'on-team' : 'new';
   }
 
+  /** From then on, a team can only change a request it already has. */
+  seasonStarted(): boolean {
+    return !!this.team && new Date() >= new Date(this.team.startDate);
+  }
+
   /** Whether the change can be sent: a reviewed application needs "I understand" first. */
   confirmMissing(): boolean {
     return !!this.team?.editResetsReview && !this.resetConfirmed;

@@ -62,6 +62,7 @@ describe('MyApplicationComponent', () => {
     const text = await render(true, applications);
     expect(text).toContain('Edit Application');
     expect(text).toContain('Request a Change');
+    expect(text).toContain('The priority deadline has passed, so changes go to League admins as a request.');
     // Only the team past its deadline needs the check.
     expect(getTeam.mock.calls).toEqual([['late']]);
   });
@@ -89,7 +90,9 @@ describe('MyApplicationComponent', () => {
       const pendingRequest = { id: 'request' } as TeamSignup['pendingRequest'];
       const text = await render(true, late, of(team({ pendingRequest, startDate })));
       expect(text).toContain('View Your Request');
+      expect(text).toContain('The season has started, but you can still update or withdraw your open change request.');
       expect(text).not.toContain('Request a Change');
+      expect(text).not.toContain('priority deadline has passed');
     });
 
     it('offers nothing until it knows', async () => {
@@ -106,6 +109,7 @@ describe('MyApplicationComponent', () => {
         vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-29T04:55:00Z') });
         const fixture = await open(true, [application('team', '2026-12-29T05:00:00Z')]);
         expect(textOf(fixture)).toContain('Edit Application');
+        expect(textOf(fixture)).not.toContain('priority deadline has passed');
 
         vi.setSystemTime(new Date('2026-12-29T05:05:00Z'));
         fixture.changeDetectorRef.markForCheck();

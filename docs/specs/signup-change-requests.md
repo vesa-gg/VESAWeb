@@ -19,7 +19,7 @@ If admins have already reviewed the application, the page says that a change sen
 
 ## The edit page (`/league/signup/edit/:teamId`)
 
-- **At the top,** the page says whether changes save straight away (and until when) or go to League admins as a request. If changes are closed, it gives the reason instead of the form.
+- **At the top,** the page says whether changes save straight away (and until when) or go to League admins as a request. That's because the priority deadline has passed or, for a team with an open request, because the season has started. If changes are closed, it gives the reason instead of the form.
 - **An open request** shows who sent it and when, with **Withdraw Request**. The form shows the requested version, and the page says that changing it again replaces the request.
 - **Earlier requests** are in a list that opens, each with its outcome, dates and any note from the admin.
 - **The review warning:** when saving would send a reviewed application back, the page says so at the top. On the last step the team has to tick "Admins have already reviewed this application. I understand that saving these changes sends it back to pending review, and admins will see what changed."
@@ -40,7 +40,7 @@ If admins have already reviewed the application, the page says that a change sen
 Core's [approved change](https://github.com/vesa-gg/core/blob/main/docs/specs/signup-change-requests.md#approved-change-edits-after-the-season-starts) needs this here:
 
 - My Application decides "edit" from the priority deadline alone, so it needs core's edit mode after the season starts.
-- The edit page's text says "until the priority deadline" and "placements have started", which won't fit direct saves or requests after the start.
+- My Application and the edit page explain a direct save by "until the priority deadline" and a request by "the priority deadline has passed" or "the season has started", which won't fit direct saves or new requests after the start.
 - **What a change does switches while the team is editing:** the page keeps the form as typed, says what will happen now, and saves or sends it once the team confirms. The team doesn't have to reload.
 - **Editing closes while the team is editing:** the page gives the reason, and what the team typed stays on it.
 - **After a "reload and try again",** the page shows what a change does under the new status.
