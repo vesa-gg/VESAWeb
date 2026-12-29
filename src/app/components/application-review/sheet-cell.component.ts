@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { reviewerName, type LeagueApplicationComment } from '../../admin/application-review';
 import { isLongText, type Column, type SheetRow } from '../../admin/application-sheet';
@@ -112,6 +112,7 @@ const NEWEST = 2;
 })
 export class SheetCellComponent {
   readonly drafts = inject(CommentDrafts);
+  private readonly injector = inject(Injector);
 
   readonly row = input.required<SheetRow>();
   readonly column = input.required<Column>();
@@ -156,7 +157,8 @@ export class SheetCellComponent {
 
   write(): void {
     this.drafts.write(this.row().board.teamId, '');
-    setTimeout(() => this.box()?.nativeElement.focus());
+    // Once it's drawn, which can be after a timeout.
+    afterNextRender(() => this.box()?.nativeElement.focus(), { injector: this.injector });
   }
 
   cancel(): void {
@@ -179,6 +181,6 @@ export class SheetCellComponent {
   }
 
   private focusAdd(): void {
-    setTimeout(() => this.add()?.nativeElement.focus({ preventScroll: true }));
+    afterNextRender(() => this.add()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 }

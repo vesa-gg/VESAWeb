@@ -1149,11 +1149,13 @@ export class AdminApplicationsComponent {
     const text = this.commentDraft()?.text.trimEnd();
     if (this.commentDraft()?.saving) return;
     this.writeComment(`${text ? `${text}\n\n` : ''}${question}: `);
-    setTimeout(() => {
+    const goToEnd = () => {
       const box = this.commentBox()?.nativeElement;
       box?.focus();
       box?.setSelectionRange(box.value.length, box.value.length);
-    });
+    };
+    // Forms fill the box in just after it's drawn.
+    afterNextRender(() => setTimeout(goToEnd), { injector: this.injector });
   }
 
   private onPosted(comment: LeagueApplicationComment): void {

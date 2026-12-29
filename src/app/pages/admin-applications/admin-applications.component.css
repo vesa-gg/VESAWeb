@@ -127,7 +127,7 @@ h2[tabindex='-1']:focus { outline: none; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filters .input { width: auto; flex: 0 1 220px; min-width: 0; }
 .filters .search { flex: 1 1 320px; }
-.filters-toggle { display: none; }
+.filters .filters-toggle { display: none; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--vesa-dim); }
 .check input { accent-color: var(--vesa-blue); }
 
@@ -196,7 +196,7 @@ app-team-flags { margin-top: 8px; }
   .input { font-size: 16px; }
   .filters .input { flex: 1 1 45%; }
   .filters .search { flex-basis: 100%; }
-  .filters-toggle { display: inline-block; }
+  .filters .filters-toggle { display: inline-block; }
   .sheets:not(.all-filters) .filters select, .sheets:not(.all-filters) .flags { display: none; }
 }
 
