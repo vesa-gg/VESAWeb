@@ -32,6 +32,8 @@ export const environment = {
     // /admin/signup-requests: League admins approve or deny teams' signup
     // change requests made after the priority deadline.
     adminSignupRequests: true,
+    // /admin/applications (review league applications together) and its account-menu link.
+    adminApplications: true,
     // VESA Ultimate Team cards: /vut gallery and the "Season rewards" section
     // on player profiles. Mock-up, built from the existing scrim/league files.
     vutCards: false,

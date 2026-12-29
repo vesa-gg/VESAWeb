@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { ChipComponent } from '../../components/ui';
 import { AdminSessionService } from '../../admin/admin-session.service';
 import {
@@ -28,6 +28,7 @@ import { etDay } from '../../admin/eastern-time';
 import { earliestEnd, usualSchedule, type MatchDayForm } from '../../admin/season-schedule';
 import { LeagueSeasonService } from '../../services/league-season.service';
 import { SeasonScheduleEditorComponent } from './season-schedule-editor.component';
+import { FieldValueDirective } from './field-value.directive';
 import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
 
 /** Preview only: the "All staff" sample account stands in for a season creator. */
@@ -60,7 +61,7 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
  */
 @Component({
   selector: 'app-admin-league-seasons',
-  imports: [ChipComponent, SeasonScheduleEditorComponent],
+  imports: [ChipComponent, FieldValueDirective, SeasonScheduleEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="panel-block">
@@ -118,7 +119,7 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
           </div>
         }
 
-        <form class="season-form" (submit)="$event.preventDefault(); review()">
+        <form class="season-form" novalidate (submit)="$event.preventDefault(); review()">
           <div class="form-row">
             <div class="field name">
               <label for="season-name">Season</label>
@@ -128,13 +129,13 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
             @for (field of dateFields; track field) {
               <div class="field">
                 <label [for]="'season-' + field">{{ labels[field] }}</label>
-                <input [id]="'season-' + field" type="date" [value]="form()[field]"
+                <input [id]="'season-' + field" type="date" [appFieldValue]="form()[field]"
                   [disabled]="field === 'startDate' && started()" (input)="set(field, $event)" />
               </div>
             }
             <div class="field end">
               <label for="season-endDate">Season ends</label>
-              <input id="season-endDate" type="datetime-local" [value]="form().endDate" (input)="set('endDate', $event)" />
+              <input id="season-endDate" type="datetime-local" [appFieldValue]="form().endDate" (input)="set('endDate', $event)" />
             </div>
           </div>
           <p class="note">
@@ -156,12 +157,12 @@ const NOT_SEASON_MANAGER = 'Only Head of League can create a season';
           <div class="form-row sheets">
             <div class="field">
               <label for="season-rosterChangeLimit">Roster changes per team</label>
-              <input id="season-rosterChangeLimit" type="number" min="0" step="1" [value]="form().rosterChangeLimit"
+              <input id="season-rosterChangeLimit" type="number" min="0" step="1" [appFieldValue]="form().rosterChangeLimit"
                 (input)="set('rosterChangeLimit', $event)" />
             </div>
             <div class="field">
               <label for="season-reviewCutoff">Review cutoff on match days</label>
-              <input id="season-reviewCutoff" type="time" [value]="form().reviewCutoff" (input)="set('reviewCutoff', $event)" />
+              <input id="season-reviewCutoff" type="time" [appFieldValue]="form().reviewCutoff" (input)="set('reviewCutoff', $event)" />
             </div>
           </div>
           <div class="form-row sheets">
@@ -307,6 +308,7 @@ export class AdminLeagueSeasonsComponent implements OnInit {
 
   private readonly api = inject(LeagueSeasonApiService);
   private readonly session = inject(AdminSessionService);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   /** The dates the rest of the site shows. */
   private readonly publicSeasons = inject(LeagueSeasonService);
 
@@ -467,6 +469,10 @@ export class AdminLeagueSeasonsComponent implements OnInit {
   }
 
   private resetStatus(): void {
+    // A half-filled date is only on screen, so resetting the form's values doesn't clear it.
+    this.host.querySelectorAll('input').forEach((field) => {
+      if (field.validity.badInput) field.value = '';
+    });
     this.scheduleEdited.set(false);
     this.endEdited.set(false);
     this.touched.set(false);

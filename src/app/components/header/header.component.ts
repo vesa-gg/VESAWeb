@@ -79,6 +79,9 @@ import { LeagueSeasonService, signupTicker } from '../../services/league-season.
                   @if (environment.features.adminSeasons && (auth.can('league_admin') || auth.can('manage_seasons'))) {
                     <a role="menuitem" routerLink="/admin/seasons" (click)="closeAccountMenu()">League seasons</a>
                   }
+                  @if (environment.features.adminApplications && auth.can('league_application_reviewer')) {
+                    <a role="menuitem" routerLink="/admin/applications" (click)="closeAccountMenu()">League applications</a>
+                  }
                   @if (environment.features.adminSignupRequests && auth.can('manage_signups_league')) {
                     <a role="menuitem" routerLink="/admin/signup-requests" (click)="closeAccountMenu()">Signup requests</a>
                   }
@@ -141,6 +144,9 @@ import { LeagueSeasonService, signupTicker } from '../../services/league-season.
             }
             @if (environment.features.adminSeasons && (auth.can('league_admin') || auth.can('manage_seasons'))) {
               <a routerLink="/admin/seasons" routerLinkActive="active" (click)="closeNav()">League seasons</a>
+            }
+            @if (environment.features.adminApplications && auth.can('league_application_reviewer')) {
+              <a routerLink="/admin/applications" routerLinkActive="active" (click)="closeNav()">League applications</a>
             }
             @if (environment.features.adminSignupRequests && auth.can('manage_signups_league')) {
               <a routerLink="/admin/signup-requests" routerLinkActive="active" (click)="closeNav()">Signup requests</a>

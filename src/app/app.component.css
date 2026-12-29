@@ -67,7 +67,9 @@ main {
   box-sizing: border-box;
   position: relative;
   background: var(--vesa-dark-gradient);
-  overflow-x: hidden;
+  /* Not `hidden`: that makes main a scroll container, which stops
+     position: sticky inside it from following the page. */
+  overflow-x: clip;
 }
 
 /* Global body styling for dark theme */

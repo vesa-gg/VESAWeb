@@ -6,6 +6,7 @@
 import type { Env } from './env';
 import { handleDiscordUserRoute } from './discord-users';
 import { handleLeagueApplicationRoute } from './league-application';
+import { handleLeagueApplicationReviewRoute } from './league-application-review';
 import { handleLeagueMembersRoute } from './league-members';
 import { handleLeagueSeasonRoute } from './league-season';
 import { handleLeagueSeasonsRoute } from './league-seasons';
@@ -37,6 +38,11 @@ export default {
     const leagueApplication = handleLeagueApplicationRoute(request, url, env);
     if (leagueApplication) {
       return leagueApplication;
+    }
+
+    const applicationReview = handleLeagueApplicationReviewRoute(request, url, env, ctx);
+    if (applicationReview) {
+      return applicationReview;
     }
 
     const leagueTeams = handleLeagueTeamsRoute(request, url, env);

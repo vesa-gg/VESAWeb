@@ -13,6 +13,7 @@ import {
   type MatchDayForm,
   type MatchDayType,
 } from '../../admin/season-schedule';
+import { FieldValueDirective } from './field-value.directive';
 import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
 
 /**
@@ -22,6 +23,7 @@ import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
  */
 @Component({
   selector: 'app-season-schedule-editor',
+  imports: [FieldValueDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset>
@@ -33,7 +35,7 @@ import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
               @if (day.type === 'placement') {
                 <strong>{{ names()[i] }}</strong>
                 <input type="datetime-local" [attr.aria-label]="names()[i] + ' start, every division'"
-                  [value]="day.times.Division1" (input)="setAll(i, $event)" />
+                  [appFieldValue]="day.times.Division1" (input)="setAll(i, $event)" />
               } @else {
                 <button type="button" class="toggle" [attr.aria-expanded]="open() === i" (click)="toggle(i)">
                   <strong>{{ names()[i] }}</strong>
@@ -74,7 +76,7 @@ import { ADMIN_SHARED_STYLES } from './admin-shared.styles';
                 @for (division of divisions; track division) {
                   <div class="field">
                     <label [for]="'day-' + i + '-' + division">{{ label(division) }}</label>
-                    <input [id]="'day-' + i + '-' + division" type="datetime-local" [value]="day.times[division]"
+                    <input [id]="'day-' + i + '-' + division" type="datetime-local" [appFieldValue]="day.times[division]"
                       (input)="setOne(i, division, $event)" />
                   </div>
                 }
@@ -194,6 +196,8 @@ export class SeasonScheduleEditorComponent {
     const first = firstTime(day);
     const last = lastTime(day);
     if (!first) return 'No times yet';
+    // A mistyped year, like 20266, can't be formatted.
+    if (DIVISIONS.some((d) => day.times[d] && isNaN(asUtc(day.times[d]).getTime()))) return 'Check the dates';
     const date = (local: string) => format(local, { weekday: 'short', month: 'short', day: 'numeric' });
     const time = (local: string) => format(local, { hour: 'numeric', minute: '2-digit' });
     const nights = first.slice(0, 10) === last.slice(0, 10) ? date(first) : `${date(first)} to ${date(last)}`;
@@ -218,5 +222,9 @@ export class SeasonScheduleEditorComponent {
 
 /** Formats an Eastern `yyyy-mm-ddThh:mm` as it reads, without converting time zones. */
 function format(local: string, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(new Date(`${local}:00Z`));
+  return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(asUtc(local));
+}
+
+function asUtc(local: string): Date {
+  return new Date(`${local}:00Z`);
 }
