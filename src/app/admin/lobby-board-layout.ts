@@ -213,8 +213,8 @@ export function dropSpot(
 
 /**
  * Where a drop on a card puts the dragged team: before the card when the
- * pointer is in its top half, after it otherwise. Returns the index among
- * the column without the dragged team.
+ * pointer is in its top half, after it otherwise. On its own card it stays
+ * where it is. Returns the index among the column without the dragged team.
  */
 export function dropIndex(
   column: { team: { teamId: string } }[],
@@ -222,6 +222,10 @@ export function dropIndex(
   targetTeamId: string,
   pointerInTopHalf: boolean,
 ): number {
+  if (targetTeamId === draggedTeamId) {
+    const own = column.findIndex(card => card.team.teamId === draggedTeamId);
+    if (own >= 0) return own;
+  }
   const others = column.filter(card => card.team.teamId !== draggedTeamId);
   const target = others.findIndex(card => card.team.teamId === targetTeamId);
   if (target < 0) return others.length;

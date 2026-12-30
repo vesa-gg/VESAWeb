@@ -236,6 +236,11 @@ describe('dropIndex and dropSpot', () => {
     expect(dropIndex(column, 'a', 'b', false)).toBe(1);
   });
 
+  it('keeps a team dropped on its own card where it is', () => {
+    expect(column.map(({ team }) => dropIndex(column, team.teamId, team.teamId, true))).toEqual([0, 1, 2]);
+    expect(column.map(({ team }) => dropIndex(column, team.teamId, team.teamId, false))).toEqual([0, 1, 2]);
+  });
+
   it('names the neighbours and guesses a rank between them', () => {
     expect(dropSpot(column, 'x', 1)).toEqual({
       afterTeamId: 'a',

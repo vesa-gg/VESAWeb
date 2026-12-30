@@ -377,8 +377,11 @@ export class AdminLobbiesComponent {
       event.dataTransfer.effectAllowed = 'move';
     }
     this.draggingTeamId.set(teamId);
+    const load = this.loadId;
     const claim = this.api.claim(boardId, teamId).then((result) => {
       if (result.ok && result.value.held) return true;
+      // Another round or season is on screen now.
+      if (load !== this.loadId) return false;
       this.error.set(result.ok ? `${result.value.claim.claimedByName} is moving ${teamName}` : result.error);
       return false;
     });
@@ -459,6 +462,12 @@ export class AdminLobbiesComponent {
       this.releaseDrag();
       return false;
     }
+    if (column && column.cards.findIndex((card) => card.team.teamId === teamId) === index) {
+      // Dropped where it already is.
+      this.releaseDrag();
+      return false;
+    }
+    const load = this.loadId;
     const spot = column
       ? dropSpot(column.cards, teamId, index)
       : { afterTeamId: null, beforeTeamId: null, rank: 0 };
@@ -468,11 +477,18 @@ export class AdminLobbiesComponent {
     this.sent.update((moves) => [...moves.filter((other) => other.teamId !== teamId), move]);
     this.error.set(null);
 
-    if (!(await claim)) {
+    const held = await claim;
+    // Another round or season is on screen now, so this move is off.
+    if (load !== this.loadId) {
+      if (held) void this.api.release(boardId, teamId);
+      return false;
+    }
+    if (!held) {
       forget();
       return false;
     }
     const result = await this.api.move(boardId, teamId, lobbyId, spot.afterTeamId, spot.beforeTeamId);
+    if (load !== this.loadId) return false;
     if (!result.ok || !result.value.moved) {
       forget();
       if (!result.ok) this.error.set(result.error);

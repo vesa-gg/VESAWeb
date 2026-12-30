@@ -74,7 +74,16 @@ describe('AdminLobbiesComponent', () => {
   let live: LobbyLiveHandlers;
   let fixture: ComponentFixture<AdminLobbiesComponent>;
   const stopLive = vi.fn();
-  const api = { load: vi.fn(), live: vi.fn(), move: vi.fn(), startRound: vi.fn(), editLobby: vi.fn(), seed: vi.fn() };
+  const api = {
+    load: vi.fn(),
+    live: vi.fn(),
+    claim: vi.fn(),
+    release: vi.fn(),
+    move: vi.fn(),
+    startRound: vi.fn(),
+    editLobby: vi.fn(),
+    seed: vi.fn(),
+  };
 
   const settle = async () => {
     await vi.waitFor(() => expect(fixture.componentInstance.loading()).toBe(false));
@@ -227,6 +236,69 @@ describe('AdminLobbiesComponent', () => {
     fixture.detectChanges();
     expect(api.move).toHaveBeenCalledWith('b1', 'b', 'l2', null, null);
     expect(card('b').closest('[data-list]')?.getAttribute('data-list')).toBe('unsorted');
+  });
+
+  const drag = (type: string, target: HTMLElement) => {
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+  };
+
+  it('leaves a team dropped on its own card where it is', async () => {
+    loaded = board({
+      placements: ['a', 'b', 'c'].map((teamId, i) => ({ ...board().placements[0], teamId, rank: i + 1 })),
+    });
+    api.claim.mockResolvedValue({ ok: true, value: { held: true } });
+    await open();
+    for (const type of ['dragstart', 'dragover', 'drop', 'dragend']) drag(type, card('a'));
+    await vi.waitFor(() => expect(api.release).toHaveBeenCalledWith('b1', 'a'));
+    expect(api.move).not.toHaveBeenCalled();
+    const cards = [...card('a').closest('section')!.querySelectorAll('article')];
+    expect(cards.map((el) => el.getAttribute('aria-label'))).toEqual(['Team a', 'Team b', 'Team c']);
+  });
+
+  it('keeps a move that is answered late off the board opened since', async () => {
+    await open();
+    const page = fixture.componentInstance;
+    for (const answer of [
+      { ok: false, status: 409, error: 'Bob is moving Team b' },
+      { ok: true, value: { moved: true, lobbyId: 'l2', rank: 5 } },
+    ]) {
+      let reply!: (result: unknown) => void;
+      api.move.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)));
+      const select = card('b').querySelector('select')!;
+      select.value = 'l2';
+      const moving = page.moveTo(page.layout()!.lists.unsorted[0], select);
+      await vi.waitFor(() => expect(reply).toBeDefined());
+      page.reload();
+      await settle();
+      reply(answer);
+      await moving;
+      fixture.detectChanges();
+      expect(page.error()).toBeNull();
+      expect(card('b').closest('[data-list]')?.getAttribute('data-list')).toBe('unsorted');
+    }
+  });
+
+  it('calls a drop off when another board opens before the hold is answered', async () => {
+    await open();
+    const page = fixture.componentInstance;
+    for (const answer of [
+      { ok: true, value: { held: true } },
+      { ok: true, value: { held: false, claim: { claimedByName: 'Bob' } } },
+    ]) {
+      let reply!: (result: unknown) => void;
+      api.claim.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)));
+      drag('dragstart', card('b'));
+      drag('drop', card('a'));
+      page.reload();
+      await settle();
+      reply(answer);
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(page.error()).toBeNull();
+    }
+    expect(api.move).not.toHaveBeenCalled();
+    // Only the hold it got is let go of.
+    expect(api.release.mock.calls).toEqual([['b1', 'b']]);
   });
 
   it('starts the next round and names the teams left out', async () => {
