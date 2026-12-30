@@ -772,6 +772,54 @@ describe('AdminApplicationsComponent', () => {
       expect(text()).toContain("Hawks dropped out of the season, so the comment you were writing there couldn't be posted.");
     });
 
+    it("don't take the focus from what the reviewer went on to when a comment finishes posting", async () => {
+      const { fixture } = await open();
+      const root = fixture.nativeElement as HTMLElement;
+      const search = root.querySelector<HTMLInputElement>('input[type=search]')!;
+      const draw = async () => {
+        await settle();
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await settle();
+      };
+      for (const answer of [ok(comment('mine')), failed]) {
+        for (const goesOn of [true, false]) {
+          root.querySelector<HTMLButtonElement>('[aria-label="Add a comment on Hawks"]')!.click();
+          await draw();
+          const box = root.querySelector<HTMLTextAreaElement>('[aria-label="Comment on Hawks"]')!;
+          expect(document.activeElement).toBe(box);
+          box.value = 'Good comms';
+          box.dispatchEvent(new Event('input'));
+          const posted = later<unknown>();
+          api.addComment.mockReturnValue(posted.promise);
+          box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }));
+          await draw();
+          if (goesOn) search.focus();
+          posted.answer(answer);
+          await draw();
+          const cell = root.querySelector('[aria-label$="omment on Hawks"]');
+          expect(document.activeElement).toBe(goesOn ? search : cell);
+          fixture.componentInstance.drafts.clear();
+          await draw();
+        }
+      }
+    });
+
+    it('keep a new team in its place when it stops matching the filter, until the reviewer filters again', async () => {
+      const { page } = await open();
+      page.setFilter('status', 'pending');
+      api.list.mockResolvedValue(list(['Hawks', 'Owls', 'Aces']));
+      live.board([boardRow('Hawks'), boardRow('Owls'), boardRow('Aces')]);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(order(page)).toEqual(['Hawks', 'Owls', 'Aces']);
+      live.board([boardRow('Hawks'), boardRow('Owls'), boardRow('Aces', { reviewStatus: 'accepted' })]);
+      expect(order(page)).toEqual(['Hawks', 'Owls', 'Aces']);
+      page.clearPicks();
+      expect(order(page)).toEqual(['Hawks', 'Owls', 'Aces']);
+      page.setFilter('status', 'pending');
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+    });
+
     it('find teams by comments that only load on a second try, and stay put on later loads', async () => {
       api.seasonComments.mockResolvedValueOnce(failed).mockResolvedValue(ok([comment('scrims', 'Owls')]));
       const { page } = await open();
@@ -1079,6 +1127,44 @@ describe('AdminApplicationsComponent', () => {
       page.updateDraft('reviewStatus', 'accepted');
       await page.save();
       expect(api.review.mock.calls[0][1]).toMatchObject({ reviewStatus: 'accepted', vesaAffinityScore: 7.5 });
+    });
+
+    it("clears a failed delete's error once the reviewer posts or deletes again", async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const { page, text } = await open('Hawks');
+      api.deleteComment.mockResolvedValue(failed);
+      await page.deleteComment('old');
+      expect(text()).toContain('Something went wrong');
+      api.addComment.mockResolvedValue(ok(comment('mine')));
+      page.writeComment('mine');
+      await page.addComment();
+      expect(text()).not.toContain('Something went wrong');
+
+      await page.deleteComment('old');
+      expect(page.commentError()).toBe('Something went wrong');
+      api.deleteComment.mockReturnValue(new Promise(() => {}));
+      void page.deleteComment('old');
+      expect(page.commentError()).toBeNull();
+      confirm.mockRestore();
+    });
+
+    it("puts the focus on the comparison after closing a team that isn't in it", async () => {
+      api.list.mockResolvedValue(list(['Hawks', 'Owls', 'Aces']));
+      const fixture = await create();
+      const page = fixture.componentInstance;
+      page.pick('Hawks', true);
+      page.pick('Owls', true);
+      page.compare();
+      await settle();
+      await click(fixture, 'Owls');
+      await page.select('Aces');
+      await settle();
+      page.close();
+      await settle();
+      dialog(fixture);
+      await settle();
+      expect(page.comparing()).toBe(true);
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Teams side by side');
     });
 
     it('starts a comment with the question it is about', async () => {

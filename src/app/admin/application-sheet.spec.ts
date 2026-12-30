@@ -99,6 +99,12 @@ describe('the comparison', () => {
       'answer:expectedDivision', 'answer:whyTop',
     ]);
     expect(keys([middle, row(3, { answers: { expectedDivision: 'bottom' } })])).not.toContain('answer:whyTop');
+    const details = ['signup', 'previousTeams', 'platforms', 'ranks', 'overstat'].map(column);
+    const chosen = compareColumns([top, middle], details, COLUMNS).map(({ key }) => key);
+    // The player rows have ranks and Overstat links already, but not these.
+    expect(chosen).toEqual(expect.arrayContaining(['signup', 'previousTeams', 'platforms']));
+    expect(chosen).not.toContain('ranks');
+    expect(chosen).not.toContain('overstat');
     const cell = compareColumns([top, middle], shown, COLUMNS).at(-1)!.cell(middle);
     expect(cell).toMatchObject({ text: 'Not asked' });
   });

@@ -70,7 +70,9 @@ export class ApplicationCompareComponent {
 
   focusTeam(teamId: string): void {
     const links = this.host.nativeElement.querySelectorAll<HTMLElement>('a.open');
-    [...links].find((link) => link.dataset['team'] === teamId)?.focus({ preventScroll: true });
+    // A link in the application can have led to a team that isn't here.
+    const target = [...links].find((link) => link.dataset['team'] === teamId) ?? this.host.nativeElement.querySelector<HTMLElement>('.scroller');
+    target?.focus({ preventScroll: true });
   }
 
   toggle(teamId: string): void {

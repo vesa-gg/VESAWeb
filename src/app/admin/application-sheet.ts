@@ -266,8 +266,8 @@ export function sortRows(rows: SheetRow[], { key, direction }: Sort, all: Column
 /** Questions the comparison shows even when they aren't a column. */
 const COMPARED = ['expectedDivision', 'timeTogether', 'vesaScrimFrequency'].map((key) => ANSWER + key);
 const COMPARED_DETAILS = ['status', 'average', 'returning', 'player1', 'player2', 'player3', 'conflicts', 'note', 'comments'];
-/** The player rows say these already. */
-const IN_PLAYER_ROWS = ['roster', 'previousTeams', 'ranks', 'platforms', 'overstat', 'signup'];
+/** The player rows have these already: each player's name, previous division, rank and Overstat link. */
+const IN_PLAYER_ROWS = ['roster', 'ranks', 'overstat'];
 
 /**
  * The comparison's rows. A question no team in it was asked is left out, and

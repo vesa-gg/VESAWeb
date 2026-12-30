@@ -113,6 +113,7 @@ const NEWEST = 2;
 export class SheetCellComponent {
   readonly drafts = inject(CommentDrafts);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly row = input.required<SheetRow>();
   readonly column = input.required<Column>();
@@ -167,8 +168,11 @@ export class SheetCellComponent {
   }
 
   async post(): Promise<void> {
-    if (await this.drafts.post(this.row().board.teamId)) this.focusAdd();
-    else this.box()?.nativeElement.focus();
+    const posted = await this.drafts.post(this.row().board.teamId);
+    // The sheet can be gone by now.
+    if (!this.host.nativeElement.isConnected) return;
+    if (posted) this.focusAdd();
+    else if (this.mayFocus()) this.box()?.nativeElement.focus();
   }
 
   onKey(event: KeyboardEvent): void {
@@ -181,6 +185,17 @@ export class SheetCellComponent {
   }
 
   private focusAdd(): void {
-    afterNextRender(() => this.add()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+    afterNextRender(
+      () => {
+        if (this.mayFocus()) this.add()?.nativeElement.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** Not once the reviewer has gone on to something else: they may be typing there. */
+  private mayFocus(): boolean {
+    const active = document.activeElement;
+    return !active || active === document.body || this.host.nativeElement.contains(active);
   }
 }

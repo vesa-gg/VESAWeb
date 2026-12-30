@@ -29,7 +29,7 @@ Application reviewers, as today.
 
 **Compare**
 
-- Tick teams on either sheet and see them side by side. The Compare button stays in view above the sheet. On Compare skill, "Ticked teams first" is on by default.
+- Tick teams on either sheet and see them side by side, with any other columns turned on for that sheet. The Compare button stays in view above the sheet. On Compare skill, "Ticked teams first" is on by default.
 
 **The full application**
 

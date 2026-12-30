@@ -245,11 +245,17 @@ export class AdminApplicationsComponent {
 
   /** The order the reviewer last asked for, and the teams there were then. */
   private readonly arranged = signal<{ ids: string[]; known: ReadonlySet<string>; ticked: string[] }>({ ids: [], known: new Set(), ticked: [] });
+  /** Teams that signed up since and matched the filter then. Like the others, they stay until the reviewer sorts or filters. */
+  private readonly signedUpSince = linkedSignal<{ known: ReadonlySet<string>; matching: string[] }, string[]>({
+    source: () => ({ known: this.arranged().known, matching: this.filtered().shown.map(({ board }) => board.teamId) }),
+    computation: ({ known, matching }, before) => {
+      const kept = before?.source.known === known ? before.value : [];
+      return [...kept, ...matching.filter((id) => !known.has(id) && !kept.includes(id))];
+    },
+  });
   readonly items = computed(() => {
     const rows = this.allRows();
-    const { ids, known } = this.arranged();
-    const signedUpSince = this.filtered().shown.map(({ board }) => board.teamId).filter((id) => !known.has(id));
-    return [...ids, ...signedUpSince].flatMap((id) => rows.get(id) ?? []);
+    return [...this.arranged().ids, ...this.signedUpSince()].flatMap((id) => rows.get(id) ?? []);
   });
   /** The last of the ticked teams at the top, while they're there. */
   readonly lastTicked = computed(() => this.arranged().ticked.at(-1) ?? null);
@@ -1243,6 +1249,8 @@ export class AdminApplicationsComponent {
 
   async addComment(): Promise<void> {
     const teamId = this.selectedTeamId();
+    // An earlier delete's error would look like this comment's.
+    this.commentError.set(null);
     if (teamId) await this.drafts.post(teamId);
   }
 
@@ -1284,10 +1292,11 @@ export class AdminApplicationsComponent {
     if (!confirm('Delete this comment? Other reviewers will see that you deleted one.')) return;
     const selection = this.selection;
     const load = this.listLoad;
+    this.commentError.set(null);
     const result = await this.api.deleteComment(commentId);
     // Another season, or signed out.
     if (load !== this.listLoad) return;
-    if (selection === this.selection) this.commentError.set(result.ok ? null : result.error);
+    if (!result.ok && selection === this.selection) this.commentError.set(result.error);
     if (result.ok) this.onCommentChange(result.data);
   }
 
