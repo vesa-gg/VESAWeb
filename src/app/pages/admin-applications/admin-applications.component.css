@@ -241,6 +241,20 @@ app-team-flags { margin-top: 8px; }
 .error-banner { color: var(--vesa-red); background: var(--vesa-red-dim); border: 1px solid rgba(255, 44, 92, 0.35); }
 .warn-banner { color: #f1c40f; background: rgba(241, 196, 15, 0.1); border: 1px solid rgba(241, 196, 15, 0.35); }
 .info-banner { color: var(--vesa-text); background: var(--vesa-blue-dim); border: 1px solid rgba(61, 155, 255, 0.35); }
+.failed-posts {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(640px, calc(100vw - 32px));
+  box-sizing: border-box;
+  margin: 0;
+  background: #2a0f18;
+}
+.failed-posts p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.failed-posts .link { text-decoration: underline; }
+
 .row-banner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 
 .warn-banner p, .info-banner p { margin: 0; }

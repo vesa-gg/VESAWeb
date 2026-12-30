@@ -215,7 +215,24 @@
   </div>
 </div>
 
-@if (selectedTeamId()) {
+<!-- Always on screen, and over an open application too -->
+<ng-template #failedPosts>
+  @if (failedComments().length > 0) {
+    <div class="error-banner failed-posts" role="alert">
+      @for (f of failedComments(); track f.teamId) {
+        <p>
+          Your comment on {{ f.teamName }} couldn't be posted: {{ f.error }}
+          <button type="button" class="link" [attr.aria-label]="'Open ' + f.teamName" (click)="select(f.teamId)">Open</button>
+        </p>
+      }
+      <button type="button" class="link" (click)="dismissFailedComments()">Dismiss</button>
+    </div>
+  }
+</ng-template>
+
+@if (!selectedTeamId()) {
+  <ng-container [ngTemplateOutlet]="failedPosts" />
+} @else {
   <app-application-modal labelledBy="application-title" (leave)="close()">
     <header class="modal-head">
       <h2 #applicationTitle id="application-title" tabindex="-1" autofocus>{{ openTeamName() }}</h2>
@@ -237,6 +254,7 @@
       </span>
       <button type="button" class="close" aria-label="Close" (click)="close()">×</button>
     </header>
+    <ng-container [ngTemplateOutlet]="failedPosts" />
     <div class="modal-body">
       @if (liveProblem(); as problem) {
         <p class="warn-banner">{{ problem }}</p>

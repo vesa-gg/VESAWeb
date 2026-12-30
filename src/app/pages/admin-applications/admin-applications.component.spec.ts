@@ -129,6 +129,10 @@ describe('AdminApplicationsComponent', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  // jsdom draws nothing, so it can't say what's on top.
+  beforeEach(() => Object.assign(document, { elementFromPoint: () => null }));
+  afterEach(() => Reflect.deleteProperty(document, 'elementFromPoint'));
+
   const settle = () => vi.advanceTimersByTimeAsync(0);
 
   /** The page with its session restored and its list asked for. */
@@ -1100,6 +1104,72 @@ describe('AdminApplicationsComponent', () => {
         });
       }
 
+      for (const [name, leave] of ways.filter(([way]) => ['the X', 'Next', 'Back'].includes(way))) {
+        for (const works of [true, false]) {
+          it(`keeps a comment that's still posting after ${name}, and ${works ? 'shows it once posted' : 'says when it fails'}`, async () => {
+            const { fixture, page, text } = await open();
+            await click(fixture, 'Hawks');
+            const posted = later<unknown>();
+            api.addComment.mockReturnValue(posted.promise);
+            page.writeComment('Good comms');
+            void page.addComment();
+            await leave(page, dialog(fixture)!);
+            await settle();
+            // It isn't lost by leaving, so there's nothing to ask.
+            expect(confirm).not.toHaveBeenCalled();
+            expect(page.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
+            expect(page.drafts.of('Hawks')?.saving).toBe(true);
+            // It would still be lost with the page.
+            expect(page.canLeave()).toBe(false);
+
+            posted.answer(works ? ok({ ...comment('mine'), body: 'Good comms' }) : failed);
+            await settle();
+            if (works) {
+              expect(page.drafts.of('Hawks')).toBeUndefined();
+              expect(page.comments.of('Hawks')?.map(({ body }) => body)).toContain('Good comms');
+              expect(text()).not.toContain("couldn't be posted");
+            } else {
+              expect(page.drafts.of('Hawks')).toMatchObject({ text: 'Good comms', saving: false, error: 'Something went wrong' });
+              text();
+              const box = (fixture.nativeElement as HTMLElement).querySelector('[aria-label="Comment on Hawks"]');
+              expect(box?.closest('form')?.textContent).toContain('Something went wrong');
+            }
+          });
+        }
+      }
+
+      it('asks for an unsaved note, and leaving keeps a comment that is still posting', async () => {
+        confirm.mockReturnValue(true);
+        const { page } = await open('Hawks');
+        const posted = later<unknown>();
+        api.addComment.mockReturnValue(posted.promise);
+        page.writeComment('Good comms');
+        void page.addComment();
+        page.updateDraft('notes', 'Half written');
+        page.close();
+        expect(confirm).toHaveBeenCalledOnce();
+        posted.answer(failed);
+        await settle();
+        expect(page.drafts.of('Hawks')).toMatchObject({ text: 'Good comms', error: 'Something went wrong' });
+      });
+
+      it("doesn't leave an empty comment box behind in the sheet", async () => {
+        const { page } = await open('Hawks');
+        await page.addComment();
+        expect(page.drafts.of('Hawks')?.error).toBe('Write a comment first');
+        page.close();
+        expect(confirm).not.toHaveBeenCalled();
+        expect(page.drafts.of('Hawks')).toBeUndefined();
+      });
+
+      it('drops an unposted comment when told to leave', async () => {
+        confirm.mockReturnValue(true);
+        const { page } = await open('Hawks');
+        page.writeComment('Half written');
+        page.close();
+        expect(page.drafts.of('Hawks')).toBeUndefined();
+      });
+
       it('asks for an unposted comment too', async () => {
         const { page } = await open('Hawks');
         page.writeComment('Half written');
@@ -1127,6 +1197,70 @@ describe('AdminApplicationsComponent', () => {
       page.updateDraft('reviewStatus', 'accepted');
       await page.save();
       expect(api.review.mock.calls[0][1]).toMatchObject({ reviewStatus: 'accepted', vesaAffinityScore: 7.5 });
+    });
+
+    describe('when a comment fails to post', () => {
+      const notice = "Your comment on Hawks couldn't be posted: Something went wrong";
+      const fail = async (page: AdminApplicationsComponent) => {
+        api.addComment.mockResolvedValue(failed);
+        page.drafts.write('Hawks', 'Good comms');
+        await page.drafts.post('Hawks');
+        TestBed.tick();
+      };
+      /** What's on top at the error's place in the row. */
+      const onTop = (find: () => Element | null) => {
+        Object.assign(document, { elementFromPoint: find });
+      };
+
+      it("says so when its row is out of sight, until it's dealt with", async () => {
+        const { page, text } = await open();
+        onTop(() => null);
+        page.setFilter('search', 'Owls');
+        await fail(page);
+        expect(text()).toContain(notice);
+        page.drafts.write('Hawks', 'Good comms!');
+        expect(text()).not.toContain(notice);
+        await fail(page);
+        expect(text()).toContain(notice);
+        await page.select('Hawks');
+        // The application shows it.
+        expect(text()).not.toContain(notice);
+        expect(text()).toContain('Something went wrong');
+      });
+
+      it('says so over another application', async () => {
+        const { fixture, page } = await open('Owls');
+        onTop(() => dialog(fixture)!);
+        await fail(page);
+        fixture.detectChanges();
+        expect(dialog(fixture)!.textContent).toContain(notice);
+      });
+
+      it("doesn't repeat it when the row is in sight", async () => {
+        const { fixture, page, text } = await open();
+        onTop(() => (fixture.nativeElement as HTMLElement).querySelector('.write .error'));
+        await fail(page);
+        expect(text()).toContain('Something went wrong');
+        expect(text()).not.toContain(notice);
+      });
+
+      it('waits for the answer before saying anything about a team that dropped out', async () => {
+        const { page, text } = await open();
+        for (const works of [true, false]) {
+          live.board([boardRow('Hawks'), boardRow('Owls')]);
+          const posted = later<unknown>();
+          api.addComment.mockReturnValue(posted.promise);
+          page.drafts.write('Hawks', 'Good comms');
+          void page.drafts.post('Hawks');
+          live.board([boardRow('Owls')]);
+          expect(text()).not.toContain('dropped out');
+          posted.answer(works ? ok(comment('mine')) : failed);
+          await settle();
+          expect(text().includes('Hawks dropped out of the season')).toBe(!works);
+          expect(text()).not.toContain(notice);
+          expect(page.drafts.of('Hawks')).toBeUndefined();
+        }
+      });
     });
 
     it("clears a failed delete's error once the reviewer posts or deletes again", async () => {

@@ -14,7 +14,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { DatePipe, Location } from '@angular/common';
+import { DatePipe, Location, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule, Scroll, type ParamMap } from '@angular/router';
@@ -45,7 +45,7 @@ import {
   type SheetSettings,
   type Sort,
 } from '../../admin/application-sheet';
-import { CommentDrafts } from '../../admin/comment-drafts';
+import { CommentDrafts, type CommentDraft } from '../../admin/comment-drafts';
 import { SeasonComments } from '../../admin/season-comments';
 import { RETRY_MS, TeamReloads } from '../../admin/team-reloads';
 import {
@@ -119,6 +119,7 @@ interface Activity {
 @Component({
   selector: 'app-admin-applications',
   imports: [
+    NgTemplateOutlet,
     DatePipe,
     FormsModule,
     RouterModule,
@@ -141,6 +142,7 @@ export class AdminApplicationsComponent {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly drafts = inject(CommentDrafts);
   readonly comments = new SeasonComments(this.api);
 
@@ -194,6 +196,14 @@ export class AdminApplicationsComponent {
   readonly pickNotice = signal<string | null>(null);
   /** Says whose unposted comment went with its team. */
   readonly draftNotice = signal<string | null>(null);
+  /** Comments that failed to post where the reviewer couldn't see it. */
+  private readonly unseenFailures = signal<{ teamId: string; draft: CommentDraft }[]>([]);
+  /** Those still as they failed, and not in the open application, which shows its own. */
+  readonly failedComments = computed(() =>
+    this.unseenFailures()
+      .filter(({ teamId, draft }) => this.drafts.of(teamId) === draft && teamId !== this.selectedTeamId())
+      .map(({ teamId, draft }) => ({ teamId, teamName: this.allRows().get(teamId)?.board.teamName ?? 'a team', error: draft.error })),
+  );
   readonly expanded = signal<ReadonlySet<string>>(new Set());
   /** Whether the ticked teams are side by side, instead of the sheet. */
   readonly comparing = signal(false);
@@ -425,6 +435,7 @@ export class AdminApplicationsComponent {
       this.selection++;
     });
     this.drafts.onPosted = (comment) => this.onCommentChange(comment);
+    this.drafts.onFailed = (teamId) => this.onCommentFailed(teamId);
     // A search covers comments, so it can match more teams now.
     this.comments.onLoaded = () => {
       if (this.filters().search.trim()) this.arrange();
@@ -713,7 +724,7 @@ export class AdminApplicationsComponent {
     }
   }
 
-  /** A comment being written for a team that has dropped out can't be posted, or reached. */
+  /** A comment written for a team that has dropped out can't be posted, or reached. One being posted may still make it. */
   private dropDrafts(rows: ReviewBoardRow[]): void {
     const active = new Set(rows.map((row) => row.teamId));
     const gone = this.drafts.teams().filter((id) => !active.has(id));
@@ -885,7 +896,7 @@ export class AdminApplicationsComponent {
   private closeDetail(): void {
     this.selection++;
     const teamId = this.selectedTeamId();
-    if (teamId) this.drafts.drop(teamId);
+    if (teamId && !this.drafts.of(teamId)?.saving) this.drafts.drop(teamId);
     this.selectedTeamId.set(null);
     // Forgets it now, so the same team opened again starts afresh.
     this.place();
@@ -1073,7 +1084,7 @@ export class AdminApplicationsComponent {
 
   private unsavedApplication(): boolean {
     const teamId = this.selectedTeamId();
-    return this.changes().length > 0 || (!!teamId && this.drafts.written(teamId));
+    return this.changes().length > 0 || (!!teamId && this.drafts.unposted(teamId));
   }
 
   /** Asks before throwing away the open application's unsaved review or comment. */
@@ -1273,6 +1284,35 @@ export class AdminApplicationsComponent {
     };
     // Forms fill the box in just after it's drawn.
     afterNextRender(() => setTimeout(goToEnd), { injector: this.injector });
+  }
+
+  /** The team's row says so, but it can be filtered out, scrolled away or behind another application. */
+  private onCommentFailed(teamId: string): void {
+    const rows = this.board();
+    if (rows && !rows.some((row) => row.teamId === teamId)) {
+      this.dropDrafts(rows);
+      return;
+    }
+    const draft = this.drafts.of(teamId);
+    if (!draft || teamId === this.selectedTeamId()) return;
+    afterNextRender(
+      () => {
+        const errors = this.host.nativeElement.querySelectorAll<HTMLElement>('[data-failed-comment]');
+        if (this.inSight([...errors].find((error) => error.dataset['failedComment'] === teamId))) return;
+        this.unseenFailures.update((failures) => [...failures.filter((failure) => failure.teamId !== teamId), { teamId, draft }]);
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private inSight(element?: Element): boolean {
+    if (!element) return false;
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  }
+
+  dismissFailedComments(): void {
+    this.unseenFailures.set([]);
   }
 
   /** Shows a comment just posted or deleted, whatever is open by now. */

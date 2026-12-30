@@ -10,8 +10,9 @@ export interface CommentDraft {
 
 /**
  * The comments a reviewer is writing, one per team. They're kept apart from
- * the rows, so sorting, live updates and moving between a sheet and the full
- * application never lose one.
+ * the rows, so sorting and live updates never lose one. A sheet and the full
+ * application share a team's comment. Leaving the application drops it (the
+ * page asks first), unless it's being posted: then it stays until the answer.
  */
 @Injectable()
 export class CommentDrafts {
@@ -19,8 +20,10 @@ export class CommentDrafts {
   private readonly drafts = signal<Record<string, CommentDraft>>({});
   /** Bumped when the season or the user changes, so an answer from before it is dropped. */
   private cleared = 0;
-  /** Called with each comment once it's saved, also if the reviewer has left the box since. */
+  /** Called with each comment once it's saved, wherever the reviewer is by then. */
   onPosted: (comment: LeagueApplicationComment) => void = () => {};
+  /** Called when a team's comment couldn't be saved, wherever the reviewer is by then. */
+  onFailed: (teamId: string) => void = () => {};
 
   of(teamId: string): CommentDraft | undefined {
     return this.drafts()[teamId];
@@ -31,6 +34,11 @@ export class CommentDrafts {
     return Object.entries(this.drafts()).some(([id, { text }]) => (!teamId || id === teamId) && !!text.trim());
   }
 
+  /** Whether a team's comment would be lost by leaving it: one being posted wouldn't. */
+  unposted(teamId: string): boolean {
+    return this.written(teamId) && !this.of(teamId)?.saving;
+  }
+
   write(teamId: string, text: string): void {
     this.set(teamId, { text, saving: false, error: null });
   }
@@ -39,9 +47,9 @@ export class CommentDrafts {
     this.drafts.update(({ [teamId]: _, ...others }) => others);
   }
 
-  /** The teams a comment is written for. */
+  /** The teams with a comment that isn't posted or being posted. */
   teams(): string[] {
-    return Object.keys(this.drafts()).filter((teamId) => this.written(teamId));
+    return Object.keys(this.drafts()).filter((teamId) => this.unposted(teamId));
   }
 
   clear(): void {
@@ -58,20 +66,19 @@ export class CommentDrafts {
       this.set(teamId, { text: draft?.text ?? '', saving: false, error: 'Write a comment first' });
       return false;
     }
-    const saving = { text: draft!.text, saving: true, error: null };
-    this.set(teamId, saving);
+    const { text } = draft!;
+    this.set(teamId, { text, saving: true, error: null });
     const cleared = this.cleared;
     const result = await this.api.addComment(teamId, body);
     if (cleared !== this.cleared) return false;
-    // The reviewer closed the application, and may be writing another.
-    const left = this.of(teamId) !== saving;
     if (!result.ok) {
-      if (!left) this.set(teamId, { ...saving, saving: false, error: [result.error, ...(result.problems ?? [])].join(' ') });
+      this.set(teamId, { text, saving: false, error: [result.error, ...(result.problems ?? [])].join(' ') });
+      this.onFailed(teamId);
       return false;
     }
-    if (!left) this.drop(teamId);
+    this.drop(teamId);
     this.onPosted(result.data);
-    return !left;
+    return true;
   }
 
   private set(teamId: string, draft: CommentDraft): void {

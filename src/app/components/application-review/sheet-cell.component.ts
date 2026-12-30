@@ -53,7 +53,7 @@ const NEWEST = 2;
             <textarea #box class="input" rows="2" maxlength="2000" name="comment" placeholder="Teams never see this"
               [attr.aria-label]="'Comment on ' + row().board.teamName" [ngModel]="d.text" (ngModelChange)="drafts.write(row().board.teamId, $event)"
               [readonly]="d.saving" [attr.aria-invalid]="!!d.error" [class.input-error]="d.error" (keydown)="onKey($event)"></textarea>
-            @if (d.error) { <span class="error" role="alert">{{ d.error }}</span> }
+            @if (d.error) { <span class="error" role="alert" [attr.data-failed-comment]="row().board.teamId">{{ d.error }}</span> }
             <span class="actions">
               <button type="submit" class="post" [disabled]="d.saving">{{ d.saving ? 'Posting…' : 'Post' }}</button>
               <button type="button" class="link" (click)="cancel()" [disabled]="d.saving">Cancel</button>
