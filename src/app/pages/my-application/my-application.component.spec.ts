@@ -120,6 +120,13 @@ describe('MyApplicationComponent', () => {
       });
     });
 
+    it('says changes are closed when the season starts with the page open, and there is no request', async () => {
+      const text = await render(true, late, of(team({ editMode: 'request', startDate })));
+      expect(text).toContain('The season has started, so changes to this signup are closed.');
+      expect(text).not.toContain('Request a Change');
+      expect(text).not.toContain('View Your Request');
+    });
+
     it('still offers a request if the check fails', async () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       expect(await render(true, late, throwError(() => new Error('down')))).toContain('Request a Change');

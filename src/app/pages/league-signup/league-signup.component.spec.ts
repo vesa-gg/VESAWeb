@@ -16,9 +16,9 @@ const PRIO_END = '2026-12-29T05:00:00Z';
 const START = '2027-01-05T05:00:00Z';
 const pendingRequest = { id: 'request', requestedBy: { discordId: '1', name: 'Ace' }, requestedAt: '2026-12-30T05:00:00Z' };
 
-/** The edit page's notice at the top, at a time, for a team as core answers it then. */
-async function noticeAt(now: string, changes: Partial<TeamSignup>) {
-  vi.setSystemTime(new Date(now));
+/** The edit page's notice at the top, once it's `now`, for a team as core answers it then. */
+async function noticeAt(now: string, changes: Partial<TeamSignup>, openedAt = now) {
+  vi.setSystemTime(new Date(openedAt));
   const signup = { teamName: 'Hawks', compExperience: '', daysUnableToPlay: '', additionalComments: '', players: [], answers: {} };
   const team = {
     teamId: 'hawks',
@@ -48,6 +48,7 @@ async function noticeAt(now: string, changes: Partial<TeamSignup>) {
   const fixture = TestBed.createComponent(LeagueSignupComponent);
   fixture.detectChanges();
   await fixture.whenStable();
+  vi.setSystemTime(new Date(now));
   fixture.changeDetectorRef.markForCheck();
   fixture.detectChanges();
   return (fixture.nativeElement as HTMLElement).querySelector('.edit-notice')?.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -76,5 +77,12 @@ describe('LeagueSignupComponent, changing a signup', () => {
     expect(notice).toContain('The season has started, but you can still update or withdraw your open request.');
     expect(notice).toContain('Changing it again replaces your open request.');
     expect(notice).not.toContain('priority deadline');
+  });
+
+  it('says changes are closed when the season starts with the page open, and there is no request', async () => {
+    const notice = await noticeAt('2027-01-06T05:00:00Z', { editMode: 'request' }, '2027-01-04T05:00:00Z');
+    expect(notice).toContain('The season has started, so changes to this signup are closed.');
+    expect(notice).not.toContain('your open request');
+    expect(notice).not.toContain('until an admin approves it');
   });
 });

@@ -10,7 +10,7 @@ import {
   REVIEW_STATUS_LABELS,
   isEditable,
 } from '../../services/league-application.service';
-import { LeagueSignupEditService, TeamSignup } from '../../services/league-signup-edit.service';
+import { LeagueSignupEditService, SEASON_STARTED_CLOSED, TeamSignup } from '../../services/league-signup-edit.service';
 import { LeagueSeasonService, formatDeadline } from '../../services/league-season.service';
 
 /**
@@ -262,11 +262,13 @@ export class MyApplicationComponent implements OnInit {
     if (this.checking.has(item.application.teamId)) return 'checking';
     const team: TeamSignup | undefined = this.lateSignups[item.application.teamId];
     if (team?.editMode === 'closed') return 'closed';
-    return team?.pendingRequest && new Date() >= new Date(team.startDate) ? 'open-request' : 'request';
+    if (!team || new Date() < new Date(team.startDate)) return 'request';
+    // The season can have started since this was loaded.
+    return team.pendingRequest ? 'open-request' : 'closed';
   }
 
   closedReason(item: OwnLeagueApplication): string {
-    return this.lateSignups[item.application.teamId]?.closedReason ?? 'Changes to this signup are closed.';
+    return this.lateSignups[item.application.teamId]?.closedReason ?? SEASON_STARTED_CLOSED;
   }
 
   /** The edit page lists them, with admins' notes, even once changes are closed. */

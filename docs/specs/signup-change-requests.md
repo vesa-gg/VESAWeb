@@ -19,7 +19,7 @@ If admins have already reviewed the application, the page says that a change sen
 
 ## The edit page (`/league/signup/edit/:teamId`)
 
-- **At the top,** the page says whether changes save straight away (and until when) or go to League admins as a request. That's because the priority deadline has passed or, for a team with an open request, because the season has started. If changes are closed, it gives the reason instead of the form.
+- **At the top,** the page says whether changes save straight away (and until when) or go to League admins as a request. That's because the priority deadline has passed or, for a team with an open request, because the season has started. If changes are closed, it gives the reason instead of the form. If the season starts while a team with no open request has the page open, it says that changes are closed, and what the team typed stays.
 - **An open request** shows who sent it and when, with **Withdraw Request**. The form shows the requested version, and the page says that changing it again replaces the request.
 - **Earlier requests** are in a list that opens, each with its outcome, dates and any note from the admin.
 - **The review warning:** when saving would send a reviewed application back, the page says so at the top. On the last step the team has to tick "Admins have already reviewed this application. I understand that saving these changes sends it back to pending review, and admins will see what changed."

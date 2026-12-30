@@ -56,6 +56,10 @@ export interface TeamSignupRequest {
   proposed: SignupWire;
 }
 
+/** For a page left open while the season starts: core gives this reason itself once it's asked again. */
+export const SEASON_STARTED_CLOSED =
+  'The season has started, so changes to this signup are closed. Roster changes go through a sub request or roster change in Discord.';
+
 export type SignupEditMode = 'edit' | 'request' | 'closed';
 
 /** GET /api/league-signup/teams/{teamId}. */
