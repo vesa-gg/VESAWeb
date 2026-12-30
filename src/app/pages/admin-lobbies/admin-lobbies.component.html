@@ -373,15 +373,16 @@
           (drop)="onDrop($event, null)"
           aria-label="Teams not in a lobby"
         >
-          <input
-            #search
-            class="search"
-            type="search"
-            placeholder="Find a team or player"
-            aria-label="Find a team or player"
-            [value]="filter()"
-            (input)="filter.set(search.value)"
-          />
+          <div class="search">
+            <input
+              #search
+              type="search"
+              placeholder="Find a team or player"
+              aria-label="Find a team or player"
+              [value]="filter()"
+              (input)="filter.set(search.value)"
+            />
+          </div>
           @for (list of lists(); track list.key) {
             @if (list.folded) {
               <details class="folded" [attr.data-list]="list.key">

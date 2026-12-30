@@ -158,7 +158,8 @@ select, input {
   flex-basis: 280px;
   max-height: calc(100vh - 130px);
 }
-.column.pool { overflow-y: auto; }
+/* A card reached with the keyboard stops below the search box, not under it. */
+.column.pool { overflow-y: auto; scroll-padding-top: 60px; }
 .lobby-head { flex-wrap: wrap; }
 .counts-as { flex: 1; white-space: nowrap; color: var(--vesa-faint); font-size: 11px; }
 .column.drop-target { border-color: var(--vesa-cyan); }
@@ -179,7 +180,9 @@ select, input {
   margin: 0;
 }
 .meta .over { color: var(--vesa-red-bright); }
-.search { margin: 10px 10px 0; }
+/* Stays in view while the lists scroll under it. */
+.search { position: sticky; top: 0; z-index: 2; flex: none; padding: 10px; background: var(--vesa-panel); border-radius: 6px 6px 0 0; }
+.search input { width: 100%; box-sizing: border-box; }
 .cards { display: flex; flex-direction: column; gap: 6px; padding: 8px; flex: 1; }
 .empty { color: var(--vesa-faint); font-size: 12px; text-align: center; margin: 18px 0; }
 .marker { height: 3px; border-radius: 2px; background: var(--vesa-cyan); margin: -4px 0; }
