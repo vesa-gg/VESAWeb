@@ -69,7 +69,7 @@ export function newestFirst(seasons: SeasonRecord[]): SeasonRecord[] {
     <div class="page">
       <div class="page-header">
         <a routerLink="/league" class="back-link">← League Overview</a>
-        <h1>Signup Requests</h1>
+        <h1>Signup Change Requests</h1>
       </div>
 
       <div class="page-body">

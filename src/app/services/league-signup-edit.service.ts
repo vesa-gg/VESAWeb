@@ -56,6 +56,10 @@ export interface TeamSignupRequest {
   proposed: SignupWire;
 }
 
+/** For a page left open while the season starts: core gives this reason itself once it's asked again. */
+export const SEASON_STARTED_CLOSED =
+  'The season has started, so changes to this signup are closed. Roster changes go through a sub request or roster change in Discord.';
+
 export type SignupEditMode = 'edit' | 'request' | 'closed';
 
 /** GET /api/league-signup/teams/{teamId}. */
@@ -153,18 +157,19 @@ export function fieldLabel(field: string, questionLabels: Record<string, string>
   return field;
 }
 
-const label = (options: { value: string; label: string }[], value: string) =>
+/** An option's label, or the value itself when it isn't one of them. */
+export const optionLabel = (options: { value: string; label: string }[], value: string) =>
   options.find(option => option.value === value)?.label ?? value;
 
 /** One player on one line: who, rank, platform, last season, Overstat. */
 export function playerSummary(player: SignupSnapshotPlayer): string {
   const parts = [
     player.name || player.discordId,
-    label(RANKS, player.rank),
-    label(PLATFORMS, player.platform),
+    optionLabel(RANKS, player.rank),
+    optionLabel(PLATFORMS, player.platform),
     player.previousSeasonDivision === 'None'
       ? 'New to VESA'
-      : [label(VESA_DIVISIONS, player.previousSeasonDivision), player.previousSeasonTeamName].filter(Boolean).join(', '),
+      : [optionLabel(VESA_DIVISIONS, player.previousSeasonDivision), player.previousSeasonTeamName].filter(Boolean).join(', '),
     player.overstatId ? `Overstat ${player.overstatId}` : 'No Overstat',
   ];
   return parts.join(' · ');

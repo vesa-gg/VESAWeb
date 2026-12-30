@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -42,16 +43,25 @@ const application = (teamId: string, changes: Partial<ReviewBoardRow> = {}): Ope
     revisitAfterPlacements: false,
     changesSinceReview: null,
     openRequest: null,
-    players: [],
+    teamCompKnowledge: 'Two years of EEC',
+    teamNoDays: '',
+    additionalComments: '',
+    players: [
+      { playerId: 'p1', name: 'Ace', rank: 'Masters', platform: 'pc', previousSeasonDivision: 'Division2', previousSeasonTeamName: 'Old Owls', overstatId: '7', elo: 1523.5 },
+      { playerId: 'p2', name: 'Bo', rank: 'Pred', platform: 'pc', previousSeasonDivision: 'None', previousSeasonTeamName: null, overstatId: null, elo: null },
+    ],
+    returningPlayers: 1,
+    averagePreviousDivision: 2,
     answers: {},
     formId: 'form',
     board,
   } as unknown as OpenedApplication;
 };
 
-const comment = (id: string) =>
+const comment = (id: string, teamId = 'Hawks') =>
   ({
     id,
+    teamId,
     body: id,
     author: { playerId: 'p', discordId: '1', name: 'Alex' },
     createdAt: '2026-12-20T05:00:00Z',
@@ -79,6 +89,7 @@ describe('AdminApplicationsComponent', () => {
     detail: vi.fn(),
     history: vi.fn(),
     comments: vi.fn(),
+    seasonComments: vi.fn(),
     review: vi.fn(),
     setRevisit: vi.fn(),
     addComment: vi.fn(),
@@ -90,13 +101,20 @@ describe('AdminApplicationsComponent', () => {
   };
 
   beforeEach(() => {
+    // jsdom has no showModal; the browser's own is tried in Chrome.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
     vi.useFakeTimers();
+    localStorage.clear();
     userId.set('alex');
     stopLive.mockClear();
     for (const mock of Object.values(api)) mock.mockClear();
     api.list.mockReset().mockResolvedValue(list(['Hawks', 'Owls']));
     api.detail.mockReset().mockImplementation(async (team: string) => ok({ application: application(team), form: { questions: [] } }));
     api.history.mockReset().mockResolvedValue(ok({ signupHistory: [], reviewLog: [] }));
+    api.seasonComments.mockReset().mockResolvedValue(ok([]));
+    api.review.mockReset();
     api.comments.mockReset().mockResolvedValue(ok([]));
     TestBed.configureTestingModule({
       providers: [
@@ -110,6 +128,10 @@ describe('AdminApplicationsComponent', () => {
     });
   });
   afterEach(() => vi.useRealTimers());
+
+  // jsdom draws nothing, so it can't say what's on top.
+  beforeEach(() => Object.assign(document, { elementFromPoint: () => null }));
+  afterEach(() => Reflect.deleteProperty(document, 'elementFromPoint'));
 
   const settle = () => vi.advanceTimersByTimeAsync(0);
 
@@ -291,7 +313,7 @@ describe('AdminApplicationsComponent', () => {
       api.comments.mockReturnValueOnce(slow.promise).mockResolvedValue(ok([comment('mine')]));
       void page.loadActivity();
       api.addComment.mockResolvedValue(ok(comment('mine')));
-      page.commentText.set('mine');
+      page.writeComment('mine');
       await page.addComment();
       slow.answer(ok([]));
       await settle();
@@ -334,7 +356,7 @@ describe('AdminApplicationsComponent', () => {
       const page = await openOffline();
       api.addComment.mockResolvedValue(ok(comment('mine')));
       api.comments.mockResolvedValue(ok([comment('mine'), { ...comment('gone'), deletedAt: '2026-12-20T05:00:00Z' }]));
-      page.commentText.set('mine');
+      page.writeComment('mine');
       await page.addComment();
       await settle();
       expect(rowOf(page, 'Hawks')?.commentCount).toBe(1);
@@ -343,6 +365,68 @@ describe('AdminApplicationsComponent', () => {
       page.updateDraft('reviewStatus', 'accepted');
       await page.save();
       expect(rowOf(page, 'Hawks')).toMatchObject({ reviewStatus: 'accepted', commentCount: 1 });
+    });
+
+    it('shows a review and a comment that finish saving after the application was closed', async () => {
+      const page = await openOffline();
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const [review, posted] = [later<unknown>(), later<unknown>()];
+      api.review.mockReturnValue(review.promise);
+      api.addComment.mockReturnValue(posted.promise);
+      page.updateDraft('reviewStatus', 'accepted');
+      void page.save();
+      page.writeComment('mine');
+      void page.addComment();
+      page.close();
+      expect(page.selectedTeamId()).toBeNull();
+      review.answer(ok(reviewed));
+      posted.answer(ok(comment('mine')));
+      await settle();
+      expect(rowOf(page, 'Hawks')).toMatchObject({ reviewStatus: 'accepted', commentCount: 1 });
+      expect(page.comments.of('Hawks')?.map(({ id }) => id)).toEqual(['mine']);
+      confirm.mockRestore();
+    });
+
+    it('drops a comment that finishes posting after signing out', async () => {
+      const page = await openOffline();
+      const posted = later<unknown>();
+      api.addComment.mockReturnValue(posted.promise);
+      page.writeComment('mine');
+      void page.addComment();
+      userId.set(null);
+      TestBed.tick();
+      const put = vi.spyOn(page.comments, 'put');
+      posted.answer(ok(comment('mine')));
+      await settle();
+      expect(put).not.toHaveBeenCalled();
+    });
+
+    it('takes a deleted comment out of the sheet after moving to another team', async () => {
+      api.seasonComments.mockResolvedValue(ok([comment('mine'), comment('other')]));
+      api.comments.mockResolvedValue(ok([comment('mine'), comment('other')]));
+      const page = await openOffline();
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const deleted = later<unknown>();
+      api.deleteComment.mockReturnValue(deleted.promise);
+      void page.deleteComment('mine');
+      api.comments.mockResolvedValue(ok([]));
+      await page.select('Owls');
+      deleted.answer(ok({ ...comment('mine'), deletedAt: '2026-12-20T05:00:00Z' }));
+      await settle();
+      expect(page.comments.of('Hawks')?.map(({ id }) => id)).toEqual(['other']);
+      expect(rowOf(page, 'Hawks')?.commentCount).toBe(1);
+      confirm.mockRestore();
+    });
+
+    it("adds to a team's count when the season's comments haven't loaded", async () => {
+      api.list.mockResolvedValue(ok({ ...list([]).data, applications: [application('Hawks', { commentCount: 4 })] }));
+      api.seasonComments.mockResolvedValue(failed);
+      const page = (await create()).componentInstance;
+      live.state({ state: 'reconnecting', reason: 'offline' });
+      api.addComment.mockResolvedValue(ok(comment('mine')));
+      page.drafts.write('Hawks', 'mine');
+      await page.drafts.post('Hawks');
+      expect(rowOf(page, 'Hawks')?.commentCount).toBe(5);
     });
   });
 
@@ -382,7 +466,7 @@ describe('AdminApplicationsComponent', () => {
     const commentBox = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('textarea')].at(-1)!;
     const answer = later<unknown>();
     api.addComment.mockReturnValue(answer.promise);
-    page.commentText.set('Mine');
+    page.writeComment('Mine');
     const posting = page.addComment();
     fixture.detectChanges();
     expect(commentBox().readOnly).toBe(true);
@@ -394,7 +478,7 @@ describe('AdminApplicationsComponent', () => {
     await posting;
     fixture.detectChanges();
     expect(commentBox().readOnly).toBe(false);
-    expect(page.commentText()).toBe('Mine');
+    expect(page.commentDraft()?.text).toBe('Mine');
   });
 
   describe('leaving while the page starts', () => {
@@ -426,20 +510,35 @@ describe('AdminApplicationsComponent', () => {
     });
   });
 
+  it('shows the team and player details from the signup', async () => {
+    const { fixture, text } = await open('Hawks');
+    expect(text()).toContain('1 returning player');
+    for (const shown of ['Competitive Experience', 'Two years of EEC', 'None (open schedule)', 'Old Owls']) {
+      expect(text()).toContain(shown);
+    }
+    // Not shown for now.
+    expect(text()).not.toMatch(/ELO|1,?52[34]|score/i);
+    const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.roster a')];
+    expect(links.map((link) => link.href)).toEqual(['https://overstat.gg/player/7/overview']);
+  });
+
   describe('signing out', () => {
     it('stops the live list and clears everything, and signing in again loads it fresh', async () => {
       const { page, text } = await open('Hawks');
       page.updateDraft('notes', 'Half written');
-      page.commentText.set('Half a comment');
+      page.writeComment('Half a comment');
       page.setFilter('search', 'haw');
+      page.pick('Owls', true);
       userId.set(null);
       expect(text()).not.toContain('Hawks');
       expect(stopLive).toHaveBeenCalledOnce();
       expect(page.items()).toEqual([]);
       expect(page.seasons()).toEqual([]);
       expect([page.detail(), page.draft(), page.timeline(), page.selectedTeamId(), page.row()]).toEqual([null, null, null, null, null]);
-      expect(page.commentText()).toBe('');
+      expect(page.commentDraft()).toBeUndefined();
       expect(page.filters().search).toBe('');
+      expect(page.picks()).toEqual([]);
+      expect(page.comments.of('Hawks')).toBeNull();
 
       const [lists, lives] = [api.list.mock.calls.length, api.live.mock.calls.length];
       userId.set('sam');
@@ -547,5 +646,791 @@ describe('AdminApplicationsComponent', () => {
     await settle();
     expect(page.loadError()).toBe('Something went wrong');
     expect(TestBed.inject(Router).url).toBe('/?season=two');
+  });
+
+  const order = (page: AdminApplicationsComponent) => page.items().map((item) => item.board.teamId);
+  const at = (minute: number) => `2026-12-20T05:0${minute}:00Z`;
+
+  describe('the sheets', () => {
+    const teams = (returning: Record<string, number>) =>
+      ok({
+        ...list([]).data,
+        applications: Object.entries(returning).map(([team, returningPlayers]) => ({
+          ...application(team),
+          returningPlayers,
+          averagePreviousDivision: 4 - returningPlayers,
+        })),
+      });
+
+    it("keep the rows where they are when someone else changes something, until the reviewer sorts", async () => {
+      api.list.mockResolvedValue(teams({ Hawks: 1, Owls: 3, Foxes: 2 }));
+      const page = (await create()).componentInstance;
+      expect(order(page)).toEqual(['Owls', 'Foxes', 'Hawks']);
+
+      api.detail.mockResolvedValue(ok({ application: { ...application('Hawks', { lastChange: { at: at(1), source: 'team_edit' } }), returningPlayers: 3 }, form: { questions: [] } }));
+      live.board([boardRow('Hawks', { lastChange: { at: at(1), source: 'team_edit' } }), boardRow('Owls'), boardRow('Foxes', { reviewStatus: 'accepted' })]);
+      await settle();
+      expect(order(page)).toEqual(['Owls', 'Foxes', 'Hawks']);
+      expect(page.items()[2].application.returningPlayers).toBe(3);
+      expect(page.items()[1].board.reviewStatus).toBe('accepted');
+      // Only the edited team was loaded again.
+      expect(api.list).toHaveBeenCalledOnce();
+      expect(api.detail.mock.calls).toEqual([['Hawks']]);
+
+      page.sortBy('name');
+      expect(order(page)).toEqual(['Foxes', 'Hawks', 'Owls']);
+      page.sortBy('name');
+      expect(order(page)).toEqual(['Owls', 'Hawks', 'Foxes']);
+    });
+
+    it("don't put an older note back when a reload crosses a save", async () => {
+      const { page } = await open('Hawks');
+      const slow = later<unknown>();
+      const edited = { lastChange: { at: at(1), source: 'team_edit' as const } };
+      const saved = { reviewStatus: 'accepted', vesaAffinityScore: null, reviewNotes: 'New note', revisitAfterPlacements: false, reviewedAt: at(2), updatedAt: at(1) };
+      const beforeSave = ok({ application: application('Hawks', edited), form: { questions: [] } });
+      api.detail.mockReturnValueOnce(slow.promise).mockResolvedValue(beforeSave);
+      live.board([boardRow('Hawks', edited), boardRow('Owls')]);
+      api.review.mockResolvedValue(ok(saved));
+      page.updateDraft('notes', 'New note');
+      await page.save();
+      slow.answer(beforeSave);
+      await settle();
+      const hawks = page.items().find((item) => item.board.teamId === 'Hawks')!.application;
+      expect(hawks).toMatchObject({ reviewNotes: 'New note', board: { lastChange: { at: at(1) } } });
+    });
+
+    it('add a new team at the bottom and take a dropped one out', async () => {
+      const { page } = await open();
+      api.list.mockResolvedValue(list(['Hawks', 'Owls', 'Aces']));
+      live.board([boardRow('Owls'), boardRow('Aces')]);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(order(page)).toEqual(['Owls', 'Aces']);
+    });
+
+    it('keep a team that no longer matches the filter until the reviewer filters again', async () => {
+      const { page } = await open();
+      page.setFilter('status', 'pending');
+      live.board([boardRow('Hawks', { reviewStatus: 'accepted' }), boardRow('Owls')]);
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+      page.setFilter('status', 'pending');
+      expect(order(page)).toEqual(['Owls']);
+    });
+
+    it('remember the sheet, its columns and hidden rejected teams on this device', async () => {
+      const { page, fixture } = await open();
+      page.openSheet('skill');
+      page.showColumn(page.allColumns().find(({ key }) => key === 'platforms')!, true);
+      // Hiding the sorted column goes back to a column that's there.
+      page.showColumn(page.allColumns().find(({ key }) => key === 'average')!, false);
+      expect(page.sort().key).toBe('name');
+      page.setHideRejected(true);
+      fixture.destroy();
+      const again = (await create()).componentInstance;
+      expect(again.sheet().id).toBe('skill');
+      expect(again.settings().hideRejected).toBe(true);
+      const shown = again.columns().map(({ key }) => key);
+      expect(shown).toContain('platforms');
+      expect(shown).not.toContain('average');
+      again.resetColumns();
+      expect(again.columns()[0].key).toBe('average');
+    });
+
+    it("show each team's comments, and load only the ones that moved", async () => {
+      api.seasonComments.mockResolvedValue(ok([comment('old')]));
+      const { page, text } = await open();
+      expect(text()).toContain('old');
+      api.comments.mockResolvedValue(ok([comment('old'), comment('new')]));
+      live.board([boardRow('Hawks', { commentCount: 2, commentsChangedAt: at(1) }), boardRow('Owls')]);
+      await settle();
+      expect(api.comments.mock.calls).toEqual([['Hawks']]);
+      expect(api.seasonComments).toHaveBeenCalledOnce();
+      expect(page.comments.of('Hawks')?.map(({ id }) => id)).toEqual(['old', 'new']);
+    });
+
+    it("start in an order that shows when the usual column is hidden", async () => {
+      const { page, fixture } = await open();
+      page.openSheet('skill');
+      page.showColumn(page.allColumns().find(({ key }) => key === 'average')!, false);
+      fixture.destroy();
+      const again = (await create()).componentInstance;
+      expect(again.sort().key).toBe('name');
+      again.sortBy('platforms');
+      api.list.mockResolvedValue(list(['Foxes'], 'two'));
+      const select = document.createElement('select');
+      select.add(new Option('two', 'two'));
+      again.changeSeason(select);
+      await settle();
+      expect(again.sort().key).toBe('name');
+    });
+
+    it("drop a comment being written for a team that drops out, and say so, but not for one a filter hides", async () => {
+      const { page, text } = await open();
+      page.drafts.write('Hawks', 'Half written');
+      live.board([boardRow('Hawks', { reviewStatus: 'accepted' }), boardRow('Owls')]);
+      page.setFilter('status', 'pending');
+      expect(order(page)).toEqual(['Owls']);
+      expect(page.drafts.of('Hawks')?.text).toBe('Half written');
+      live.board([boardRow('Owls')]);
+      expect(page.canLeave()).toBe(true);
+      expect(text()).toContain("Hawks dropped out of the season, so the comment you were writing there couldn't be posted.");
+    });
+
+    it("don't take the focus from what the reviewer went on to when a comment finishes posting", async () => {
+      const { fixture } = await open();
+      const root = fixture.nativeElement as HTMLElement;
+      const search = root.querySelector<HTMLInputElement>('input[type=search]')!;
+      const draw = async () => {
+        await settle();
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        await settle();
+      };
+      for (const answer of [ok(comment('mine')), failed]) {
+        for (const goesOn of [true, false]) {
+          root.querySelector<HTMLButtonElement>('[aria-label="Add a comment on Hawks"]')!.click();
+          await draw();
+          const box = root.querySelector<HTMLTextAreaElement>('[aria-label="Comment on Hawks"]')!;
+          expect(document.activeElement).toBe(box);
+          box.value = 'Good comms';
+          box.dispatchEvent(new Event('input'));
+          const posted = later<unknown>();
+          api.addComment.mockReturnValue(posted.promise);
+          box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }));
+          await draw();
+          if (goesOn) search.focus();
+          posted.answer(answer);
+          await draw();
+          const cell = root.querySelector('[aria-label$="omment on Hawks"]');
+          expect(document.activeElement).toBe(goesOn ? search : cell);
+          fixture.componentInstance.drafts.clear();
+          await draw();
+        }
+      }
+    });
+
+    it('keep a new team in its place when it stops matching the filter, until the reviewer filters again', async () => {
+      const { page } = await open();
+      page.setFilter('status', 'pending');
+      api.list.mockResolvedValue(list(['Hawks', 'Owls', 'Aces']));
+      live.board([boardRow('Hawks'), boardRow('Owls'), boardRow('Aces')]);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(order(page)).toEqual(['Hawks', 'Owls', 'Aces']);
+      live.board([boardRow('Hawks'), boardRow('Owls'), boardRow('Aces', { reviewStatus: 'accepted' })]);
+      expect(order(page)).toEqual(['Hawks', 'Owls', 'Aces']);
+      page.clearPicks();
+      expect(order(page)).toEqual(['Hawks', 'Owls', 'Aces']);
+      page.setFilter('status', 'pending');
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+    });
+
+    it('find teams by comments that only load on a second try, and stay put on later loads', async () => {
+      api.seasonComments.mockResolvedValueOnce(failed).mockResolvedValue(ok([comment('scrims', 'Owls')]));
+      const { page } = await open();
+      page.setFilter('search', 'scrims');
+      expect(order(page)).toEqual([]);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(order(page)).toEqual(['Owls']);
+      api.seasonComments.mockResolvedValue(ok([comment('scrims', 'Hawks')]));
+      await page.comments.load('one', []);
+      expect(order(page)).toEqual(['Owls']);
+    });
+
+    it('take a comment in the row, and keep it when saving fails', async () => {
+      const { page, fixture, text } = await open();
+      const root = fixture.nativeElement as HTMLElement;
+      root.querySelector<HTMLButtonElement>('[aria-label="Add a comment on Hawks"]')!.click();
+      fixture.detectChanges();
+      await settle();
+      const box = root.querySelector<HTMLTextAreaElement>('[aria-label="Comment on Hawks"]')!;
+      box.value = 'Good comms';
+      box.dispatchEvent(new Event('input'));
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      expect(page.canLeave()).toBe(false);
+      confirm.mockRestore();
+      page.sortBy('name');
+
+      api.addComment.mockResolvedValue(failed);
+      await page.drafts.post('Hawks');
+      expect(text()).toContain('Something went wrong');
+      expect(page.drafts.of('Hawks')?.text).toBe('Good comms');
+
+      api.addComment.mockResolvedValue(ok({ ...comment('mine'), body: 'Good comms' }));
+      await page.drafts.post('Hawks');
+      expect(page.drafts.of('Hawks')).toBeUndefined();
+      expect(page.canLeave()).toBe(true);
+      expect(text()).toContain('Good comms');
+    });
+  });
+
+  describe('comparing', () => {
+    it('needs two teams, says so, and shows them side by side', async () => {
+      const { page, text } = await open();
+      page.pick('Hawks', true);
+      page.compare();
+      expect(text()).toContain('Tick at least one more team to compare.');
+      page.pick('Owls', true);
+      page.compare();
+      await settle();
+      expect(text()).toContain('Comparing 2 teams');
+      expect(TestBed.inject(Router).url).toContain('compare=1');
+      page.removeFromComparison('Owls');
+      expect(page.comparing()).toBe(false);
+      expect(page.picks()).toEqual(['Hawks']);
+    });
+
+    it('puts ticked teams first in Compare skill, and unticks one that drops out', async () => {
+      const { page, text } = await open();
+      page.pick('Owls', true);
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+      page.openSheet('skill');
+      expect(order(page)).toEqual(['Owls', 'Hawks']);
+      page.setTickedFirst(false);
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+      live.board([boardRow('Hawks')]);
+      expect(page.picks()).toEqual([]);
+      expect(text()).toContain('Owls dropped out of the season');
+    });
+  });
+
+  describe('the full application', () => {
+    // So the router follows Back, as on the site.
+    beforeEach(() => TestBed.inject(Router).initialNavigation());
+
+    const url = () => TestBed.inject(Router).url;
+    const back = async () => {
+      TestBed.inject(Location).back();
+      await settle();
+    };
+    /** Clicks the team's name, in the sheet or the comparison. */
+    async function click(fixture: Awaited<ReturnType<typeof open>>['fixture'], team: string) {
+      fixture.detectChanges();
+      const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('a.open')];
+      links.find((link) => link.textContent === team)!.click();
+      await settle();
+      fixture.detectChanges();
+    }
+    const dialog = (fixture: Awaited<ReturnType<typeof open>>['fixture']) => {
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelector('dialog');
+    };
+
+    it('opens over the sheet from the team name, with its own address, and closes to the sheet', async () => {
+      const { fixture, page } = await open();
+      await settle();
+      const sheet = url();
+      page.pick('Owls', true);
+      await click(fixture, 'Hawks');
+      expect(dialog(fixture)?.open).toBe(true);
+      expect(dialog(fixture)?.textContent).toContain('Hawks');
+      expect(url()).toContain('team=Hawks');
+      expect(fixture.nativeElement.querySelector('app-application-sheet')).not.toBeNull();
+      page.close();
+      await settle();
+      expect(dialog(fixture)).toBeNull();
+      expect(url()).toBe(sheet);
+      expect(page.picks()).toEqual(['Owls']);
+      expect(document.body.style.overflow).toBe('');
+    });
+
+    it('moves with Next, and one Back still closes it', async () => {
+      const { fixture, page, text } = await open();
+      await click(fixture, 'Hawks');
+      expect(text()).toContain('1 of 2');
+      expect(page.previous()).toBeNull();
+      await page.select(page.next()!.teamId);
+      await settle();
+      expect(url()).toContain('team=Owls');
+      await back();
+      expect(page.selectedTeamId()).toBeNull();
+      expect(url()).not.toContain('team=');
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+    });
+
+    it('opened by its own address, shows over the sheet, and Back closes it', async () => {
+      await TestBed.inject(Router).navigate([], { queryParams: { season: 'one', team: 'Owls' } });
+      const fixture = await create();
+      const page = fixture.componentInstance;
+      await settle();
+      expect(page.selectedTeamId()).toBe('Owls');
+      expect(url()).toContain('team=Owls');
+      expect(dialog(fixture)).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('app-application-sheet')).not.toBeNull();
+      await back();
+      expect(page.selectedTeamId()).toBeNull();
+      expect(url()).toBe('/?season=one');
+    });
+
+    it('opens over the comparison, without Previous and Next, and closes to it', async () => {
+      const { fixture, page } = await open();
+      page.pick('Hawks', true);
+      page.pick('Owls', true);
+      page.compare();
+      await settle();
+      await click(fixture, 'Owls');
+      expect(dialog(fixture)?.textContent).toContain('Owls');
+      expect(dialog(fixture)?.querySelector('[aria-label^="Previous"], [aria-label^="Next"]')).toBeNull();
+      page.close();
+      await settle();
+      expect(dialog(fixture)).toBeNull();
+      expect(page.comparing()).toBe(true);
+      expect(url()).toContain('compare=1');
+    });
+
+    it("stays closed when Back is pressed before the list arrives", async () => {
+      const { fixture } = await open();
+      await click(fixture, 'Owls');
+      fixture.destroy();
+      const slow = later<unknown>();
+      api.list.mockReturnValueOnce(slow.promise);
+      const page = (await create()).componentInstance;
+      await back();
+      slow.answer(list(['Hawks', 'Owls']));
+      await settle();
+      expect(page.selectedTeamId()).toBeNull();
+      expect(url()).toBe('/?season=one');
+    });
+
+    it('opens the season Back went to while another was loading', async () => {
+      const router = TestBed.inject(Router);
+      await router.navigate([], { queryParams: { season: 'one' } });
+      await router.navigate([], { queryParams: { season: 'two' } });
+      const slow = later<unknown>();
+      api.list.mockReturnValueOnce(slow.promise);
+      const page = (await create()).componentInstance;
+      await back();
+      slow.answer(list(['Foxes'], 'two'));
+      await settle();
+      expect(page.seasonId()).toBe('one');
+      expect(order(page)).toEqual(['Hawks', 'Owls']);
+    });
+
+    it("keeps its place when the open team drops out or a filter hides it", async () => {
+      api.list.mockResolvedValue(list(['Aces', 'Bears', 'Crows', 'Doves']));
+      const page = (await create()).componentInstance;
+      const board = (...teams: string[]) => live.board(teams.map((team) => boardRow(team)));
+      const around = () => [page.previous()?.teamId, page.next()?.teamId];
+      board('Aces', 'Bears', 'Crows', 'Doves');
+      await page.select('Crows');
+      expect(around()).toEqual(['Bears', 'Doves']);
+      board('Aces', 'Bears', 'Doves');
+      expect(around()).toEqual(['Bears', 'Doves']);
+      // Its neighbour leaves as well.
+      board('Aces', 'Bears');
+      expect(around()).toEqual(['Bears', undefined]);
+      await page.select('Bears');
+      expect(around()).toEqual(['Aces', undefined]);
+      page.setFilter('search', 'Aces');
+      expect(around()).toEqual(['Aces', undefined]);
+      page.clearFilters();
+      // Opened from elsewhere, it never had a place.
+      page.setFilter('search', 'Aces');
+      page.close();
+      await settle();
+      await page.select('Bears');
+      expect(around()).toEqual([undefined, undefined]);
+    });
+
+    for (const reload of [true, false]) {
+      it(`doesn't close into a comparison ${reload ? 'from before a reload' : 'that was cleared'}`, async () => {
+        const opened = await open();
+        opened.page.pick('Hawks', true);
+        opened.page.pick('Owls', true);
+        opened.page.compare();
+        await settle();
+        let { page, fixture } = opened;
+        if (reload) {
+          await click(fixture, 'Owls');
+          fixture.destroy();
+          fixture = await create();
+          page = fixture.componentInstance;
+          expect(page.selectedTeamId()).toBe('Owls');
+          page.close();
+          await settle();
+        } else {
+          page.closeCompare();
+          await settle();
+          page.clearPicks();
+          await back();
+        }
+        expect(page.comparing()).toBe(false);
+        expect(url()).toBe('/?season=one');
+
+        page.pick('Hawks', true);
+        page.pick('Owls', true);
+        await click(fixture, 'Hawks');
+        page.close();
+        await settle();
+        expect(page.selectedTeamId()).toBeNull();
+        expect(page.comparing()).toBe(false);
+      });
+    }
+
+    describe('with something unsaved', () => {
+      let confirm: ReturnType<typeof vi.spyOn>;
+      beforeEach(() => (confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)));
+      afterEach(() => confirm.mockRestore());
+
+      const ways: [string, (page: AdminApplicationsComponent, dialog: HTMLDialogElement) => unknown][] = [
+        ['the X', (_, dialog) => dialog.querySelector<HTMLElement>('.close')!.click()],
+        ['Escape', (_, dialog) => dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))],
+        [
+          'a click outside',
+          (_, dialog) => {
+            dialog.dispatchEvent(new Event('pointerdown'));
+            dialog.dispatchEvent(new Event('click'));
+          },
+        ],
+        ['Back', () => TestBed.inject(Location).back()],
+        ['Next', (page) => page.select('Owls')],
+      ];
+      for (const [name, leave] of ways) {
+        it(`asks before ${name} leaves it, and only leaves if told to`, async () => {
+          const { fixture, page } = await open();
+          await click(fixture, 'Hawks');
+          page.updateDraft('notes', 'Half written');
+          await leave(page, dialog(fixture)!);
+          await settle();
+          expect(confirm).toHaveBeenCalledOnce();
+          expect(page.draft()?.notes).toBe('Half written');
+          expect(url()).toContain('team=Hawks');
+
+          confirm.mockReturnValue(true);
+          await leave(page, dialog(fixture)!);
+          await settle();
+          expect(page.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
+          expect(url().includes('team=')).toBe(name === 'Next');
+        });
+      }
+
+      for (const [name, leave] of ways.filter(([way]) => ['the X', 'Next', 'Back'].includes(way))) {
+        for (const works of [true, false]) {
+          it(`keeps a comment that's still posting after ${name}, and ${works ? 'shows it once posted' : 'says when it fails'}`, async () => {
+            const { fixture, page, text } = await open();
+            await click(fixture, 'Hawks');
+            const posted = later<unknown>();
+            api.addComment.mockReturnValue(posted.promise);
+            page.writeComment('Good comms');
+            void page.addComment();
+            await leave(page, dialog(fixture)!);
+            await settle();
+            // It isn't lost by leaving, so there's nothing to ask.
+            expect(confirm).not.toHaveBeenCalled();
+            expect(page.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
+            expect(page.drafts.of('Hawks')?.saving).toBe(true);
+            // It would still be lost with the page.
+            expect(page.canLeave()).toBe(false);
+
+            posted.answer(works ? ok({ ...comment('mine'), body: 'Good comms' }) : failed);
+            await settle();
+            if (works) {
+              expect(page.drafts.of('Hawks')).toBeUndefined();
+              expect(page.comments.of('Hawks')?.map(({ body }) => body)).toContain('Good comms');
+              expect(text()).not.toContain("couldn't be posted");
+            } else {
+              expect(page.drafts.of('Hawks')).toMatchObject({ text: 'Good comms', saving: false, error: 'Something went wrong' });
+              text();
+              const box = (fixture.nativeElement as HTMLElement).querySelector('[aria-label="Comment on Hawks"]');
+              expect(box?.closest('form')?.textContent).toContain('Something went wrong');
+            }
+          });
+        }
+      }
+
+      it('asks for an unsaved note, and leaving keeps a comment that is still posting', async () => {
+        confirm.mockReturnValue(true);
+        const { page } = await open('Hawks');
+        const posted = later<unknown>();
+        api.addComment.mockReturnValue(posted.promise);
+        page.writeComment('Good comms');
+        void page.addComment();
+        page.updateDraft('notes', 'Half written');
+        page.close();
+        expect(confirm).toHaveBeenCalledOnce();
+        posted.answer(failed);
+        await settle();
+        expect(page.drafts.of('Hawks')).toMatchObject({ text: 'Good comms', error: 'Something went wrong' });
+      });
+
+      it("doesn't leave an empty comment box behind in the sheet", async () => {
+        const { page } = await open('Hawks');
+        await page.addComment();
+        expect(page.drafts.of('Hawks')?.error).toBe('Write a comment first');
+        page.close();
+        expect(confirm).not.toHaveBeenCalled();
+        expect(page.drafts.of('Hawks')).toBeUndefined();
+      });
+
+      it('drops an unposted comment when told to leave', async () => {
+        confirm.mockReturnValue(true);
+        const { page } = await open('Hawks');
+        page.writeComment('Half written');
+        page.close();
+        expect(page.drafts.of('Hawks')).toBeUndefined();
+      });
+
+      describe('and a review still saving', () => {
+        const saved = {
+          reviewStatus: 'accepted', vesaAffinityScore: null, reviewNotes: 'Strong', revisitAfterPlacements: false,
+          reviewedAt: '2026-12-20T05:00:00Z', updatedAt: '2026-12-20T05:00:00Z',
+        };
+        const conflict = { ok: false as const, status: 409, error: 'Sam saved a review first' };
+        const notice = (error: string) => `Your review of Hawks couldn't be saved: ${error}`;
+        /** Presses Save on Hawks, which waits for the answer. */
+        async function saving() {
+          const opened = await open();
+          await click(opened.fixture, 'Hawks');
+          const { page } = opened;
+          const review = later<unknown>();
+          api.review.mockReturnValue(review.promise);
+          page.updateDraft('reviewStatus', 'accepted');
+          page.updateDraft('notes', 'Strong');
+          void page.save();
+          return { ...opened, review };
+        }
+
+        for (const [name, leave] of ways.filter(([way]) => ['the X', 'Next', 'Back'].includes(way))) {
+          it(`doesn't ask on ${name}, and brings the review back if it's refused`, async () => {
+            const { fixture, page, text, review } = await saving();
+            await leave(page, dialog(fixture)!);
+            await settle();
+            expect(confirm).not.toHaveBeenCalled();
+            expect(page.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
+            // It would still be lost with the page.
+            expect(page.canLeave()).toBe(false);
+            const unload = new Event('beforeunload', { cancelable: true });
+            window.dispatchEvent(unload);
+            expect(unload.defaultPrevented).toBe(true);
+
+            review.answer(failed);
+            await settle();
+            expect(text()).toContain(notice('Something went wrong'));
+            await page.select('Hawks');
+            expect(text()).not.toContain(notice('Something went wrong'));
+            expect(page.draft()).toMatchObject({ reviewStatus: 'accepted', notes: 'Strong' });
+            expect(page.saveError()).toMatchObject({ message: 'Something went wrong' });
+            expect(page.saving()).toBe(false);
+          });
+        }
+
+        it('shows only the row changing once it saves', async () => {
+          const { page, text, review } = await saving();
+          page.close();
+          review.answer(ok(saved));
+          await settle();
+          expect(rowOf(page, 'Hawks')?.reviewStatus).toBe('accepted');
+          expect(text()).not.toContain('Your review of');
+          expect(page.canLeave()).toBe(true);
+        });
+
+        it('is still saving when opened again, and ends up as if it had stayed open', async () => {
+          const { page, review } = await saving();
+          page.close();
+          await settle();
+          await page.select('Hawks');
+          expect(page.saving()).toBe(true);
+          expect(page.draft()?.notes).toBe('Strong');
+          await page.save();
+          expect(api.review).toHaveBeenCalledOnce();
+          review.answer(ok(saved));
+          await settle();
+          expect(page.saving()).toBe(false);
+          expect(page.savedMessage()).toBe('Saved: Accepted');
+          expect(page.changes()).toEqual([]);
+        });
+
+        it("doesn't save over the other review after a conflict", async () => {
+          const { page, text, review } = await saving();
+          page.close();
+          review.answer(conflict);
+          await settle();
+          expect(text()).toContain(notice(conflict.error));
+          const newer = { ...application('Hawks'), reviewNotes: 'From Sam', reviewedAt: '2026-12-20T06:00:00Z', updatedAt: '2026-12-20T06:00:00Z' };
+          api.detail.mockResolvedValue(ok({ application: newer, form: { questions: [] } }));
+          await page.select('Hawks');
+          expect(page.saveError()?.conflict).toBe(true);
+          // Saving again is still for the version they read, which is refused again.
+          await page.save();
+          expect(api.review.mock.calls[1][2]).toEqual(api.review.mock.calls[0][2]);
+          await page.loadDetail();
+          expect(page.draft()?.notes).toContain('Strong');
+          expect(page.saveError()).toBeNull();
+        });
+
+        it('lists each failure, and a discarded review is gone', async () => {
+          const { page, text, review } = await saving();
+          page.close();
+          review.answer(failed);
+          api.addComment.mockResolvedValue(failed);
+          page.drafts.write('Owls', 'Good comms');
+          await page.drafts.post('Owls');
+          await settle();
+          TestBed.tick();
+          expect(text()).toContain(notice('Something went wrong'));
+          expect(text()).toContain("Your comment on Owls couldn't be posted");
+
+          page.discardReview('Hawks');
+          expect(text()).toContain(notice('Something went wrong'));
+          confirm.mockReturnValue(true);
+          page.discardReview('Hawks');
+          expect(text()).not.toContain('Your review of');
+          expect(text()).toContain("Your comment on Owls couldn't be posted");
+          await page.select('Hawks');
+          expect(page.changes()).toEqual([]);
+        });
+
+        it('says so when the team drops out, once the save is refused', async () => {
+          const { page, text, review } = await saving();
+          page.close();
+          live.board([boardRow('Owls')]);
+          expect(text()).not.toContain('dropped out');
+          review.answer(failed);
+          await settle();
+          expect(text()).toContain("Hawks dropped out of the season, so your review there couldn't be saved.");
+          expect(text()).not.toContain('Your review of');
+          expect(page.canLeave()).toBe(true);
+        });
+      });
+
+      it('asks for an unposted comment too', async () => {
+        const { page } = await open('Hawks');
+        page.writeComment('Half written');
+        page.close();
+        expect(confirm).toHaveBeenCalledOnce();
+        expect(page.selectedTeamId()).toBe('Hawks');
+      });
+    });
+
+    it("doesn't close when text selected inside it is let go outside", async () => {
+      const { fixture, page } = await open('Hawks');
+      const modal = dialog(fixture)!;
+      const press = new Event('pointerdown', { bubbles: true, cancelable: true });
+      modal.querySelector('h2')!.dispatchEvent(press);
+      // Cancelled, a press doesn't move the focus or select text.
+      expect(press.defaultPrevented).toBe(false);
+      modal.dispatchEvent(new Event('click'));
+      expect(page.selectedTeamId()).toBe('Hawks');
+    });
+
+    it("sends the stored score back, though it isn't shown", async () => {
+      api.detail.mockResolvedValue(ok({ application: application('Hawks', { vesaAffinityScore: 7.5 }), form: { questions: [] } }));
+      const { page } = await open('Hawks');
+      api.review.mockResolvedValue(failed);
+      page.updateDraft('reviewStatus', 'accepted');
+      await page.save();
+      expect(api.review.mock.calls[0][1]).toMatchObject({ reviewStatus: 'accepted', vesaAffinityScore: 7.5 });
+    });
+
+    describe('when a comment fails to post', () => {
+      const notice = "Your comment on Hawks couldn't be posted: Something went wrong";
+      const fail = async (page: AdminApplicationsComponent) => {
+        api.addComment.mockResolvedValue(failed);
+        page.drafts.write('Hawks', 'Good comms');
+        await page.drafts.post('Hawks');
+        TestBed.tick();
+      };
+      /** What's on top at the error's place in the row. */
+      const onTop = (find: () => Element | null) => {
+        Object.assign(document, { elementFromPoint: find });
+      };
+
+      it("says so when its row is out of sight, until it's dealt with", async () => {
+        const { page, text } = await open();
+        onTop(() => null);
+        page.setFilter('search', 'Owls');
+        await fail(page);
+        expect(text()).toContain(notice);
+        page.drafts.write('Hawks', 'Good comms!');
+        expect(text()).not.toContain(notice);
+        await fail(page);
+        expect(text()).toContain(notice);
+        await page.select('Hawks');
+        // The application shows it.
+        expect(text()).not.toContain(notice);
+        expect(text()).toContain('Something went wrong');
+      });
+
+      it('says so over another application', async () => {
+        const { fixture, page } = await open('Owls');
+        onTop(() => dialog(fixture)!);
+        await fail(page);
+        fixture.detectChanges();
+        expect(dialog(fixture)!.textContent).toContain(notice);
+      });
+
+      it("doesn't repeat it when the row is in sight", async () => {
+        const { fixture, page, text } = await open();
+        onTop(() => (fixture.nativeElement as HTMLElement).querySelector('.write .error'));
+        await fail(page);
+        expect(text()).toContain('Something went wrong');
+        expect(text()).not.toContain(notice);
+      });
+
+      it('waits for the answer before saying anything about a team that dropped out', async () => {
+        const { page, text } = await open();
+        for (const works of [true, false]) {
+          live.board([boardRow('Hawks'), boardRow('Owls')]);
+          const posted = later<unknown>();
+          api.addComment.mockReturnValue(posted.promise);
+          page.drafts.write('Hawks', 'Good comms');
+          void page.drafts.post('Hawks');
+          live.board([boardRow('Owls')]);
+          expect(text()).not.toContain('dropped out');
+          posted.answer(works ? ok(comment('mine')) : failed);
+          await settle();
+          expect(text().includes('Hawks dropped out of the season')).toBe(!works);
+          expect(text()).not.toContain(notice);
+          expect(page.drafts.of('Hawks')).toBeUndefined();
+        }
+      });
+    });
+
+    it("clears a failed delete's error once the reviewer posts or deletes again", async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const { page, text } = await open('Hawks');
+      api.deleteComment.mockResolvedValue(failed);
+      await page.deleteComment('old');
+      expect(text()).toContain('Something went wrong');
+      api.addComment.mockResolvedValue(ok(comment('mine')));
+      page.writeComment('mine');
+      await page.addComment();
+      expect(text()).not.toContain('Something went wrong');
+
+      await page.deleteComment('old');
+      expect(page.commentError()).toBe('Something went wrong');
+      api.deleteComment.mockReturnValue(new Promise(() => {}));
+      void page.deleteComment('old');
+      expect(page.commentError()).toBeNull();
+      confirm.mockRestore();
+    });
+
+    it("puts the focus on the comparison after closing a team that isn't in it", async () => {
+      api.list.mockResolvedValue(list(['Hawks', 'Owls', 'Aces']));
+      const fixture = await create();
+      const page = fixture.componentInstance;
+      page.pick('Hawks', true);
+      page.pick('Owls', true);
+      page.compare();
+      await settle();
+      await click(fixture, 'Owls');
+      await page.select('Aces');
+      await settle();
+      page.close();
+      await settle();
+      dialog(fixture);
+      await settle();
+      expect(page.comparing()).toBe(true);
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Teams side by side');
+    });
+
+    it('starts a comment with the question it is about', async () => {
+      const { page } = await open('Hawks');
+      page.commentOn('Region');
+      expect(page.commentDraft()?.text).toBe('Region: ');
+      page.writeComment('Region: far');
+      page.commentOn('Goals');
+      expect(page.commentDraft()?.text).toBe('Region: far\n\nGoals: ');
+    });
   });
 });

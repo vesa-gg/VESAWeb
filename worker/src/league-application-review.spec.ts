@@ -86,6 +86,16 @@ describe(LEAGUE_APPLICATION_REVIEW_PATH, () => {
     });
   });
 
+  it("answers with a season's comments", async () => {
+    const load = vi.spyOn(LeagueApplicationService.prototype, 'listSeasonComments').mockResolvedValue([]);
+    expect((await call('GET', '/comments')).status).toBe(400);
+    expect((await call('GET', '/comments?season=nope')).status).toBe(400);
+    expect((await call('POST', '/comments')).status).toBe(405);
+    expect(load).not.toHaveBeenCalled();
+    expect(await call('GET', `/comments?season=${TEAM}`)).toEqual({ status: 200, body: [] });
+    expect(load).toHaveBeenCalledWith(actor, TEAM);
+  });
+
   it('sets the placements flag on its own', async () => {
     const set = vi.spyOn(LeagueApplicationService.prototype, 'setRevisitAfterPlacements').mockResolvedValue({} as never);
     expect((await call('PUT', `/teams/${TEAM}/revisit`, { revisit: 'yes' })).status).toBe(400);

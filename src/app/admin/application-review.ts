@@ -5,7 +5,6 @@ import type {
   LeagueApplicationComment,
   LeagueApplicationForm,
   LeagueSignupTiming,
-  LoggedReview,
   PartialSignupSnapshot,
   PlayerOnOtherTeam,
   ReviewBoardRow,
@@ -14,8 +13,9 @@ import type {
   SignupHistoryEntry,
   SignupSnapshot,
 } from '@vesa-gg/core/web';
-import { REVIEW_STATUS_LABELS } from '../services/league-application.service';
-import { fieldLabel, fieldValue } from '../services/league-signup-edit.service';
+import { REVIEW_STATUS_LABELS, type ApplicationQuestion } from '../services/league-application.service';
+import { fieldLabel, fieldValue, optionLabel } from '../services/league-signup-edit.service';
+import { PLATFORMS, RANKS, VESA_DIVISIONS, overstatPlayerUrl } from '../services/league-signup.service';
 
 /**
  * What the application review page (/admin/applications) shows, kept apart
@@ -50,7 +50,10 @@ export interface ReviewFilters {
   changed: boolean;
   openRequest: boolean;
   twoTeams: boolean;
-  /** Matched against team and player names and every answer. */
+  /** How many returning players the team has; null for any. */
+  returning: number | null;
+  hideRejected: boolean;
+  /** Matched against team and player names, previous teams, everything the team wrote, the note and comments. */
   search: string;
   /** A choice or multi question's key and an option value; empty for none. */
   questionKey: string;
@@ -64,6 +67,8 @@ export const EMPTY_FILTERS: ReviewFilters = {
   changed: false,
   openRequest: false,
   twoTeams: false,
+  returning: null,
+  hideRejected: false,
   search: '',
   questionKey: '',
   optionValue: '',
@@ -83,29 +88,37 @@ export function sameInstant(a: string | null | undefined, b: string | null | und
 
 /**
  * The list rows: each loaded application with its live board row. Teams that
- * have left the board (dropped) aren't shown. `outOfDate` says the loaded
- * applications are missing a new team, or answers a team has since changed,
- * so the page should load the list again.
+ * have left the board (dropped) aren't shown. `newTeams` says a team has
+ * signed up since, so the page should load the list again. `behind` are the
+ * teams whose answers or review (and so its note) changed since they loaded.
  */
 export function mergeBoard(
   applications: ApplicationForReview[],
   board: ReviewBoardRow[] | null,
-): { items: ReviewListItem[]; outOfDate: boolean } {
+): { items: ReviewListItem[]; newTeams: boolean; behind: ReviewBoardRow[] } {
   if (!board) {
-    return { items: applications.map((application) => ({ application, board: application.board })), outOfDate: false };
+    return { items: applications.map((application) => ({ application, board: application.board })), newTeams: false, behind: [] };
   }
   const loaded = new Map(applications.map((application) => [application.teamId, application]));
-  let outOfDate = false;
+  let newTeams = false;
+  const behind: ReviewBoardRow[] = [];
   const items = board.flatMap((row) => {
     const application = loaded.get(row.teamId);
     if (!application) {
-      outOfDate = true;
+      newTeams = true;
       return [];
     }
-    if (!sameInstant(application.board.lastChange?.at, row.lastChange?.at)) outOfDate = true;
+    if (isAfter(row.lastChange?.at, application.board.lastChange?.at) || isAfter(row.reviewedAt, application.reviewedAt)) {
+      behind.push(row);
+    }
     return [{ application, board: row }];
   });
-  return { items, outOfDate };
+  return { items, newTeams, behind };
+}
+
+/** Whether time `a` is later than `b`, however each is written; any time is later than none. */
+export function isAfter(a: string | null | undefined, b: string | null | undefined): boolean {
+  return !!a && (!b || new Date(a) > new Date(b));
 }
 
 /** An answer as people read it: option labels instead of their values. */
@@ -126,12 +139,14 @@ function matches(
   { application, board }: ReviewListItem,
   filters: ReviewFilters,
   forms: Record<string, LeagueApplicationForm>,
+  comments: LeagueApplicationComment[],
 ): boolean {
   if (filters.timing !== 'all' && board.timing !== filters.timing) return false;
   if (filters.revisit && !board.revisitAfterPlacements) return false;
   if (filters.changed && !board.changedSinceReview) return false;
   if (filters.openRequest && !board.openRequestId) return false;
   if (filters.twoTeams && board.playersOnOtherTeams.length === 0) return false;
+  if (filters.returning !== null && application.returningPlayers !== filters.returning) return false;
   if (filters.questionKey && filters.optionValue) {
     const answer = application.answers[filters.questionKey] ?? [];
     if (!(Array.isArray(answer) ? answer : [answer]).includes(filters.optionValue)) return false;
@@ -140,23 +155,34 @@ function matches(
   if (!search) return true;
   return [
     board.teamName,
-    ...application.players.map((player) => player.name ?? ''),
+    ...application.players.flatMap((player) => [player.name ?? '', player.previousSeasonTeamName ?? '']),
+    application.teamCompKnowledge,
+    application.teamNoDays,
+    application.additionalComments,
     answersText(forms[application.formId], application.answers),
+    application.reviewNotes ?? '',
+    ...comments.map((comment) => comment.body ?? ''),
   ]
     .join('\n')
     .toLowerCase()
     .includes(search);
 }
 
-/** The rows to show, and how many each status would show with the other filters as they are. */
+/**
+ * The rows to show, and how many each status would show with the other
+ * filters as they are. Hiding rejected teams doesn't hide them from someone
+ * who asks for exactly those.
+ */
 export function filterItems(
   items: ReviewListItem[],
   filters: ReviewFilters,
   forms: Record<string, LeagueApplicationForm>,
+  commentsOf: (teamId: string) => LeagueApplicationComment[] = () => [],
 ): { shown: ReviewListItem[]; counts: Record<StatusFilter, number> } {
-  const matching = items.filter((item) => matches(item, filters, forms));
+  const matching = items.filter((item) => matches(item, filters, forms, commentsOf(item.board.teamId)));
+  const hidden = (item: ReviewListItem) => filters.hideRejected && item.board.reviewStatus === 'rejected';
   const counts: Record<StatusFilter, number> = {
-    all: matching.length,
+    all: matching.filter((item) => !hidden(item)).length,
     pending: 0,
     accepted: 0,
     waitlisted: 0,
@@ -164,24 +190,22 @@ export function filterItems(
   };
   for (const { board } of matching) counts[board.reviewStatus]++;
   return {
-    shown: filters.status === 'all' ? matching : matching.filter(({ board }) => board.reviewStatus === filters.status),
+    shown: matching.filter((item) => (filters.status === 'all' ? !hidden(item) : item.board.reviewStatus === filters.status)),
     counts,
   };
 }
 
-export type SortKey = 'submitted' | 'score' | 'name';
+export type FlagKind = 'late' | 'changed' | 'request' | 'revisit' | 'two-teams';
 
-export function sortItems(items: ReviewListItem[], key: SortKey): ReviewListItem[] {
-  const bySubmitted = (a: ReviewListItem, b: ReviewListItem) =>
-    new Date(a.board.submittedAt).getTime() - new Date(b.board.submittedAt).getTime();
-  const sorted = [...items].sort(bySubmitted);
-  if (key === 'name') {
-    sorted.sort((a, b) => a.board.teamName.localeCompare(b.board.teamName));
-  } else if (key === 'score') {
-    // Highest first, unscored last.
-    sorted.sort((a, b) => (b.board.vesaAffinityScore ?? 0) - (a.board.vesaAffinityScore ?? 0));
-  }
-  return sorted;
+/** The warnings and marks shown with a team's name. */
+export function flagsOf(board: ReviewBoardRow): { kind: FlagKind; label: string }[] {
+  return [
+    ...(board.timing === 'on_time' ? [] : [{ kind: 'late' as const, label: `Signed up ${TIMING_LABELS[board.timing].toLowerCase()}` }]),
+    ...(board.changedSinceReview ? [{ kind: 'changed' as const, label: 'Changed since review' }] : []),
+    ...(board.openRequestId ? [{ kind: 'request' as const, label: 'Open change request' }] : []),
+    ...(board.playersOnOtherTeams.length > 0 ? [{ kind: 'two-teams' as const, label: 'Player on two teams' }] : []),
+    ...(board.revisitAfterPlacements ? [{ kind: 'revisit' as const, label: 'Revisit after placements' }] : []),
+  ];
 }
 
 /** Choice and multi questions, for the "answered" filter. */
@@ -233,8 +257,6 @@ export function staleReasons(
 
 export interface ReviewDraft {
   reviewStatus: ApplicationReviewStatus;
-  /** As typed; '' for no score. */
-  score: string;
   notes: string;
   revisit: boolean;
 }
@@ -242,7 +264,6 @@ export interface ReviewDraft {
 export function draftOf(application: ApplicationForReview): ReviewDraft {
   return {
     reviewStatus: application.reviewStatus,
-    score: application.vesaAffinityScore === null ? '' : String(application.vesaAffinityScore),
     notes: application.reviewNotes ?? '',
     revisit: application.revisitAfterPlacements,
   };
@@ -252,7 +273,6 @@ export function draftOf(application: ApplicationForReview): ReviewDraft {
 export function draftChanges(draft: ReviewDraft, loaded: ReviewDraft): (keyof ReviewDraft)[] {
   const changed: (keyof ReviewDraft)[] = [];
   if (draft.reviewStatus !== loaded.reviewStatus) changed.push('reviewStatus');
-  if (scoreOf(draft) !== scoreOf(loaded)) changed.push('score');
   if (draft.notes.trim() !== loaded.notes.trim()) changed.push('notes');
   // Deciding an application clears the flag, so it's only the reviewer's to change while pending.
   if (draft.reviewStatus === 'pending' && draft.revisit !== loaded.revisit) changed.push('revisit');
@@ -266,19 +286,6 @@ export function draftChanges(draft: ReviewDraft, loaded: ReviewDraft): (keyof Re
 export function rebaseDraft(draft: ReviewDraft, before: ReviewDraft, now: ReviewDraft): ReviewDraft {
   const kept = Object.fromEntries(draftChanges(draft, before).map((field) => [field, draft[field]]));
   return { ...now, ...kept };
-}
-
-/** The score as a number; null when it's empty. */
-export function scoreOf(draft: ReviewDraft): number | null {
-  return draft.score.trim() ? Number(draft.score) : null;
-}
-
-/** Core's rule for the score, checked before sending: 1 to 10, whole or half points, or empty. */
-export function scoreProblem(draft: ReviewDraft): string | null {
-  const score = scoreOf(draft);
-  return score === null || (score >= 1 && score <= 10 && Number.isInteger(score * 2))
-    ? null
-    : 'Enter a score from 1 to 10, in whole or half points, or leave it empty';
 }
 
 /** "Ace is also on Hawks (Accepted)": both teams' statuses, since this one's is on the page. */
@@ -345,6 +352,39 @@ export function changesSinceReview(
     const last = entries[entries.length - 1];
     return last ? changedFields([field], entries[0].before, last.after, form) : [];
   });
+}
+
+const signupQuestion = (key: string, label: string) => ({ key, label, section: 'team', type: 'text', required: false }) as ApplicationQuestion;
+
+/** The signup form's own questions about the team, worded as there, to show like the application's. */
+export const SIGNUP_QUESTIONS: ApplicationQuestion[] = [
+  signupQuestion('teamCompKnowledge', 'Competitive Experience'),
+  signupQuestion('teamNoDays', 'Scheduling Conflicts'),
+  signupQuestion('additionalComments', 'Anything Else?'),
+];
+
+export function signupAnswers(application: ApplicationForReview): LeagueApplicationAnswers {
+  return {
+    teamCompKnowledge: application.teamCompKnowledge,
+    // The form says to leave it blank for an open schedule.
+    teamNoDays: application.teamNoDays?.trim() || 'None (open schedule)',
+    additionalComments: application.additionalComments,
+  };
+}
+
+/** A player's signup details as the review page shows them. */
+export function playerDetails(player: ApplicationForReview['players'][number]) {
+  const isNew = player.previousSeasonDivision === 'None';
+  return {
+    playerId: player.playerId,
+    name: player.name ?? 'Unknown player',
+    rank: optionLabel(RANKS, player.rank),
+    division: isNew ? 'None (new to VESA)' : optionLabel(VESA_DIVISIONS, player.previousSeasonDivision),
+    previousTeam: player.previousSeasonTeamName?.trim() || (isNew ? '—' : 'Not entered'),
+    platform: optionLabel(PLATFORMS, player.platform),
+    // Built from the stored ID, which core checked: never a link the team typed.
+    overstatUrl: player.overstatId ? overstatPlayerUrl(encodeURIComponent(player.overstatId)) : null,
+  };
 }
 
 /** One line of the timeline, oldest first. */
@@ -418,14 +458,11 @@ export function describeReview(entry: ReviewLogEntry, myDiscordId: string | null
   const { before, after } = entry;
   const status = statusLabel(after.reviewStatus);
   if (!before) {
-    return `${who} reviewed it: ${status}, ${scoreText(after)}`;
+    return `${who} reviewed it: ${status}`;
   }
   const changes: string[] = [];
   if (before.reviewStatus !== after.reviewStatus) {
     changes.push(`changed it from ${statusLabel(before.reviewStatus)} to ${status}`);
-  }
-  if (before.vesaAffinityScore !== after.vesaAffinityScore) {
-    changes.push(`changed the score from ${before.vesaAffinityScore ?? 'none'} to ${after.vesaAffinityScore ?? 'none'}`);
   }
   if (before.reviewNotes !== after.reviewNotes) {
     changes.push(!before.reviewNotes ? 'added notes' : after.reviewNotes ? 'changed the notes' : 'removed the notes');
@@ -433,13 +470,14 @@ export function describeReview(entry: ReviewLogEntry, myDiscordId: string | null
   if (before.revisitAfterPlacements !== after.revisitAfterPlacements) {
     changes.push(flagText(after.revisitAfterPlacements));
   }
-  return changes.length > 0 ? `${who} ${changes.join(', ')}` : `${who} confirmed the review: ${status}`;
+  if (changes.length > 0) return `${who} ${changes.join(', ')}`;
+  // The page doesn't show scores, so a review that only changed one can't say so.
+  return before.vesaAffinityScore === after.vesaAffinityScore
+    ? `${who} confirmed the review: ${status}`
+    : `${who} saved a review: ${status}`;
 }
 
 const flagText = (set: boolean) =>
   set ? 'marked it to revisit after placements' : 'cleared "revisit after placements"';
 
 const statusLabel = (status: string) => REVIEW_STATUS_LABELS[status as ApplicationReviewStatus] ?? status;
-
-const scoreText = ({ vesaAffinityScore }: LoggedReview) =>
-  vesaAffinityScore === null ? 'no score' : `score ${vesaAffinityScore}`;
