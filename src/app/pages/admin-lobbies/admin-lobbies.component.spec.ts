@@ -178,13 +178,13 @@ describe('AdminLobbiesComponent', () => {
     } finally {
       environment.features.lobbySeedByElo = false;
     }
-    api.seed.mockResolvedValue({ ok: true, value: { placed: 3, added: 2, left: 1, lobbyCount: 2 } });
+    api.seed.mockResolvedValue({ ok: true, value: { placed: 3, added: 2, left: 1, noElo: 5, lobbyCount: 2 } });
     click('Seed by ELO');
     expect(text()).toContain('Accepted and pending teams with an ELO fill the spots left.');
     click('Seed');
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(text()).toContain("2 of them new to a lobby. 1 accepted or pending team didn't fit.");
+      expect(text()).toContain("2 of them new to a lobby. 1 accepted or pending team didn't fit. 5 teams with no ELO left for you to place.");
     });
   });
 

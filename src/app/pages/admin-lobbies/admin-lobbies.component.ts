@@ -527,7 +527,7 @@ export class AdminLobbiesComponent {
       `Sorted ${plural(seeded.placed, 'team', 'teams')} by ELO into ${plural(seeded.lobbyCount, 'lobby', 'lobbies')}, ` +
         `${seeded.added} of them new to a lobby.` +
         (seeded.left > 0 ? ` ${plural(seeded.left, 'accepted or pending team', 'accepted or pending teams')} didn't fit.` : '') +
-        ' Teams with no ELO are left for you to place.',
+        (seeded.noElo > 0 ? ` ${plural(seeded.noElo, 'team', 'teams')} with no ELO left for you to place.` : ''),
     );
   }
 
