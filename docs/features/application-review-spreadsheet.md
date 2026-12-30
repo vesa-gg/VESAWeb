@@ -45,7 +45,7 @@ Application reviewers, as today.
 
 ## Rules and edge cases
 
-- **Unsaved text in the modal:** closing it in any of those ways, or using Previous or Next, asks first if there's an unsaved status, note or comment. The reviewer can keep editing, or leave and lose the unsaved changes. A comment that's still being posted isn't lost, so it doesn't ask for that. Nothing is saved automatically.
+- **Unsaved text in the modal:** closing it in any of those ways, or using Previous or Next, asks first if there's an unsaved status, note or comment. The reviewer can keep editing, or leave and lose the unsaved changes. A comment that's still being posted, or a review that's still being saved, isn't lost, so it doesn't ask for that. If a review is refused after its application was closed, the page names the team, and opening it brings back the status and note with the error. Nothing is saved automatically.
 - **Previous and Next keep their place** when the open team drops out or a filter hides it: they go to the nearest teams before and after where it was. One that has nowhere to go is hidden.
 - **Links and the Back button:** each application keeps its own address. Opening one directly, such as from the lobby board, or reloading shows the sheet with the application over it, and closing it leaves the sheet. After Previous or Next, Back closes the modal instead of stepping through each team. A team can still be opened in a new tab.
 - **Keyboard and screen readers:** focus moves into the modal, stays there, and returns to the name of the team that was open last. The page behind doesn't scroll.

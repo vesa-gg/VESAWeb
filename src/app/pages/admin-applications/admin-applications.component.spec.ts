@@ -1170,6 +1170,129 @@ describe('AdminApplicationsComponent', () => {
         expect(page.drafts.of('Hawks')).toBeUndefined();
       });
 
+      describe('and a review still saving', () => {
+        const saved = {
+          reviewStatus: 'accepted', vesaAffinityScore: null, reviewNotes: 'Strong', revisitAfterPlacements: false,
+          reviewedAt: '2026-12-20T05:00:00Z', updatedAt: '2026-12-20T05:00:00Z',
+        };
+        const conflict = { ok: false as const, status: 409, error: 'Sam saved a review first' };
+        const notice = (error: string) => `Your review of Hawks couldn't be saved: ${error}`;
+        /** Presses Save on Hawks, which waits for the answer. */
+        async function saving() {
+          const opened = await open();
+          await click(opened.fixture, 'Hawks');
+          const { page } = opened;
+          const review = later<unknown>();
+          api.review.mockReturnValue(review.promise);
+          page.updateDraft('reviewStatus', 'accepted');
+          page.updateDraft('notes', 'Strong');
+          void page.save();
+          return { ...opened, review };
+        }
+
+        for (const [name, leave] of ways.filter(([way]) => ['the X', 'Next', 'Back'].includes(way))) {
+          it(`doesn't ask on ${name}, and brings the review back if it's refused`, async () => {
+            const { fixture, page, text, review } = await saving();
+            await leave(page, dialog(fixture)!);
+            await settle();
+            expect(confirm).not.toHaveBeenCalled();
+            expect(page.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
+            // It would still be lost with the page.
+            expect(page.canLeave()).toBe(false);
+            const unload = new Event('beforeunload', { cancelable: true });
+            window.dispatchEvent(unload);
+            expect(unload.defaultPrevented).toBe(true);
+
+            review.answer(failed);
+            await settle();
+            expect(text()).toContain(notice('Something went wrong'));
+            await page.select('Hawks');
+            expect(text()).not.toContain(notice('Something went wrong'));
+            expect(page.draft()).toMatchObject({ reviewStatus: 'accepted', notes: 'Strong' });
+            expect(page.saveError()).toMatchObject({ message: 'Something went wrong' });
+            expect(page.saving()).toBe(false);
+          });
+        }
+
+        it('shows only the row changing once it saves', async () => {
+          const { page, text, review } = await saving();
+          page.close();
+          review.answer(ok(saved));
+          await settle();
+          expect(rowOf(page, 'Hawks')?.reviewStatus).toBe('accepted');
+          expect(text()).not.toContain('Your review of');
+          expect(page.canLeave()).toBe(true);
+        });
+
+        it('is still saving when opened again, and ends up as if it had stayed open', async () => {
+          const { page, review } = await saving();
+          page.close();
+          await settle();
+          await page.select('Hawks');
+          expect(page.saving()).toBe(true);
+          expect(page.draft()?.notes).toBe('Strong');
+          await page.save();
+          expect(api.review).toHaveBeenCalledOnce();
+          review.answer(ok(saved));
+          await settle();
+          expect(page.saving()).toBe(false);
+          expect(page.savedMessage()).toBe('Saved: Accepted');
+          expect(page.changes()).toEqual([]);
+        });
+
+        it("doesn't save over the other review after a conflict", async () => {
+          const { page, text, review } = await saving();
+          page.close();
+          review.answer(conflict);
+          await settle();
+          expect(text()).toContain(notice(conflict.error));
+          const newer = { ...application('Hawks'), reviewNotes: 'From Sam', reviewedAt: '2026-12-20T06:00:00Z', updatedAt: '2026-12-20T06:00:00Z' };
+          api.detail.mockResolvedValue(ok({ application: newer, form: { questions: [] } }));
+          await page.select('Hawks');
+          expect(page.saveError()?.conflict).toBe(true);
+          // Saving again is still for the version they read, which is refused again.
+          await page.save();
+          expect(api.review.mock.calls[1][2]).toEqual(api.review.mock.calls[0][2]);
+          await page.loadDetail();
+          expect(page.draft()?.notes).toContain('Strong');
+          expect(page.saveError()).toBeNull();
+        });
+
+        it('lists each failure, and a discarded review is gone', async () => {
+          const { page, text, review } = await saving();
+          page.close();
+          review.answer(failed);
+          api.addComment.mockResolvedValue(failed);
+          page.drafts.write('Owls', 'Good comms');
+          await page.drafts.post('Owls');
+          await settle();
+          TestBed.tick();
+          expect(text()).toContain(notice('Something went wrong'));
+          expect(text()).toContain("Your comment on Owls couldn't be posted");
+
+          page.discardReview('Hawks');
+          expect(text()).toContain(notice('Something went wrong'));
+          confirm.mockReturnValue(true);
+          page.discardReview('Hawks');
+          expect(text()).not.toContain('Your review of');
+          expect(text()).toContain("Your comment on Owls couldn't be posted");
+          await page.select('Hawks');
+          expect(page.changes()).toEqual([]);
+        });
+
+        it('says so when the team drops out, once the save is refused', async () => {
+          const { page, text, review } = await saving();
+          page.close();
+          live.board([boardRow('Owls')]);
+          expect(text()).not.toContain('dropped out');
+          review.answer(failed);
+          await settle();
+          expect(text()).toContain("Hawks dropped out of the season, so your review there couldn't be saved.");
+          expect(text()).not.toContain('Your review of');
+          expect(page.canLeave()).toBe(true);
+        });
+      });
+
       it('asks for an unposted comment too', async () => {
         const { page } = await open('Hawks');
         page.writeComment('Half written');

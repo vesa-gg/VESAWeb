@@ -216,22 +216,31 @@
 </div>
 
 <!-- Always on screen, and over an open application too -->
-<ng-template #failedPosts>
-  @if (failedComments().length > 0) {
-    <div class="error-banner failed-posts" role="alert">
+<ng-template #failures>
+  @if (failedReviews().length > 0 || failedComments().length > 0) {
+    <div class="error-banner failures" role="alert">
+      @for (f of failedReviews(); track f.teamId) {
+        <p>
+          Your review of {{ f.teamName }} couldn't be saved: {{ f.error }}
+          <button type="button" class="link" [attr.aria-label]="'Open ' + f.teamName" (click)="select(f.teamId)">Open</button>
+          <button type="button" class="link" [attr.aria-label]="'Discard the review of ' + f.teamName" (click)="discardReview(f.teamId)">Discard</button>
+        </p>
+      }
       @for (f of failedComments(); track f.teamId) {
         <p>
           Your comment on {{ f.teamName }} couldn't be posted: {{ f.error }}
           <button type="button" class="link" [attr.aria-label]="'Open ' + f.teamName" (click)="select(f.teamId)">Open</button>
         </p>
       }
-      <button type="button" class="link" (click)="dismissFailedComments()">Dismiss</button>
+      @if (failedComments().length > 0) {
+        <button type="button" class="link" (click)="dismissFailedComments()">Dismiss{{ failedReviews().length > 0 ? ' comment errors' : '' }}</button>
+      }
     </div>
   }
 </ng-template>
 
 @if (!selectedTeamId()) {
-  <ng-container [ngTemplateOutlet]="failedPosts" />
+  <ng-container [ngTemplateOutlet]="failures" />
 } @else {
   <app-application-modal labelledBy="application-title" (leave)="close()">
     <header class="modal-head">
@@ -254,7 +263,7 @@
       </span>
       <button type="button" class="close" aria-label="Close" (click)="close()">×</button>
     </header>
-    <ng-container [ngTemplateOutlet]="failedPosts" />
+    <ng-container [ngTemplateOutlet]="failures" />
     <div class="modal-body">
       @if (liveProblem(); as problem) {
         <p class="warn-banner">{{ problem }}</p>

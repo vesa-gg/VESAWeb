@@ -96,6 +96,21 @@ interface Activity {
   comments: LeagueApplicationComment[];
 }
 
+/** Why a review wasn't saved, and what the form shows for it. */
+interface SaveFailure {
+  error: string;
+  conflict: boolean;
+  confirmPlayers: PlayerOnOtherTeam[] | null;
+}
+
+/** An application closed while its review was saving. */
+interface LeftReview {
+  detail: ReviewDetailResponse;
+  draft: ReviewDraft;
+  /** Null until the save is refused. */
+  failure: SaveFailure | null;
+}
+
 /**
  * Reviewing a season's league applications together
  * (league_application_reviewer; docs/specs/application-review.md in core).
@@ -202,7 +217,18 @@ export class AdminApplicationsComponent {
   readonly failedComments = computed(() =>
     this.unseenFailures()
       .filter(({ teamId, draft }) => this.drafts.of(teamId) === draft && teamId !== this.selectedTeamId())
-      .map(({ teamId, draft }) => ({ teamId, teamName: this.allRows().get(teamId)?.board.teamName ?? 'a team', error: draft.error })),
+      .map(({ teamId, draft }) => ({ teamId, teamName: this.nameOf(teamId), error: draft.error })),
+  );
+  /**
+   * Reviews that were saving when their application closed, by team. Opening
+   * one again puts it back in the form as it was, for the same version of the
+   * application, so core still refuses it if someone else saved since.
+   */
+  private readonly leftReviews = signal<Record<string, LeftReview>>({});
+  readonly failedReviews = computed(() =>
+    Object.entries(this.leftReviews()).flatMap(([teamId, { failure }]) =>
+      failure ? [{ teamId, teamName: this.nameOf(teamId), error: failure.error }] : [],
+    ),
   );
   readonly expanded = signal<ReadonlySet<string>>(new Set());
   /** Whether the ticked teams are side by side, instead of the sheet. */
@@ -485,6 +511,7 @@ export class AdminApplicationsComponent {
     this.filters.set(EMPTY_FILTERS);
     this.comments.clear();
     this.drafts.clear();
+    this.leftReviews.set({});
     this.comparing.set(false);
     this.picks.set([]);
     this.pickNotice.set(null);
@@ -724,16 +751,25 @@ export class AdminApplicationsComponent {
     }
   }
 
-  /** A comment written for a team that has dropped out can't be posted, or reached. One being posted may still make it. */
+  /** A comment or review for a team that has dropped out can't be saved, or reached. One being saved may still make it. */
   private dropDrafts(rows: ReviewBoardRow[]): void {
     const active = new Set(rows.map((row) => row.teamId));
-    const gone = this.drafts.teams().filter((id) => !active.has(id));
-    if (gone.length === 0) return;
-    const names = gone.map((id) => this.applications().find((application) => application.teamId === id)?.teamName ?? 'A team');
-    for (const id of gone) this.drafts.drop(id);
-    this.draftNotice.set(
-      `${names.join(', ')} dropped out of the season, so the comment${gone.length === 1 ? '' : 's'} you were writing there couldn't be posted.`,
-    );
+    const names = (ids: string[]) =>
+      ids.map((id) => this.applications().find((application) => application.teamId === id)?.teamName ?? 'A team').join(', ');
+    const notices: string[] = [];
+    const comments = this.drafts.teams().filter((id) => !active.has(id));
+    if (comments.length > 0) {
+      for (const id of comments) this.drafts.drop(id);
+      notices.push(
+        `${names(comments)} dropped out of the season, so the comment${comments.length === 1 ? '' : 's'} you were writing there couldn't be posted.`,
+      );
+    }
+    const reviews = this.failedReviews().map(({ teamId }) => teamId).filter((id) => !active.has(id));
+    if (reviews.length > 0) {
+      for (const id of reviews) this.forgetReview(id);
+      notices.push(`${names(reviews)} dropped out of the season, so your review${reviews.length === 1 ? '' : 's'} there couldn't be saved.`);
+    }
+    if (notices.length > 0) this.draftNotice.set(notices.join(' '));
   }
 
   /** Remembers the place in the sheet, on the way to something else. */
@@ -867,9 +903,36 @@ export class AdminApplicationsComponent {
     if (!this.selectedTeamId()) this.pageBehind = window.scrollY;
     this.closeDetail();
     this.selectedTeamId.set(teamId);
-    await this.loadDetail();
+    const left = this.leftReviews()[teamId];
+    if (left) await this.reopenReview(teamId, left);
+    else await this.loadDetail();
     // Next is gone at the last team, and so on.
     if (this.selectedTeamId() === teamId) this.focusWhenLost(() => this.applicationTitle()?.nativeElement);
+  }
+
+  /** As if the application had stayed open: Reload brings in anything newer. */
+  private async reopenReview(teamId: string, { detail, draft, failure }: LeftReview): Promise<void> {
+    this.forgetReview(teamId);
+    this.detail.set(detail);
+    this.draft.set(draft);
+    if (failure) this.showSaveFailure(failure);
+    else this.saving.set(true);
+    const activity = this.loadActivity();
+    this.refreshOpenApplication();
+    await activity;
+  }
+
+  private forgetReview(teamId: string): void {
+    this.leftReviews.update(({ [teamId]: _, ...others }) => others);
+  }
+
+  /** The notice is the only way back to a refused review, so it goes with it. */
+  discardReview(teamId: string): void {
+    if (confirm(`Discard the review of ${this.nameOf(teamId)} that wasn't saved?`)) this.forgetReview(teamId);
+  }
+
+  private nameOf(teamId: string): string {
+    return this.allRows().get(teamId)?.board.teamName ?? 'a team';
   }
 
   /** Closes the modal, leaving the sheet or comparison as it was. */
@@ -897,6 +960,10 @@ export class AdminApplicationsComponent {
     this.selection++;
     const teamId = this.selectedTeamId();
     if (teamId && !this.drafts.of(teamId)?.saving) this.drafts.drop(teamId);
+    const [detail, draft] = [this.detail(), this.draft()];
+    if (teamId && detail && draft && this.saving()) {
+      this.leftReviews.update((left) => ({ ...left, [teamId]: { detail, draft, failure: null } }));
+    }
     this.selectedTeamId.set(null);
     // Forgets it now, so the same team opened again starts afresh.
     this.place();
@@ -1084,7 +1151,8 @@ export class AdminApplicationsComponent {
 
   private unsavedApplication(): boolean {
     const teamId = this.selectedTeamId();
-    return this.changes().length > 0 || (!!teamId && this.drafts.unposted(teamId));
+    // A review or comment being saved isn't lost by leaving.
+    return (this.changes().length > 0 && !this.saving()) || (!!teamId && this.drafts.unposted(teamId));
   }
 
   /** Asks before throwing away the open application's unsaved review or comment. */
@@ -1092,15 +1160,21 @@ export class AdminApplicationsComponent {
     return !this.unsavedApplication() || confirm("You haven't saved your changes to this application. Leave them?");
   }
 
+  /** Whether a review is being saved, or was refused after its application closed. */
+  private reviewsLeft(): boolean {
+    return this.saving() || Object.keys(this.leftReviews()).length > 0;
+  }
+
   /** Asks before throwing away anything unsaved on the page, comments in the sheet included. */
   canLeave(): boolean {
     if (this.unsavedApplication()) return this.canLeaveApplication();
+    if (this.reviewsLeft()) return confirm("A review you made isn't saved yet. Leave it?");
     return !this.drafts.written() || confirm("You haven't posted a comment you wrote. Leave it?");
   }
 
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.unsavedApplication() || this.drafts.written()) event.preventDefault();
+    if (this.unsavedApplication() || this.reviewsLeft() || this.drafts.written()) event.preventDefault();
   }
 
   // --- Review ------------------------------------------------------------------------
@@ -1144,7 +1218,7 @@ export class AdminApplicationsComponent {
       return;
     }
 
-    const selection = this.selection;
+    const { teamId } = application;
     const load = this.listLoad;
     const flagOnly = changes.length === 1 && changes[0] === 'revisit';
     this.saving.set(true);
@@ -1166,24 +1240,31 @@ export class AdminApplicationsComponent {
           },
           confirmPlayersOnOtherTeams,
         );
-    if (selection !== this.selection) {
+    // Another season, or signed out.
+    if (load !== this.listLoad) return;
+    const failure: SaveFailure | null = result.ok
+      ? null
+      : {
+          error: [result.error, ...(result.problems ?? [])].join(' '),
+          conflict: result.status === 409,
+          confirmPlayers: result.playersOnOtherTeams ?? null,
+        };
+    if (teamId !== this.selectedTeamId()) {
       // Closed while it saved: the sheet still shows it.
-      if (result.ok && load === this.listLoad) {
+      if (result.ok) {
+        this.forgetReview(teamId);
         const saved = this.withResult(application, result.data, flagOnly);
-        this.showInList(saved, this.savedRow(saved, flagOnly, this.allRows().get(saved.teamId)?.board));
+        this.showInList(saved, this.savedRow(saved, flagOnly, this.allRows().get(teamId)?.board));
+      } else {
+        this.leftReviews.update((left) => ({ ...left, [teamId]: { ...left[teamId], failure } }));
+        const rows = this.board();
+        if (rows) this.dropDrafts(rows);
       }
       return;
     }
     this.saving.set(false);
     if (!result.ok) {
-      if (result.playersOnOtherTeams) {
-        this.confirmPlayers.set(result.playersOnOtherTeams);
-      } else {
-        this.saveError.set({
-          message: [result.error, ...(result.problems ?? [])].join(' '),
-          conflict: result.status === 409,
-        });
-      }
+      this.showSaveFailure(failure!);
       return;
     }
     // The change request may have moved while this saved.
@@ -1199,6 +1280,11 @@ export class AdminApplicationsComponent {
     );
     // The live board brings this about otherwise.
     if (this.live().state !== 'live') void this.loadActivity();
+  }
+
+  private showSaveFailure({ error, conflict, confirmPlayers }: SaveFailure): void {
+    if (confirmPlayers) this.confirmPlayers.set(confirmPlayers);
+    else this.saveError.set({ message: error, conflict });
   }
 
   /** Who made the review the form shows: only a name that goes with its time. */
