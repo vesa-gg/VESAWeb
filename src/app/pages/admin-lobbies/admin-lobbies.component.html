@@ -71,6 +71,9 @@
               Seed by ELO
             </button>
           }
+          <button type="button" class="btn small ghost" (click)="openPanel('seed-division')" [disabled]="busy()">
+            Seed by previous division
+          </button>
           @if (isHead()) {
             <button type="button" class="btn small primary" (click)="openPanel('publish')" [disabled]="busy()">
               Publish lobbies
@@ -122,6 +125,18 @@
           with no ELO aren't added, so place them by hand. Waitlisted teams are only sorted if they're already in a lobby.
         </span>
         <button type="button" class="btn small primary" (click)="seed()" [disabled]="busy()">Seed</button>
+        <button type="button" class="btn small ghost" (click)="openPanel(null)">Cancel</button>
+      </div>
+    }
+    @if (!published() && panel() === 'seed-division') {
+      <div class="confirm">
+        <span>
+          Sort this round by average previous division, best in the first lobby, {{ lobbySize }} to a lobby? The average
+          counts returning players only, and ties go in signup order. Teams already in a lobby keep a place but may move
+          to another. Accepted and pending teams fill the spots left. Teams with no returning players aren't added, so
+          place them by hand. Waitlisted teams are only sorted if they're already in a lobby.
+        </span>
+        <button type="button" class="btn small primary" (click)="seedByDivision()" [disabled]="busy()">Seed</button>
         <button type="button" class="btn small ghost" (click)="openPanel(null)">Cancel</button>
       </div>
     }

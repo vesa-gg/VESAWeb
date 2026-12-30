@@ -7,6 +7,7 @@ import type {
   LobbyBoardSeasonTeams,
   LobbyBoardView,
   MoveResult,
+  PreviousDivisionSeedResult,
   SeedResult,
   StartRoundResult,
 } from '@vesa-gg/core/web';
@@ -80,6 +81,10 @@ export class LobbyBoardService {
 
   seed(boardId: string): Promise<ApiResult<SeedResult>> {
     return this.post('seed', { boardId });
+  }
+
+  seedByDivision(boardId: string): Promise<ApiResult<PreviousDivisionSeedResult>> {
+    return this.post('seed-by-division', { boardId });
   }
 
   // --- Head of League only ---

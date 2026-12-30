@@ -18,6 +18,7 @@ const team = (teamId: string, overrides: Partial<LobbyBoardTeam> = {}): LobbyBoa
   affinityScore: null,
   combinedElo: 5000,
   eloKnown: 3,
+  averagePreviousDivision: null,
   players: [1, 2, 3].map((n) => ({
     playerId: `${teamId}${n}`,
     displayName: `${teamId}${n}`,
@@ -83,6 +84,7 @@ describe('AdminLobbiesComponent', () => {
     startRound: vi.fn(),
     editLobby: vi.fn(),
     seed: vi.fn(),
+    seedByDivision: vi.fn(),
   };
 
   const settle = async () => {
@@ -195,6 +197,26 @@ describe('AdminLobbiesComponent', () => {
       fixture.detectChanges();
       expect(text()).toContain("2 of them new to a lobby. 1 accepted or pending team didn't fit. 5 teams with no ELO left for you to place.");
     });
+  });
+
+  it('seeds by previous division, asking first', async () => {
+    permissions = ['league_admin'];
+    await open();
+    api.seedByDivision.mockResolvedValue({
+      ok: true,
+      value: { by: 'previousDivision', placed: 3, added: 2, left: 0, noReturning: 1, lobbyCount: 2 },
+    });
+    click('Seed by previous division');
+    expect(text()).toContain("Teams with no returning players aren't added, so place them by hand.");
+    expect(api.seedByDivision).not.toHaveBeenCalled();
+    click('Seed');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(text()).toContain(
+        'Sorted 3 teams by previous division into 2 lobbies, 2 of them new to a lobby. 1 team with no returning players left for you to place.',
+      );
+    });
+    expect(api.seed).not.toHaveBeenCalled();
   });
 
   it("shows a team's review status and a link to its review, but not the reviewers' score", async () => {

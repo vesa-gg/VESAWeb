@@ -52,6 +52,7 @@ describe(LOBBY_BOARD_PATH, () => {
     ['release', 'releaseTeam', { teamId: TEAM }, [TEAM]],
     ['undo', 'undo', { logId: TEAM }, [TEAM]],
     ['seed', 'seedByElo', {}, []],
+    ['seed-by-division', 'seedByPreviousDivision', {}, []],
     ['lobby-count', 'setLobbyCount', { count: 3 }, [3]],
     ['add-lobby', 'addLobby', { afterLobbyId: null }, [null]],
     ['add-lobby', 'addLobby', { afterLobbyId: LOBBY }, [LOBBY]],

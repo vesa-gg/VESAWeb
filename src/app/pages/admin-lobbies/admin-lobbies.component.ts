@@ -55,7 +55,7 @@ interface SentMove extends PendingMove {
 }
 
 /** The panel open under the toolbar. */
-type Panel = 'seed' | 'publish' | 'export' | 'lobbies' | 'round' | 'roles';
+type Panel = 'seed' | 'seed-division' | 'publish' | 'export' | 'lobbies' | 'round' | 'roles';
 
 const CLOCK_TICK_MS = 5000;
 /** Stop showing a sent move after this long even if the live board never confirms it. */
@@ -538,12 +538,26 @@ export class AdminLobbiesComponent {
   async seed(): Promise<void> {
     this.openPanel(null);
     const seeded = await this.run((boardId) => this.api.seed(boardId));
-    if (!seeded) return;
+    if (seeded) this.showSeeded(seeded, 'ELO', seeded.noElo, 'no ELO');
+  }
+
+  async seedByDivision(): Promise<void> {
+    this.openPanel(null);
+    const seeded = await this.run((boardId) => this.api.seedByDivision(boardId));
+    if (seeded) this.showSeeded(seeded, 'previous division', seeded.noReturning, 'no returning players');
+  }
+
+  private showSeeded(
+    seeded: { placed: number; added: number; left: number; lobbyCount: number },
+    by: string,
+    leftOut: number,
+    without: string,
+  ): void {
     this.notice.set(
-      `Sorted ${plural(seeded.placed, 'team', 'teams')} by ELO into ${plural(seeded.lobbyCount, 'lobby', 'lobbies')}, ` +
+      `Sorted ${plural(seeded.placed, 'team', 'teams')} by ${by} into ${plural(seeded.lobbyCount, 'lobby', 'lobbies')}, ` +
         `${seeded.added} of them new to a lobby.` +
         (seeded.left > 0 ? ` ${plural(seeded.left, 'accepted or pending team', 'accepted or pending teams')} didn't fit.` : '') +
-        (seeded.noElo > 0 ? ` ${plural(seeded.noElo, 'team', 'teams')} with no ELO left for you to place.` : ''),
+        (leftOut > 0 ? ` ${plural(leftOut, 'team', 'teams')} with ${without} left for you to place.` : ''),
     );
   }
 

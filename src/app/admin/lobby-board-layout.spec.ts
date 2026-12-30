@@ -32,6 +32,7 @@ const team = (
   affinityScore: null,
   combinedElo,
   eloKnown: combinedElo === null ? 0 : 3,
+  averagePreviousDivision: null,
   players: [],
   submittedAt: '2026-12-01T00:00:00Z',
   ...overrides,
@@ -298,6 +299,10 @@ describe('activity log', () => {
     [
       "seeded 40 teams by ELO into 2 lobbies (1 team didn't fit)",
       { action: 'seed', details: { placed: 40, lobbyCount: 2, left: 1 } },
+    ],
+    [
+      'seeded 40 teams by previous division into 2 lobbies',
+      { action: 'seed', details: { by: 'previousDivision', placed: 40, lobbyCount: 2, left: 0 } },
     ],
     ['started sorting', { action: 'round', details: { round: 1, kind: 'placement' } }],
     [

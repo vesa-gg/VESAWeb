@@ -246,7 +246,8 @@ export function describeLogEntry(entry: LobbyBoardLogEntry): string {
       return `undid a move of ${team}: back to ${to}`;
     case 'seed': {
       const left = Number(details['left'] ?? 0);
-      return `seeded ${details['placed'] ?? 'the'} teams by ELO into ${plural(Number(details['lobbyCount'] ?? 0), 'lobby', 'lobbies')}${
+      const by = details['by'] === 'previousDivision' ? 'previous division' : 'ELO';
+      return `seeded ${details['placed'] ?? 'the'} teams by ${by} into ${plural(Number(details['lobbyCount'] ?? 0), 'lobby', 'lobbies')}${
         left > 0 ? ` (${plural(left, 'team', 'teams')} didn't fit)` : ''
       }`;
     }

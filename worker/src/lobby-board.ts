@@ -34,7 +34,8 @@ import { actorFor, authService } from './me';
 //     move         { boardId, teamId, lobbyId (null: back to its list),
 //                    afterTeamId (null: top), beforeTeamId? }  -> MoveResult
 //     undo         { boardId, logId }                  -> MoveResult
-//     seed         { boardId }                         -> SeedResult
+//     seed         { boardId }                         -> SeedResult (by ELO)
+//     seed-by-division { boardId }                     -> PreviousDivisionSeedResult
 //   Head of League only:
 //     lobby-count  { boardId, count }                  -> LobbiesResult
 //     add-lobby    { boardId, afterLobbyId (null: top) }       -> LobbiesResult
@@ -77,6 +78,7 @@ const ACTIONS: Record<string, Action> = {
     }),
   undo: (board, actor, body) => board.undo(actor, uuid(body, 'boardId'), uuid(body, 'logId')),
   seed: (board, actor, body) => board.seedByElo(actor, uuid(body, 'boardId')),
+  'seed-by-division': (board, actor, body) => board.seedByPreviousDivision(actor, uuid(body, 'boardId')),
   'lobby-count': (board, actor, body) =>
     board.setLobbyCount(actor, uuid(body, 'boardId'), wholeNumber(body['count'], 'count')),
   'add-lobby': (board, actor, body) => board.addLobby(actor, uuid(body, 'boardId'), uuidOrNull(body, 'afterLobbyId')),
