@@ -39,6 +39,8 @@ export const environment = {
     vutCards: false,
     // /admin/lobbies (league admins sort teams into lobbies together) and its account-menu link.
     lobbyBoard: true,
+    // The board's "Seed by ELO" button. Off until players' ELO is in the database.
+    lobbySeedByElo: false,
     // /admin preview: mock data until Discord login (#78).
     adminPreview: false
   }

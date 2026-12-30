@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import type { BoardLobby, LobbyBoardLive, LobbyBoardLogEntry, LobbyBoardSeasonTeams, LobbyBoardView } from '@vesa-gg/core/web';
+import { environment } from '../../../environments/environment';
 import { LeagueSeasonApiService } from '../../admin/league-season-api.service';
 import type { LiveState } from '../../admin/live-connection.service';
 import {
@@ -82,6 +83,7 @@ export class AdminLobbiesComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
+  readonly seedByElo = environment.features.lobbySeedByElo;
   readonly lobbySize = LOBBY_SIZE;
   readonly maxLobbies = MAX_LOBBIES;
   readonly divisions = DIVISIONS;
@@ -173,9 +175,7 @@ export class AdminLobbiesComponent {
   );
   /** Teams that signed up and weren't dropped or rejected, for the lobby count table. */
   readonly signedUp = computed(() => this.season()?.teams.filter((team) => isPlaceable(teamList(team))).length ?? 0);
-  readonly suggestedCount = computed(() =>
-    suggestedLobbyCount(this.season()?.teams.filter((team) => teamList(team) === 'unsorted').length ?? 0),
-  );
+  readonly suggestedCount = computed(() => suggestedLobbyCount(this.season()?.teams ?? []));
   readonly countOptions = computed(() => lobbyCountOptions(this.signedUp(), this.board()?.lobbies.length ?? 1));
   readonly undoable = computed(() => {
     const board = this.board();
@@ -525,8 +525,9 @@ export class AdminLobbiesComponent {
     if (!seeded) return;
     this.notice.set(
       `Sorted ${plural(seeded.placed, 'team', 'teams')} by ELO into ${plural(seeded.lobbyCount, 'lobby', 'lobbies')}, ` +
-        `${seeded.added} of them from Unsorted.` +
-        (seeded.left > 0 ? ` ${plural(seeded.left, 'team', 'teams')} didn't fit and stay unsorted.` : ''),
+        `${seeded.added} of them new to a lobby.` +
+        (seeded.left > 0 ? ` ${plural(seeded.left, 'accepted or pending team', 'accepted or pending teams')} didn't fit.` : '') +
+        ' Teams with no ELO are left for you to place.',
     );
   }
 

@@ -66,9 +66,11 @@
               {{ plural(board.lobbies.length, 'lobby', 'lobbies') }} ▾
             </button>
           }
-          <button type="button" class="btn small ghost" (click)="openPanel('seed')" [disabled]="busy()">
-            Seed by ELO
-          </button>
+          @if (seedByElo) {
+            <button type="button" class="btn small ghost" (click)="openPanel('seed')" [disabled]="busy()">
+              Seed by ELO
+            </button>
+          }
           @if (isHead()) {
             <button type="button" class="btn small primary" (click)="openPanel('publish')" [disabled]="busy()">
               Publish lobbies
@@ -116,8 +118,8 @@
       <div class="confirm">
         <span>
           Sort this round by combined ELO, strongest in the first lobby, {{ lobbySize }} to a lobby? Teams already in a
-          lobby keep a place but may move to another. Unsorted teams fill the spots left, and the ones that don't fit
-          stay unsorted. Waitlisted and pending teams are only sorted if they're already in a lobby.
+          lobby keep a place but may move to another. Accepted and pending teams with an ELO fill the spots left. Teams
+          with no ELO aren't added, so place them by hand. Waitlisted teams are only sorted if they're already in a lobby.
         </span>
         <button type="button" class="btn small primary" (click)="seed()" [disabled]="busy()">Seed</button>
         <button type="button" class="btn small ghost" (click)="openPanel(null)">Cancel</button>
@@ -165,8 +167,8 @@
           <h2>How many</h2>
           <p>
             {{ signedUp() }} teams signed up, not counting dropped or rejected ones. Suggested:
-            {{ plural(suggestedCount(), 'lobby', 'lobbies') }}, one per {{ lobbySize }} accepted teams. Fewer lobbies
-            leave more teams waiting to fill spots later.
+            {{ plural(suggestedCount(), 'lobby', 'lobbies') }}, one per {{ lobbySize }} accepted or pending teams.
+            Fewer lobbies leave more teams waiting to fill spots later.
           </p>
           <table class="count-table">
             <thead>

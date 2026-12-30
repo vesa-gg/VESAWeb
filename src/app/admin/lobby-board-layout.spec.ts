@@ -63,7 +63,6 @@ describe('rules shared with core', () => {
         expect(isPlaceable(teamList(status))).toBe(core.isPlaceable(status));
       }
     }
-    for (const teams of [0, 19, 20, 45, 1200]) expect(suggestedLobbyCount(teams)).toBe(core.suggestedLobbyCount(teams));
   });
 });
 
@@ -76,9 +75,20 @@ describe('lobby counts', () => {
     expect(lobbyCountOptions(10, 1)[0].lobbies).toBe(1);
   });
 
-  it('suggests one per 20 accepted teams', () => {
-    expect(suggestedLobbyCount(45)).toBe(2);
-    expect(suggestedLobbyCount(3)).toBe(1);
+  it('suggests one per 20 accepted or pending teams', () => {
+    const teams = (count: number, reviewStatus: LobbyBoardTeam['reviewStatus'], teamStatus = 'pending') =>
+      Array.from({ length: count }, () => ({ reviewStatus, teamStatus }));
+    expect(suggestedLobbyCount([...teams(30, 'accepted'), ...teams(15, 'pending')])).toBe(2);
+    expect(
+      suggestedLobbyCount([
+        ...teams(30, 'accepted'),
+        ...teams(40, 'waitlisted'),
+        ...teams(40, 'rejected'),
+        ...teams(40, 'pending', 'dropped'),
+      ]),
+    ).toBe(1);
+    expect(suggestedLobbyCount([])).toBe(1);
+    expect(suggestedLobbyCount(teams(1200, 'accepted'))).toBe(MAX_LOBBIES);
   });
 });
 
@@ -277,7 +287,7 @@ describe('activity log', () => {
   it.each<[string, Partial<LobbyBoardLogEntry>]>([
     ['moved Alpha: no lobby → Lobby 2', {}],
     [
-      "seeded 40 teams by ELO into 2 lobbies (1 accepted team didn't fit)",
+      "seeded 40 teams by ELO into 2 lobbies (1 team didn't fit)",
       { action: 'seed', details: { placed: 40, lobbyCount: 2, left: 1 } },
     ],
     ['started sorting', { action: 'round', details: { round: 1, kind: 'placement' } }],

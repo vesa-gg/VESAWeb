@@ -155,9 +155,10 @@ export const LOBBY_SIZE = 20;
 /** Core's MAX_LOBBIES. */
 export const MAX_LOBBIES = 50;
 
-/** One lobby per 20 accepted teams: core's suggestedLobbyCount. */
-export function suggestedLobbyCount(acceptedTeams: number): number {
-  return Math.min(MAX_LOBBIES, Math.max(1, Math.floor(acceptedTeams / LOBBY_SIZE)));
+/** One lobby per 20 accepted or pending teams: core's suggestedLobbyCount, from the version after v0.14. */
+export function suggestedLobbyCount(teams: Pick<LobbyBoardTeam, 'teamStatus' | 'reviewStatus'>[]): number {
+  const counted = teams.filter((team) => ['unsorted', 'pending'].includes(teamList(team))).length;
+  return Math.min(MAX_LOBBIES, Math.max(1, Math.floor(counted / LOBBY_SIZE)));
 }
 
 /**
@@ -242,7 +243,7 @@ export function describeLogEntry(entry: LobbyBoardLogEntry): string {
     case 'seed': {
       const left = Number(details['left'] ?? 0);
       return `seeded ${details['placed'] ?? 'the'} teams by ELO into ${plural(Number(details['lobbyCount'] ?? 0), 'lobby', 'lobbies')}${
-        left > 0 ? ` (${plural(left, 'accepted team', 'accepted teams')} didn't fit)` : ''
+        left > 0 ? ` (${plural(left, 'team', 'teams')} didn't fit)` : ''
       }`;
     }
     case 'round': {

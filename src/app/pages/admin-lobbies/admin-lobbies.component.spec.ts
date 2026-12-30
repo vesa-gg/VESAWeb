@@ -3,6 +3,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { LobbyBoardLive, LobbyBoardTeam, LobbyBoardView } from '@vesa-gg/core/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { environment } from '../../../environments/environment';
 import { LeagueSeasonApiService } from '../../admin/league-season-api.service';
 import { AuthService } from '../../auth/auth.service';
 import type { Permission } from '../../auth/preview-accounts';
@@ -73,7 +74,7 @@ describe('AdminLobbiesComponent', () => {
   let live: LobbyLiveHandlers;
   let fixture: ComponentFixture<AdminLobbiesComponent>;
   const stopLive = vi.fn();
-  const api = { load: vi.fn(), live: vi.fn(), move: vi.fn(), startRound: vi.fn(), editLobby: vi.fn() };
+  const api = { load: vi.fn(), live: vi.fn(), move: vi.fn(), startRound: vi.fn(), editLobby: vi.fn(), seed: vi.fn() };
 
   const settle = async () => {
     await vi.waitFor(() => expect(fixture.componentInstance.loading()).toBe(false));
@@ -149,12 +150,11 @@ describe('AdminLobbiesComponent', () => {
 
   it('gives lobby, publish and round controls to Head of League only', async () => {
     await open();
-    expect(buttons()).toEqual(expect.arrayContaining(['2 lobbies ▾', 'Seed by ELO', 'Publish lobbies']));
+    expect(buttons()).toEqual(expect.arrayContaining(['2 lobbies ▾', 'Publish lobbies']));
     fixture.destroy();
     vi.clearAllMocks();
     permissions = ['league_admin'];
     await open();
-    expect(buttons()).toContain('Seed by ELO');
     expect(buttons()).not.toContain('2 lobbies ▾');
     expect(buttons()).not.toContain('Publish lobbies');
 
@@ -164,6 +164,28 @@ describe('AdminLobbiesComponent', () => {
     await open();
     expect(buttons()).not.toContain('Reopen for changes');
     expect(buttons()).not.toContain('Start Placement Day 2');
+  });
+
+  it('hides Seed by ELO until its flag is on', async () => {
+    await open();
+    expect(buttons()).not.toContain('Seed by ELO');
+    fixture.destroy();
+    vi.clearAllMocks();
+
+    environment.features.lobbySeedByElo = true;
+    try {
+      await open();
+    } finally {
+      environment.features.lobbySeedByElo = false;
+    }
+    api.seed.mockResolvedValue({ ok: true, value: { placed: 3, added: 2, left: 1, lobbyCount: 2 } });
+    click('Seed by ELO');
+    expect(text()).toContain('Accepted and pending teams with an ELO fill the spots left.');
+    click('Seed');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(text()).toContain("2 of them new to a lobby. 1 accepted or pending team didn't fit.");
+    });
   });
 
   it("shows a team's review status and a link to its review, but not the reviewers' score", async () => {
