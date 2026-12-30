@@ -79,6 +79,11 @@ export class ApplicationReviewApiService {
     return this.call('GET', `${teamPath(teamId)}/comments`);
   }
 
+  /** Every comment on the season's applications, without deleted ones. */
+  seasonComments(seasonId: string): Promise<ApiResult<LeagueApplicationComment[]>> {
+    return this.call('GET', `/comments?season=${encodeURIComponent(seasonId)}`);
+  }
+
   review(
     teamId: string,
     review: LeagueApplicationReview,

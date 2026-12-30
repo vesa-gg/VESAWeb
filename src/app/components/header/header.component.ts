@@ -83,7 +83,7 @@ import { LeagueSeasonService, signupTicker } from '../../services/league-season.
                     <a role="menuitem" routerLink="/admin/applications" (click)="closeAccountMenu()">League applications</a>
                   }
                   @if (environment.features.adminSignupRequests && auth.can('manage_signups_league')) {
-                    <a role="menuitem" routerLink="/admin/signup-requests" (click)="closeAccountMenu()">Signup requests</a>
+                    <a role="menuitem" routerLink="/admin/signup-requests" (click)="closeAccountMenu()">Signup change requests</a>
                   }
                   @if (environment.features.lobbyBoard && auth.can('league_admin')) {
                     <a role="menuitem" routerLink="/admin/lobbies" (click)="closeAccountMenu()">Lobby sorting</a>
@@ -152,7 +152,7 @@ import { LeagueSeasonService, signupTicker } from '../../services/league-season.
               <a routerLink="/admin/applications" routerLinkActive="active" (click)="closeNav()">League applications</a>
             }
             @if (environment.features.adminSignupRequests && auth.can('manage_signups_league')) {
-              <a routerLink="/admin/signup-requests" routerLinkActive="active" (click)="closeNav()">Signup requests</a>
+              <a routerLink="/admin/signup-requests" routerLinkActive="active" (click)="closeNav()">Signup change requests</a>
             }
             @if (environment.features.lobbyBoard && auth.can('league_admin')) {
               <a routerLink="/admin/lobbies" routerLinkActive="active" (click)="closeNav()">Lobby sorting</a>

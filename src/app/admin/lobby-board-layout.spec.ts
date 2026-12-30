@@ -61,6 +61,10 @@ describe('rules shared with core', () => {
         const status = { reviewStatus, teamStatus };
         expect(teamList(status)).toBe(core.teamList(status));
         expect(isPlaceable(teamList(status))).toBe(core.isPlaceable(status));
+        for (const count of [0, 19, 20, 45, 1200]) {
+          const teams = Array.from({ length: count }, () => status);
+          expect(suggestedLobbyCount(teams)).toBe(core.suggestedLobbyCount(teams));
+        }
       }
     }
   });

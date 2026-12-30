@@ -1,0 +1,21 @@
+/* The table both review sheets and the comparison use. */
+:host { display: block; min-width: 0; }
+.scroller { overflow: auto; border: 1px solid var(--vesa-line-strong); border-radius: 6px; background: var(--vesa-panel); }
+.scroller:focus-visible { outline: 2px solid var(--vesa-blue); outline-offset: 2px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; line-height: 1.5; }
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 11px;
+  border-right: 1px solid var(--vesa-line);
+  border-bottom: 1px solid var(--vesa-line);
+  background: var(--vesa-panel);
+}
+thead th { position: sticky; top: 0; z-index: 2; padding: 0; background: #171726; color: var(--vesa-dim); font-weight: 600; vertical-align: bottom; white-space: nowrap; }
+thead th > span { display: block; padding: 9px 11px; }
+thead th.question { white-space: normal; min-width: 220px; max-width: 300px; }
+.team { position: sticky; left: 0; z-index: 1; min-width: 170px; max-width: 220px; border-right-color: var(--vesa-line-strong); }
+thead .team { z-index: 3; }
+@media (max-width: 700px) {
+  .team { min-width: 118px; max-width: 42vw; }
+}

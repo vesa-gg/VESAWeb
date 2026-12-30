@@ -40,6 +40,8 @@ import { actorFor } from './me';
 //   GET    /api/admin/league/applications/teams/{teamId}/history   ReviewHistoryResponse
 //   GET    /api/admin/league/applications/teams/{teamId}/comments  LeagueApplicationComment[]
 //   POST   /api/admin/league/applications/teams/{teamId}/comments  { body } -> 201 comment
+//   GET    /api/admin/league/applications/comments?season={id}      LeagueApplicationComment[]: the whole
+//                                                           season's, without deleted ones
 //   DELETE /api/admin/league/applications/comments/{commentId}     -> the comment, deleted (own comments only)
 //   GET    /api/admin/league/applications/live?season={id}  WebSocket: the live review list
 //
@@ -115,6 +117,9 @@ type Handler = (request: Request, actor: Actor, env: Env) => Promise<Result>;
 function routeFor(method: string, url: URL): Handler | Response {
   if (url.pathname === ROUTE) {
     return method === 'GET' ? (_, actor, env) => list(actor, url.searchParams.get('season'), env) : methodNotAllowed();
+  }
+  if (url.pathname === `${ROUTE}/comments`) {
+    return method === 'GET' ? (_, actor, env) => seasonComments(actor, url.searchParams.get('season'), env) : methodNotAllowed();
   }
   const comment = url.pathname.match(COMMENT_ROUTE);
   if (comment) {
@@ -195,6 +200,13 @@ async function list(actor: Actor, requested: string | null, env: Env): Promise<R
     forms[formId] = await service.getForm(actor, formId);
   }
   return { body: { seasons, seasonId, applications, forms } satisfies ReviewListResponse };
+}
+
+async function seasonComments(actor: Actor, seasonId: string | null, env: Env): Promise<Result> {
+  if (!seasonId || !UUID_PATTERN.test(seasonId)) {
+    throw new HttpError(400, 'Pick a season');
+  }
+  return { body: await leagueApplicationService(env).listSeasonComments(actor, seasonId) };
 }
 
 async function detail(actor: Actor, teamId: string, env: Env): Promise<Result> {

@@ -34,6 +34,7 @@ import { CurrentApplicationService } from '../../services/current-application.se
 import {
   LeagueSignupEditService,
   REQUEST_STATUS_LABELS,
+  SEASON_STARTED_CLOSED,
   SignupEditResult,
   SignupWire,
   TeamSignup,
@@ -139,6 +140,7 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
   editResult: SignupEditResult | null = null;
   withdrawing = false;
   readonly requestStatusLabels = REQUEST_STATUS_LABELS;
+  readonly seasonStartedClosed = SEASON_STARTED_CLOSED;
   /**
    * Set when Next or Submit was pressed with something missing: the step then
    * lists its problems at the top and beside each field until they're fixed.
@@ -462,6 +464,11 @@ export class LeagueSignupComponent implements OnInit, DoCheck {
     const discordId = this.memberSelections[idx]?.discordId;
     if (!discordId || !this.team?.notInLeagueDiscord?.includes(discordId)) return null;
     return this.team.signup.players.some(player => player.discordId === discordId) ? 'on-team' : 'new';
+  }
+
+  /** From then on, a team can only change a request it already has. */
+  seasonStarted(): boolean {
+    return !!this.team && new Date() >= new Date(this.team.startDate);
   }
 
   /** Whether the change can be sent: a reviewed application needs "I understand" first. */

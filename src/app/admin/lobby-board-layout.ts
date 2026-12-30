@@ -155,7 +155,7 @@ export const LOBBY_SIZE = 20;
 /** Core's MAX_LOBBIES. */
 export const MAX_LOBBIES = 50;
 
-/** One lobby per 20 accepted or pending teams: core's suggestedLobbyCount, from the version after v0.14. */
+/** One lobby per 20 accepted or pending teams: core's suggestedLobbyCount. */
 export function suggestedLobbyCount(teams: Pick<LobbyBoardTeam, 'teamStatus' | 'reviewStatus'>[]): number {
   const counted = teams.filter((team) => ['unsorted', 'pending'].includes(teamList(team))).length;
   return Math.min(MAX_LOBBIES, Math.max(1, Math.floor(counted / LOBBY_SIZE)));

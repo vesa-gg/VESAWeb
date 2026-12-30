@@ -4,17 +4,25 @@ import {
   DestroyRef,
   ElementRef,
   HostListener,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, Location, NgTemplateOutlet } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule, Scroll, type ParamMap } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
+import { ApplicationCompareComponent } from '../../components/application-review/application-compare.component';
+import { ApplicationModalComponent } from '../../components/application-review/application-modal.component';
+import { ApplicationSheetComponent, type SheetScroll } from '../../components/application-review/application-sheet.component';
+import { ReviewStatusComponent, TeamFlagsComponent } from '../../components/application-review/team-badges.component';
 import { ApplicationQuestionsComponent } from '../../components/league/application-questions.component';
 import {
   ApplicationReviewApiService,
@@ -23,7 +31,26 @@ import {
 } from '../../admin/application-review-api.service';
 import type { LiveState } from '../../admin/live-connection.service';
 import {
+  SHEETS,
+  columnsFor,
+  compareColumns,
+  loadSettings,
+  saveSettings,
+  sheetOf,
+  shownColumns,
+  sortRows,
+  type Column,
+  type SheetId,
+  type SheetRow,
+  type SheetSettings,
+  type Sort,
+} from '../../admin/application-sheet';
+import { CommentDrafts, type CommentDraft } from '../../admin/comment-drafts';
+import { SeasonComments } from '../../admin/season-comments';
+import { RETRY_MS, TeamReloads } from '../../admin/team-reloads';
+import {
   EMPTY_FILTERS,
+  SIGNUP_QUESTIONS,
   TIMING_LABELS,
   buildTimeline,
   changedFields,
@@ -32,14 +59,14 @@ import {
   draftChanges,
   draftOf,
   filterItems,
+  isAfter,
   filterableQuestions,
   mergeBoard,
+  playerDetails,
   rebaseDraft,
   reviewerName,
   sameInstant,
-  scoreOf,
-  scoreProblem,
-  sortItems,
+  signupAnswers,
   staleReasons,
   type ApplicationForReview,
   type LeagueApplicationComment,
@@ -50,7 +77,6 @@ import {
   type ReviewDraft,
   type ReviewFilters,
   type ReviewerRef,
-  type SortKey,
   type StatusFilter,
 } from '../../admin/application-review';
 import {
@@ -59,8 +85,8 @@ import {
   type LeagueApplicationForm,
 } from '../../services/league-application.service';
 
-/** Waits before loading the list or a change request again after it fails. */
-const REFRESH_RETRY_MS = [3_000, 10_000, 30_000];
+/** With more teams than this to load again, one read of the season is cheaper. */
+const MANY_TEAMS = 10;
 
 const REVIEW_STATUSES = Object.keys(REVIEW_STATUS_LABELS) as ApplicationReviewStatus[];
 
@@ -70,21 +96,56 @@ interface Activity {
   comments: LeagueApplicationComment[];
 }
 
+/** Why a review wasn't saved, and what the form shows for it. */
+interface SaveFailure {
+  error: string;
+  conflict: boolean;
+  confirmPlayers: PlayerOnOtherTeam[] | null;
+}
+
+/** An application closed while its review was saving. */
+interface LeftReview {
+  detail: ReviewDetailResponse;
+  draft: ReviewDraft;
+  /** Null until the save is refused. */
+  failure: SaveFailure | null;
+}
+
 /**
  * Reviewing a season's league applications together
  * (league_application_reviewer; docs/specs/application-review.md in core).
  *
+ * - Two sheets, a row per team, for looking across all of them; ticked teams
+ *   can be compared side by side, and a team's name opens its full
+ *   application in a modal, the only place to set its status
+ *   (docs/features/application-review-spreadsheet.md).
+ * - Rows move only when the reviewer opens a sheet, sorts or filters. Anyone
+ *   else's change shows in the row where it is.
  * - The list is live: the Worker relays a Hasura subscription, so everyone's
  *   reviews, comments and edits show up without a reload.
  * - The answers and review on screen don't change while a reviewer reads. If
  *   someone else changes them, the page says what changed and offers a
  *   reload, which keeps the reviewer's unsaved changes. Core refuses a save
  *   against anything out of date.
- * - `?season=&team=` opens a team's review, for links from elsewhere.
+ * - `?season=&team=` is an application's own address. There's always an entry
+ *   without the team before it in the browser's history, so Back closes the
+ *   modal (docs/adr/0004).
  */
 @Component({
   selector: 'app-admin-applications',
-  imports: [DatePipe, FormsModule, RouterModule, ApplicationQuestionsComponent],
+  imports: [
+    NgTemplateOutlet,
+    DatePipe,
+    FormsModule,
+    RouterModule,
+    ApplicationCompareComponent,
+    ApplicationModalComponent,
+    ApplicationQuestionsComponent,
+    ApplicationSheetComponent,
+    ReviewStatusComponent,
+    TeamFlagsComponent,
+  ],
+  providers: [CommentDrafts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-applications.component.html',
   styleUrl: './admin-applications.component.css',
@@ -94,10 +155,21 @@ export class AdminApplicationsComponent {
   private readonly api = inject(ApplicationReviewApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly drafts = inject(CommentDrafts);
+  readonly comments = new SeasonComments(this.api);
 
   readonly statusLabels = REVIEW_STATUS_LABELS;
   readonly timingLabels = TIMING_LABELS;
+  readonly sheets = SHEETS;
+  readonly returningFilters: { value: number | null; label: string }[] = [
+    { value: null, label: 'Returning players: any' },
+    ...[0, 1, 2, 3].map((value) => ({ value, label: `Returning players: ${value}` })),
+  ];
   readonly describeOtherTeam = describeOtherTeam;
+  readonly signupQuestions = SIGNUP_QUESTIONS;
   readonly reviewStatuses = REVIEW_STATUSES;
   readonly statusFilters: { value: StatusFilter; label: string }[] = [
     { value: 'all', label: 'All' },
@@ -113,8 +185,9 @@ export class AdminApplicationsComponent {
   readonly authReady = signal(false);
   readonly loading = signal(false);
   readonly loadError = signal<string | null>(null);
-  /** The list is missing a new team or changed answers, and loading it again kept failing. */
-  readonly refreshError = signal<string | null>(null);
+  /** The list is missing a new team or changed answers, and loading them again kept failing. */
+  private readonly listError = signal<string | null>(null);
+  readonly refreshError = computed(() => this.listError() ?? this.applicationReloads.error());
 
   // --- The list ---
   readonly seasons = signal<LeagueApplicationSeason[]>([]);
@@ -124,12 +197,116 @@ export class AdminApplicationsComponent {
   private readonly board = signal<ReviewBoardRow[] | null>(null);
   readonly live = signal<LiveState>({ state: 'connecting' });
   readonly filters = signal<ReviewFilters>(EMPTY_FILTERS);
-  readonly sort = signal<SortKey>('submitted');
+  /** The sheet in use, its columns and hidden teams: remembered on this device. */
+  readonly settings = signal<SheetSettings>(loadSettings());
+  readonly sheet = computed(() => sheetOf(this.settings().sheet));
+  readonly onlyMine = signal(false);
+  /** Puts ticked teams at the top of Compare skill. */
+  readonly tickedFirst = signal(true);
+  /** Teams ticked to compare, in the order they were ticked. */
+  readonly picks = signal<string[]>([]);
+  /** Why Compare can't open yet, once it was pressed. */
+  readonly compareProblem = signal<string | null>(null);
+  /** Says which ticked teams have left. */
+  readonly pickNotice = signal<string | null>(null);
+  /** Says whose unposted comment went with its team. */
+  readonly draftNotice = signal<string | null>(null);
+  /** Comments that failed to post where the reviewer couldn't see it. */
+  private readonly unseenFailures = signal<{ teamId: string; draft: CommentDraft }[]>([]);
+  /** Those still as they failed, and not in the open application, which shows its own. */
+  readonly failedComments = computed(() =>
+    this.unseenFailures()
+      .filter(({ teamId, draft }) => this.drafts.of(teamId) === draft && teamId !== this.selectedTeamId())
+      .map(({ teamId, draft }) => ({ teamId, teamName: this.nameOf(teamId), error: draft.error })),
+  );
+  /**
+   * Reviews that were saving when their application closed, by team. Opening
+   * one again puts it back in the form as it was, for the same version of the
+   * application, so core still refuses it if someone else saved since.
+   */
+  private readonly leftReviews = signal<Record<string, LeftReview>>({});
+  readonly failedReviews = computed(() =>
+    Object.entries(this.leftReviews()).flatMap(([teamId, { failure }]) =>
+      failure ? [{ teamId, teamName: this.nameOf(teamId), error: failure.error }] : [],
+    ),
+  );
+  readonly expanded = signal<ReadonlySet<string>>(new Set());
+  /** Whether the ticked teams are side by side, instead of the sheet. */
+  readonly comparing = signal(false);
 
   private readonly merged = computed(() => mergeBoard(this.applications(), this.board()));
-  private readonly filtered = computed(() => filterItems(this.merged().items, this.filters(), this.forms()));
+  private readonly filtered = computed(() =>
+    filterItems(
+      this.merged().items,
+      { ...this.filters(), hideRejected: this.settings().hideRejected },
+      this.forms(),
+      (teamId) => this.comments.of(teamId) ?? [],
+    ),
+  );
+  /** On a phone, whether the filters beyond status and search show. */
+  readonly filtersOpen = signal(false);
+  /** How many of those are in use, so none works out of sight. */
+  readonly extraFilters = computed(() => {
+    const f = this.filters();
+    return [f.returning !== null, f.timing !== 'all', f.optionValue, f.changed, f.openRequest, f.revisit, f.twoTeams].filter(Boolean).length;
+  });
   readonly counts = computed(() => this.filtered().counts);
-  readonly items = computed(() => sortItems(this.filtered().shown, this.sort()));
+  /** Rejected teams that match, but are hidden. */
+  readonly hiddenRejected = computed(() =>
+    this.settings().hideRejected && this.filters().status === 'all' ? this.counts().rejected : 0,
+  );
+  readonly teamCount = computed(() => this.merged().items.length);
+
+  /** The rows last drawn, by team: an unchanged team keeps its row, so its cells aren't drawn again. */
+  private rowCache = new Map<string, SheetRow>();
+  private readonly allRows = computed(() => {
+    const forms = this.forms();
+    const bySignup = [...this.merged().items].sort((a, b) => Date.parse(a.board.submittedAt) - Date.parse(b.board.submittedAt));
+    const rows = new Map(
+      bySignup.map(({ application, board }, i): [string, SheetRow] => {
+        const row: SheetRow = {
+          application,
+          board,
+          signup: i + 1,
+          comments: this.comments.of(board.teamId),
+          form: forms[application.formId],
+        };
+        const before = this.rowCache.get(board.teamId);
+        return [board.teamId, before && sameRow(before, row) ? before : row];
+      }),
+    );
+    this.rowCache = rows;
+    return rows;
+  });
+
+  /** The order the reviewer last asked for, and the teams there were then. */
+  private readonly arranged = signal<{ ids: string[]; known: ReadonlySet<string>; ticked: string[] }>({ ids: [], known: new Set(), ticked: [] });
+  /** Teams that signed up since and matched the filter then. Like the others, they stay until the reviewer sorts or filters. */
+  private readonly signedUpSince = linkedSignal<{ known: ReadonlySet<string>; matching: string[] }, string[]>({
+    source: () => ({ known: this.arranged().known, matching: this.filtered().shown.map(({ board }) => board.teamId) }),
+    computation: ({ known, matching }, before) => {
+      const kept = before?.source.known === known ? before.value : [];
+      return [...kept, ...matching.filter((id) => !known.has(id) && !kept.includes(id))];
+    },
+  });
+  readonly items = computed(() => {
+    const rows = this.allRows();
+    return [...this.arranged().ids, ...this.signedUpSince()].flatMap((id) => rows.get(id) ?? []);
+  });
+  /** The last of the ticked teams at the top, while they're there. */
+  readonly lastTicked = computed(() => this.arranged().ticked.at(-1) ?? null);
+
+  readonly allColumns = computed(() => columnsFor(this.forms()));
+  readonly columns = computed(() => shownColumns(this.sheet(), this.settings().columns[this.sheet().id], this.allColumns()));
+  readonly sort = signal<Sort>(this.defaultSort());
+  readonly columnGroups = computed(() => {
+    const groups = new Map<string, Column[]>();
+    for (const column of this.allColumns()) groups.set(column.group, [...(groups.get(column.group) ?? []), column]);
+    return [...groups].map(([label, columns]) => ({ label, columns }));
+  });
+  readonly pickedRows = computed(() => this.picks().flatMap((id) => this.allRows().get(id) ?? []));
+  readonly pickedNames = computed(() => this.pickedRows().map((row) => row.board.teamName).join(', '));
+  readonly comparedColumns = computed(() => compareColumns(this.pickedRows(), this.columns(), this.allColumns()));
   readonly questionFilters = computed(() => filterableQuestions(this.forms()));
   readonly selectedQuestionFilter = computed(
     () => this.questionFilters().find((question) => question.key === this.filters().questionKey) ?? null,
@@ -150,15 +327,49 @@ export class AdminApplicationsComponent {
   /** `conflict` when a reload is the way forward. */
   readonly saveError = signal<{ message: string; conflict: boolean } | null>(null);
   readonly savedMessage = signal<string | null>(null);
-  /** Shown once Save was pressed with a bad score (docs/adr/0002). */
-  readonly showScoreProblem = signal(false);
   /** Set when taking back a rejection puts these players on two teams: the reviewer confirms first. */
   readonly confirmPlayers = signal<PlayerOnOtherTeam[] | null>(null);
-  private readonly scoreInput = viewChild<ElementRef<HTMLInputElement>>('scoreInput');
 
-  readonly commentText = signal('');
-  readonly commentSaving = signal(false);
+  /** The comment being written on the open application. */
+  readonly commentDraft = computed(() => this.drafts.of(this.selectedTeamId() ?? ''));
+  /** Deleting a comment failed. */
   readonly commentError = signal<string | null>(null);
+  readonly openTeamName = computed(
+    () =>
+      this.detail()?.application.teamName ??
+      this.applications().find((application) => application.teamId === this.selectedTeamId())?.teamName ??
+      'Application',
+  );
+  /** Where the open application is in the sheet's order; -1 when a filter leaves it out. */
+  readonly position = computed(() => this.items().findIndex((row) => row.board.teamId === this.selectedTeamId()));
+  /** The sheet's order when the open application was last in it, so its place stays once it's gone. */
+  private readonly place = linkedSignal<{ teamId: string | null; ids: string[] }, { teamId: string; ids: string[] } | null>({
+    source: () => ({ teamId: this.selectedTeamId(), ids: this.items().map((row) => row.board.teamId) }),
+    computation: ({ teamId, ids }, before) => {
+      if (teamId && ids.includes(teamId)) return { teamId, ids };
+      return before?.value?.teamId === teamId ? before.value : null;
+    },
+  });
+  /** The nearest teams before and after it that are still in the sheet. */
+  private readonly neighbours = computed(() => {
+    const place = this.place();
+    if (!place) return { previous: null, next: null };
+    const rows = new Map(this.items().map((row) => [row.board.teamId, row.board]));
+    const at = place.ids.indexOf(place.teamId);
+    return {
+      previous: place.ids.slice(0, at).flatMap((id) => rows.get(id) ?? []).at(-1) ?? null,
+      next: place.ids.slice(at + 1).flatMap((id) => rows.get(id) ?? [])[0] ?? null,
+    };
+  });
+  readonly previous = computed(() => this.neighbours().previous);
+  readonly next = computed(() => this.neighbours().next);
+
+  private readonly sheetView = viewChild(ApplicationSheetComponent);
+  private readonly commentBox = viewChild<ElementRef<HTMLTextAreaElement>>('commentBox');
+  private readonly columnMenu = viewChild<ElementRef<HTMLDetailsElement>>('columnMenu');
+  private readonly compareView = viewChild(ApplicationCompareComponent);
+  private readonly compareTitle = viewChild<ElementRef<HTMLElement>>('compareTitle');
+  private readonly applicationTitle = viewChild<ElementRef<HTMLElement>>('applicationTitle');
 
   readonly myDiscordId = computed(() => this.auth.session()?.discordId ?? null);
 
@@ -177,14 +388,15 @@ export class AdminApplicationsComponent {
     const detail = this.detail();
     return draft && detail ? draftChanges(draft, draftOf(detail.application)) : [];
   });
-  readonly scoreProblem = computed(() => {
-    const draft = this.draft();
-    return draft && this.showScoreProblem() ? scoreProblem(draft) : null;
-  });
   readonly sinceReview = computed(() => {
     const detail = this.detail();
     const activity = this.activity();
     return detail && activity ? changesSinceReview(detail.application, activity.history.signupHistory, detail.form) : [];
+  });
+  readonly players = computed(() => this.detail()?.application.players.map(playerDetails) ?? []);
+  readonly teamAnswers = computed(() => {
+    const detail = this.detail();
+    return detail ? signupAnswers(detail.application) : {};
   });
   readonly requestChanges = computed(() => {
     const detail = this.detail();
@@ -203,6 +415,8 @@ export class AdminApplicationsComponent {
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   /** Bumped on every list load and selection, so slow answers for an earlier one are dropped. */
   private listLoad = 0;
+  /** What the list is loading for. The address can change it before the list arrives. */
+  private loadingFor: { season: string | null; team: string | null } = { season: null, team: null };
   private selection = 0;
   /** Bumped on every request of its kind, so only the latest answer is used. */
   private refreshLoad = 0;
@@ -210,6 +424,28 @@ export class AdminApplicationsComponent {
   private requestLoad = 0;
   private detailLoad = 0;
   private refreshFailures = 0;
+  /** Loads one team's application again after someone's review or the team's edit. */
+  private readonly applicationReloads = new TeamReloads<ReviewDetailResponse>(
+    (teamId) => this.api.detail(teamId),
+    (teamId, { application, form }) => {
+      this.forms.update((forms) => ({ ...forms, [form.id]: form }));
+      this.applications.update((applications) =>
+        applications.map((a) => {
+          if (a.teamId !== teamId) return a;
+          if (!isAfter(a.reviewedAt, application.reviewedAt)) return application;
+          // Read before a review that has been saved here since: take the rest, and keep that.
+          const { reviewStatus, vesaAffinityScore, reviewNotes, revisitAfterPlacements, reviewedAt } = a;
+          return { ...application, reviewStatus, vesaAffinityScore, reviewNotes, revisitAfterPlacements, reviewedAt };
+        }),
+      );
+    },
+  );
+  /** Where the reviewer was in the sheet, to come back to from the comparison. */
+  private leftSheet: { scroll: SheetScroll; page: number } | null = null;
+  /** Where to put the page once the router has scrolled it to the top. */
+  private returnTo: number | null = null;
+  /** Where the page under the modal is: it stays there. */
+  private pageBehind = 0;
   /** The Nhost user the page is loaded for. */
   private loadedFor: string | null = null;
   /** The live row the activity was last loaded for (activityKey). */
@@ -219,8 +455,26 @@ export class AdminApplicationsComponent {
     inject(DestroyRef).onDestroy(() => {
       this.stopLive?.();
       this.resetRefresh();
+      this.comments.clear();
+      this.drafts.clear();
       this.listLoad++;
       this.selection++;
+    });
+    this.drafts.onPosted = (comment) => this.onCommentChange(comment);
+    this.drafts.onFailed = (teamId) => this.onCommentFailed(teamId);
+    // A search covers comments, so it can match more teams now.
+    this.comments.onLoaded = () => {
+      if (this.filters().search.trim()) this.arrange();
+    };
+    // Back, Forward and links to a team; the page's own moves change it first.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => this.onAddress(params));
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      const page = this.selectedTeamId() ? this.pageBehind : this.returnTo;
+      if (event instanceof Scroll && page !== null) {
+        this.returnTo = null;
+        // The router scrolls once everyone has this event.
+        queueMicrotask(() => window.scrollTo(0, page));
+      }
     });
     void this.auth.ready.then(() => this.authReady.set(true));
     // An effect stops with the page, so leaving before the session is restored loads nothing.
@@ -255,6 +509,18 @@ export class AdminApplicationsComponent {
     this.applications.set([]);
     this.forms.set({});
     this.filters.set(EMPTY_FILTERS);
+    this.comments.clear();
+    this.drafts.clear();
+    this.leftReviews.set({});
+    this.comparing.set(false);
+    this.picks.set([]);
+    this.pickNotice.set(null);
+    this.draftNotice.set(null);
+    this.expanded.set(new Set());
+    this.sort.set(this.defaultSort());
+    this.leftSheet = null;
+    this.rowCache = new Map();
+    this.arrange();
   }
 
   signIn(): void {
@@ -266,6 +532,7 @@ export class AdminApplicationsComponent {
 
   private async loadList(seasonId: string | null, openTeamId: string | null = null): Promise<void> {
     const load = ++this.listLoad;
+    this.loadingFor = { season: seasonId, team: openTeamId };
     this.resetRefresh();
     this.loading.set(true);
     this.loadError.set(null);
@@ -280,12 +547,21 @@ export class AdminApplicationsComponent {
     this.seasonId.set(result.data.seasonId);
     this.applications.set(result.data.applications);
     this.forms.set(result.data.forms);
+    this.arrange();
     this.startLive();
-    if (openTeamId) {
-      void this.select(openTeamId);
-    } else {
-      this.syncUrl();
+    if (this.seasonId()) {
+      void this.comments.load(this.seasonId()!, this.applications().map((application) => application.board));
     }
+    // Back can have changed it since this started.
+    const { team } = this.loadingFor;
+    if (team && this.isOverPage()) {
+      // A reload: the entry before it is there already.
+      void this.openTeam(team);
+      void this.syncUrl(true);
+      return;
+    }
+    await this.syncUrl(true);
+    if (team && load === this.listLoad) void this.select(team);
   }
 
   retryLoad(): void {
@@ -298,11 +574,15 @@ export class AdminApplicationsComponent {
       select.value = this.seasonId() ?? '';
       return;
     }
+    this.openSeason(select.value);
+  }
+
+  private openSeason(seasonId: string, teamId: string | null = null): void {
     this.clearSeason();
-    this.seasonId.set(select.value);
+    this.seasonId.set(seasonId);
     // So trying again after a failed load doesn't reopen the last season's team.
-    this.syncUrl();
-    void this.loadList(select.value);
+    if (!teamId) void this.syncUrl(true);
+    void this.loadList(seasonId, teamId);
   }
 
   setFilter<K extends keyof ReviewFilters>(key: K, value: ReviewFilters[K]): void {
@@ -312,10 +592,219 @@ export class AdminApplicationsComponent {
       // A new question means its old option no longer applies.
       ...(key === 'questionKey' && { optionValue: '' }),
     }));
+    this.arrange();
   }
 
   clearFilters(): void {
     this.filters.set(EMPTY_FILTERS);
+    this.arrange();
+  }
+
+  // --- The sheets ---------------------------------------------------------------
+
+  /** Puts the rows in order. Only what the reviewer does calls this, so rows never jump away. */
+  private arrange(): void {
+    const rows = this.allRows();
+    const shown = this.filtered().shown.flatMap(({ board }) => rows.get(board.teamId) ?? []);
+    const sorted = sortRows(shown, this.sort(), this.allColumns()).map((row) => row.board.teamId);
+    const picks = this.sheet().id === 'skill' && this.tickedFirst() ? this.picks() : [];
+    const ticked = sorted.filter((id) => picks.includes(id));
+    this.arranged.set({
+      ids: [...ticked, ...sorted.filter((id) => !picks.includes(id))],
+      known: new Set(rows.keys()),
+      ticked,
+    });
+  }
+
+  private change(settings: Partial<SheetSettings>): void {
+    this.settings.update((before) => ({ ...before, ...settings }));
+    saveSettings(this.settings());
+  }
+
+  openSheet(sheet: SheetId): void {
+    this.change({ sheet });
+    this.sort.set(this.defaultSort());
+    this.arrange();
+    this.sheetView()?.scrollTo({ left: 0, top: 0 });
+  }
+
+  /** The sheet's own order, or the team's name if that column is hidden. */
+  private defaultSort(): Sort {
+    const { sort } = this.sheet();
+    return this.columns().some((column) => column.key === sort.key) ? sort : { key: 'name', direction: 1 };
+  }
+
+  sortBy(key: string): void {
+    const { key: current, direction } = this.sort();
+    const first = this.allColumns().find((column) => column.key === key)?.first ?? 1;
+    this.sort.set({ key, direction: key !== current ? first : direction === 1 ? -1 : 1 });
+    this.arrange();
+  }
+
+  setHideRejected(hideRejected: boolean): void {
+    this.change({ hideRejected });
+    this.arrange();
+  }
+
+  setTickedFirst(on: boolean): void {
+    this.tickedFirst.set(on);
+    this.arrange();
+    this.sheetView()?.scrollTo({ left: 0, top: 0 });
+  }
+
+  isShown(column: Column): boolean {
+    return this.columns().includes(column);
+  }
+
+  showColumn(column: Column, on: boolean): void {
+    const sheet = this.sheet();
+    // From what was saved, not what's shown: another season's questions stay chosen.
+    const chosen = this.settings().columns[sheet.id] ?? sheet.columns;
+    this.setColumns(on ? [...chosen, column.key] : chosen.filter((key) => key !== column.key));
+  }
+
+  resetColumns(): void {
+    this.setColumns(null);
+  }
+
+  private setColumns(columns: string[] | null): void {
+    this.change({ columns: { ...this.settings().columns, [this.sheet().id]: columns } });
+    const { key } = this.sort();
+    if (key !== 'name' && !this.columns().some((column) => column.key === key)) {
+      this.sort.set(this.defaultSort());
+      this.arrange();
+    }
+  }
+
+  /** Closes the column menu on a click elsewhere or Escape. */
+  @HostListener('document:click', ['$event'])
+  @HostListener('document:keydown.escape', ['$event'])
+  closeColumnMenu(event: Event): void {
+    const menu = this.columnMenu()?.nativeElement;
+    if (!menu?.open) return;
+    if (event.type === 'click' && menu.contains(event.target as Node)) return;
+    menu.open = false;
+    if (event.type !== 'click') menu.querySelector('summary')?.focus();
+  }
+
+  toggleRow(teamId: string): void {
+    this.expanded.update((expanded) => {
+      const next = new Set(expanded);
+      if (!next.delete(teamId)) next.add(teamId);
+      return next;
+    });
+  }
+
+  // --- Comparing -----------------------------------------------------------------
+
+  pick(teamId: string, on: boolean): void {
+    this.picks.update((picks) => (on ? [...picks.filter((id) => id !== teamId), teamId] : picks.filter((id) => id !== teamId)));
+    this.pickNotice.set(null);
+    this.compareProblem.set(null);
+  }
+
+  clearPicks(): void {
+    this.picks.set([]);
+    this.compareProblem.set(null);
+    this.pickNotice.set(null);
+    this.arranged.update((arranged) => ({ ...arranged, ticked: [] }));
+  }
+
+  compare(): void {
+    // The button stays usable and says what's missing (docs/adr/0002).
+    if (this.picks().length < 2) {
+      this.compareProblem.set('Tick at least one more team to compare.');
+      return;
+    }
+    this.leaveSheet();
+    this.comparing.set(true);
+    void this.syncUrl();
+    this.focusCompareTitle();
+  }
+
+  /** From the comparison to the sheet. */
+  closeCompare(): void {
+    this.comparing.set(false);
+    void this.syncUrl();
+    this.showSheetAgain();
+  }
+
+  removeFromComparison(teamId: string): void {
+    this.pick(teamId, false);
+    if (this.picks().length < 2) this.closeCompare();
+  }
+
+  /** Unticks teams that have dropped out, and says so. */
+  private unpickDropped(rows: ReviewBoardRow[]): void {
+    const active = new Set(rows.map((row) => row.teamId));
+    const gone = this.picks().filter((id) => !active.has(id));
+    if (gone.length === 0) return;
+    const names = gone.map((id) => this.applications().find((application) => application.teamId === id)?.teamName ?? 'A team');
+    this.picks.update((picks) => picks.filter((id) => active.has(id)));
+    this.pickNotice.set(
+      `${names.join(', ')} dropped out of the season, so ${gone.length === 1 ? "it's" : "they're"} no longer ticked to compare.`,
+    );
+    if (this.comparing() && this.picks().length < 2) {
+      this.comparing.set(false);
+      void this.syncUrl(true);
+      this.showSheetAgain();
+    }
+  }
+
+  /** A comment or review for a team that has dropped out can't be saved, or reached. One being saved may still make it. */
+  private dropDrafts(rows: ReviewBoardRow[]): void {
+    const active = new Set(rows.map((row) => row.teamId));
+    const names = (ids: string[]) =>
+      ids.map((id) => this.applications().find((application) => application.teamId === id)?.teamName ?? 'A team').join(', ');
+    const notices: string[] = [];
+    const comments = this.drafts.teams().filter((id) => !active.has(id));
+    if (comments.length > 0) {
+      for (const id of comments) this.drafts.drop(id);
+      notices.push(
+        `${names(comments)} dropped out of the season, so the comment${comments.length === 1 ? '' : 's'} you were writing there couldn't be posted.`,
+      );
+    }
+    const reviews = this.failedReviews().map(({ teamId }) => teamId).filter((id) => !active.has(id));
+    if (reviews.length > 0) {
+      for (const id of reviews) this.forgetReview(id);
+      notices.push(`${names(reviews)} dropped out of the season, so your review${reviews.length === 1 ? '' : 's'} there couldn't be saved.`);
+    }
+    if (notices.length > 0) this.draftNotice.set(notices.join(' '));
+  }
+
+  /** Remembers the place in the sheet, on the way to something else. */
+  private leaveSheet(): void {
+    const sheet = this.sheetView();
+    if (sheet) this.leftSheet = { scroll: sheet.scrollPosition(), page: window.scrollY };
+  }
+
+  /** From the comparison, back to the same place in the sheet. */
+  private showSheetAgain(): void {
+    const left = this.leftSheet;
+    if (!left) return;
+    this.returnTo = left.page;
+    afterNextRender(
+      () => {
+        this.sheetView()?.scrollTo(left.scroll);
+        window.scrollTo(0, left.page);
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** So keyboard and screen reader users start at the top of what just opened. */
+  private focusCompareTitle(): void {
+    this.focusWhenLost(() => this.compareTitle()?.nativeElement);
+  }
+
+  /** Not away from something already in use: only once what was pressed is gone. */
+  private focusWhenLost(target: () => HTMLElement | undefined): void {
+    afterNextRender(
+      () => {
+        if (document.activeElement === document.body) target()?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   private startLive(): void {
@@ -330,10 +819,31 @@ export class AdminApplicationsComponent {
   }
 
   private onBoard(rows: ReviewBoardRow[]): void {
-    this.board.set(rows);
+    const before = new Map(this.board()?.map((row) => [row.teamId, row]));
+    this.unpickDropped(rows);
+    this.dropDrafts(rows);
+    // Every team comes again on each change: the ones that didn't change keep their row.
+    this.board.set(
+      rows.map((row) => {
+        const old = before.get(row.teamId);
+        return old && JSON.stringify(old) === JSON.stringify(row) ? old : row;
+      }),
+    );
+    const active = new Set(rows.map((row) => row.teamId));
+    this.applicationReloads.keepOnly(active);
+    const { newTeams, behind } = this.merged();
     // Wait a moment: several teams can change at once near a deadline.
-    if (this.merged().outOfDate) this.scheduleRefresh(1500);
+    if (newTeams || behind.length > MANY_TEAMS) this.scheduleRefresh(1500);
+    else this.loadBehind();
+    this.comments.follow(rows);
     this.refreshOpenApplication();
+  }
+
+  /** Loads only the applications that changed since the page got them. */
+  private loadBehind(): void {
+    for (const row of this.merged().behind) {
+      this.applicationReloads.ask(row.teamId, `${row.reviewedAt} ${row.lastChange?.at}`);
+    }
   }
 
   private scheduleRefresh(wait: number): void {
@@ -347,7 +857,8 @@ export class AdminApplicationsComponent {
     if (this.refreshTimer) clearTimeout(this.refreshTimer);
     this.refreshTimer = null;
     this.refreshFailures = 0;
-    this.refreshError.set(null);
+    this.listError.set(null);
+    this.applicationReloads.clear();
   }
 
   retryRefresh(): void {
@@ -362,38 +873,100 @@ export class AdminApplicationsComponent {
     const result = await this.api.list(this.seasonId());
     if (load !== this.listLoad || refresh !== this.refreshLoad) return;
     if (!result.ok) {
-      const wait = REFRESH_RETRY_MS[this.refreshFailures++];
+      const wait = RETRY_MS[this.refreshFailures++];
       if (wait) this.scheduleRefresh(wait);
-      else this.refreshError.set(result.error);
+      else this.listError.set(result.error);
       return;
     }
     this.refreshFailures = 0;
-    this.refreshError.set(null);
+    this.listError.set(null);
     // A reload already waiting stays: it's for a change this answer may have missed.
     this.applications.set(result.data.applications);
     this.forms.set(result.data.forms);
     this.seasons.set(result.data.seasons);
+    // A team can have changed again since this was read.
+    this.loadBehind();
   }
 
   // --- Opening an application ---------------------------------------------------
 
+  /** Opens a team's application, or moves the modal to it: Back closes it either way. */
   async select(teamId: string): Promise<void> {
-    if (teamId === this.selectedTeamId() || !this.canLeave()) return;
-    this.closeDetail();
-    this.selectedTeamId.set(teamId);
-    this.syncUrl();
-    await this.loadDetail();
+    if (teamId === this.selectedTeamId() || !this.canLeaveApplication()) return;
+    const moving = !!this.selectedTeamId();
+    const opened = this.openTeam(teamId);
+    void this.syncUrl(moving);
+    await opened;
   }
 
-  close(): void {
-    if (!this.canLeave()) return;
+  private async openTeam(teamId: string): Promise<void> {
+    if (!this.selectedTeamId()) this.pageBehind = window.scrollY;
     this.closeDetail();
-    this.syncUrl();
+    this.selectedTeamId.set(teamId);
+    const left = this.leftReviews()[teamId];
+    if (left) await this.reopenReview(teamId, left);
+    else await this.loadDetail();
+    // Next is gone at the last team, and so on.
+    if (this.selectedTeamId() === teamId) this.focusWhenLost(() => this.applicationTitle()?.nativeElement);
+  }
+
+  /** As if the application had stayed open: Reload brings in anything newer. */
+  private async reopenReview(teamId: string, { detail, draft, failure }: LeftReview): Promise<void> {
+    this.forgetReview(teamId);
+    this.detail.set(detail);
+    this.draft.set(draft);
+    if (failure) this.showSaveFailure(failure);
+    else this.saving.set(true);
+    const activity = this.loadActivity();
+    this.refreshOpenApplication();
+    await activity;
+  }
+
+  private forgetReview(teamId: string): void {
+    this.leftReviews.update(({ [teamId]: _, ...others }) => others);
+  }
+
+  /** The notice is the only way back to a refused review, so it goes with it. */
+  discardReview(teamId: string): void {
+    if (confirm(`Discard the review of ${this.nameOf(teamId)} that wasn't saved?`)) this.forgetReview(teamId);
+  }
+
+  private nameOf(teamId: string): string {
+    return this.allRows().get(teamId)?.board.teamName ?? 'a team';
+  }
+
+  /** Closes the modal, leaving the sheet or comparison as it was. */
+  close(): void {
+    const teamId = this.selectedTeamId();
+    if (!teamId || !this.canLeaveApplication()) return;
+    this.closeModal(teamId);
+    // Its own entry goes too, so Back doesn't open it again.
+    if (this.isOverPage()) this.location.back();
+    else void this.syncUrl(true);
+  }
+
+  private closeModal(teamId: string): void {
+    this.returnTo = window.scrollY;
+    this.closeDetail();
+    afterNextRender(() => (this.sheetView() ?? this.compareView())?.focusTeam(teamId), { injector: this.injector });
+  }
+
+  /** Whether the entry before this one in the browser's history is this page without the application. */
+  private isOverPage(): boolean {
+    return !!(this.location.getState() as { overPage?: boolean } | null)?.overPage;
   }
 
   private closeDetail(): void {
     this.selection++;
+    const teamId = this.selectedTeamId();
+    if (teamId && !this.drafts.of(teamId)?.saving) this.drafts.drop(teamId);
+    const [detail, draft] = [this.detail(), this.draft()];
+    if (teamId && detail && draft && this.saving()) {
+      this.leftReviews.update((left) => ({ ...left, [teamId]: { detail, draft, failure: null } }));
+    }
     this.selectedTeamId.set(null);
+    // Forgets it now, so the same team opened again starts afresh.
+    this.place();
     this.detail.set(null);
     this.detailLoading.set(false);
     this.detailError.set(null);
@@ -404,9 +977,55 @@ export class AdminApplicationsComponent {
     this.draft.set(null);
     this.saving.set(false);
     this.clearSaveState();
-    this.commentText.set('');
-    this.commentSaving.set(false);
     this.commentError.set(null);
+  }
+
+  /** Follows the address when something else changed it: Back, Forward or a link. */
+  private onAddress(params: ParamMap): void {
+    if (this.loading()) {
+      const { season: loadingSeason } = this.loadingFor;
+      const season = params.get('season') ?? loadingSeason;
+      const team = params.get('team');
+      if (season && season !== loadingSeason) this.openSeason(season, team);
+      else this.loadingFor.team = team;
+      return;
+    }
+    const current = this.seasonId();
+    if (!current) return;
+    const season = params.get('season') ?? current;
+    const team = params.get('team');
+    const comparing = params.has('compare') && this.picks().length > 1;
+    // Its ticks are gone. Left in the address, it would open the comparison once other teams are ticked.
+    const clearCompare = () => {
+      if (params.has('compare') && !comparing) void this.syncUrl(true);
+    };
+    if (season === current && team === this.selectedTeamId() && comparing === this.comparing()) {
+      clearCompare();
+      return;
+    }
+    if (season !== current ? !this.canLeave() : !this.canLeaveApplication()) {
+      void this.syncUrl();
+      return;
+    }
+    if (season !== current) {
+      this.openSeason(season, team);
+      return;
+    }
+    const before = this.selectedTeamId();
+    if (team && team !== before) {
+      const opened = this.openTeam(team);
+      this.comparing.set(comparing);
+      void opened;
+      clearCompare();
+      return;
+    }
+    if (before && !team) this.closeModal(before);
+    clearCompare();
+    if (comparing === this.comparing()) return;
+    if (comparing) this.leaveSheet();
+    this.comparing.set(comparing);
+    if (comparing) this.focusCompareTitle();
+    else this.showSheetAgain();
   }
 
   /** Loads the open application as it is now. What the reviewer has changed in the form stays. */
@@ -444,12 +1063,16 @@ export class AdminApplicationsComponent {
     this.draft.set(before && draft ? rebaseDraft(draft, draftOf(before.application), now) : now);
     this.detail.set(detail);
     // The list shows it too, at once: the live board can be a moment behind.
+    this.showInList(detail.application, board);
+  }
+
+  private showInList(opened: OpenedApplication, board: ReviewBoardRow): void {
     this.board.update((rows) => rows && rows.map((row) => (row.teamId === board.teamId ? board : row)));
     this.applications.update((applications) =>
-      applications.map((application) =>
-        application.teamId === detail.application.teamId ? detail.application : application,
-      ),
+      applications.map((application) => (application.teamId === opened.teamId ? opened : application)),
     );
+    // What's open can be older than what the list had.
+    this.loadBehind();
   }
 
   /** The history and comments are always current: they never change what a reviewer is deciding on. */
@@ -467,6 +1090,7 @@ export class AdminApplicationsComponent {
     }
     this.activityError.set(null);
     this.activity.set({ history: history.data, comments: comments.data });
+    this.comments.set(teamId, comments.data);
     if (this.live().state !== 'live') {
       this.setCommentCount(teamId, comments.data.filter((comment) => !comment.deletedAt).length);
     }
@@ -509,7 +1133,7 @@ export class AdminApplicationsComponent {
     if (!current()) return;
     if (!latest.ok) {
       this.requestError.set(latest.error);
-      const wait = REFRESH_RETRY_MS[failures];
+      const wait = RETRY_MS[failures];
       if (wait) setTimeout(() => current() && void this.refreshOpenRequest(teamId, failures + 1), wait);
       return;
     }
@@ -525,18 +1149,32 @@ export class AdminApplicationsComponent {
 
   // --- Leaving with unsaved changes ----------------------------------------------
 
-  private unsaved(): boolean {
-    return this.changes().length > 0 || !!this.commentText().trim();
+  private unsavedApplication(): boolean {
+    const teamId = this.selectedTeamId();
+    // A review or comment being saved isn't lost by leaving.
+    return (this.changes().length > 0 && !this.saving()) || (!!teamId && this.drafts.unposted(teamId));
   }
 
-  /** Asks before throwing away an unsaved review or comment. */
+  /** Asks before throwing away the open application's unsaved review or comment. */
+  private canLeaveApplication(): boolean {
+    return !this.unsavedApplication() || confirm("You haven't saved your changes to this application. Leave them?");
+  }
+
+  /** Whether a review is being saved, or was refused after its application closed. */
+  private reviewsLeft(): boolean {
+    return this.saving() || Object.keys(this.leftReviews()).length > 0;
+  }
+
+  /** Asks before throwing away anything unsaved on the page, comments in the sheet included. */
   canLeave(): boolean {
-    return !this.unsaved() || confirm("You haven't saved your changes to this application. Leave them?");
+    if (this.unsavedApplication()) return this.canLeaveApplication();
+    if (this.reviewsLeft()) return confirm("A review you made isn't saved yet. Leave it?");
+    return !this.drafts.written() || confirm("You haven't posted a comment you wrote. Leave it?");
   }
 
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.unsaved()) event.preventDefault();
+    if (this.unsavedApplication() || this.reviewsLeft() || this.drafts.written()) event.preventDefault();
   }
 
   // --- Review ------------------------------------------------------------------------
@@ -555,7 +1193,6 @@ export class AdminApplicationsComponent {
   private clearSaveProblems(): void {
     this.saveError.set(null);
     this.confirmPlayers.set(null);
-    this.showScoreProblem.set(false);
   }
 
   /** What Save does now: a review, just the flag, or confirming the review after the team changed something. */
@@ -571,22 +1208,18 @@ export class AdminApplicationsComponent {
     const draft = this.draft();
     if (!detail || !draft || this.saving()) return;
     this.clearSaveState();
-    if (scoreProblem(draft)) {
-      this.showScoreProblem.set(true);
-      this.scoreInput()?.nativeElement.focus();
-      return;
-    }
     const { application } = detail;
     const changes = this.changes();
     if (changes.length === 0 && !application.changesSinceReview) {
       this.saveError.set({
-        message: "There's nothing to save yet. Change the status, score, notes or flag first.",
+        message: "There's nothing to save yet. Change the status, notes or flag first.",
         conflict: false,
       });
       return;
     }
 
-    const selection = this.selection;
+    const { teamId } = application;
+    const load = this.listLoad;
     const flagOnly = changes.length === 1 && changes[0] === 'revisit';
     this.saving.set(true);
     const result = flagOnly
@@ -595,7 +1228,8 @@ export class AdminApplicationsComponent {
           application.teamId,
           {
             reviewStatus: draft.reviewStatus,
-            vesaAffinityScore: scoreOf(draft),
+            // The page doesn't show the score, and a review must not lose it.
+            vesaAffinityScore: application.vesaAffinityScore,
             reviewNotes: draft.notes.trim() || null,
             revisitAfterPlacements: draft.reviewStatus === 'pending' && draft.revisit,
           },
@@ -606,30 +1240,37 @@ export class AdminApplicationsComponent {
           },
           confirmPlayersOnOtherTeams,
         );
-    if (selection !== this.selection) return;
+    // Another season, or signed out.
+    if (load !== this.listLoad) return;
+    const failure: SaveFailure | null = result.ok
+      ? null
+      : {
+          error: [result.error, ...(result.problems ?? [])].join(' '),
+          conflict: result.status === 409,
+          confirmPlayers: result.playersOnOtherTeams ?? null,
+        };
+    if (teamId !== this.selectedTeamId()) {
+      // Closed while it saved: the sheet still shows it.
+      if (result.ok) {
+        this.forgetReview(teamId);
+        const saved = this.withResult(application, result.data, flagOnly);
+        this.showInList(saved, this.savedRow(saved, flagOnly, this.allRows().get(teamId)?.board));
+      } else {
+        this.leftReviews.update((left) => ({ ...left, [teamId]: { ...left[teamId], failure } }));
+        const rows = this.board();
+        if (rows) this.dropDrafts(rows);
+      }
+      return;
+    }
     this.saving.set(false);
     if (!result.ok) {
-      if (result.playersOnOtherTeams) {
-        this.confirmPlayers.set(result.playersOnOtherTeams);
-      } else {
-        this.saveError.set({
-          message: [result.error, ...(result.problems ?? [])].join(' '),
-          conflict: result.status === 409,
-        });
-      }
+      this.showSaveFailure(failure!);
       return;
     }
     // The change request may have moved while this saved.
     const current = this.detail() ?? detail;
-    const saved: OpenedApplication = {
-      ...current.application,
-      ...result.data,
-      // A review covers everything the team had changed.
-      changesSinceReview: flagOnly ? current.application.changesSinceReview : null,
-    };
-    // Without the live board, the list shows this row.
-    saved.board = this.withSave(saved.board, saved, flagOnly);
-    this.showDetail({ ...current, application: saved }, this.savedRow(saved, flagOnly));
+    const saved = this.withResult(current.application, result.data, flagOnly);
+    this.showDetail({ ...current, application: saved }, this.savedRow(saved, flagOnly, this.row()));
     // A reload under way may have read the application before this save.
     if (this.detailLoading()) void this.loadDetail();
     this.savedMessage.set(
@@ -641,6 +1282,11 @@ export class AdminApplicationsComponent {
     if (this.live().state !== 'live') void this.loadActivity();
   }
 
+  private showSaveFailure({ error, conflict, confirmPlayers }: SaveFailure): void {
+    if (confirmPlayers) this.confirmPlayers.set(confirmPlayers);
+    else this.saveError.set({ message: error, conflict });
+  }
+
   /** Who made the review the form shows: only a name that goes with its time. */
   readonly lastReviewer = computed(() => {
     const application = this.detail()?.application;
@@ -648,9 +1294,21 @@ export class AdminApplicationsComponent {
     return [application.board, this.row()].find((row) => sameInstant(row?.reviewedAt, application.reviewedAt))?.reviewedBy ?? null;
   });
 
-  /** The list row after a save: the row as it is now, with only what the save changed. */
-  private savedRow(saved: OpenedApplication, flagOnly: boolean): ReviewBoardRow {
-    const row = this.row() ?? saved.board;
+  /** The application with what a save answered. */
+  private withResult(application: OpenedApplication, result: Partial<OpenedApplication>, flagOnly: boolean): OpenedApplication {
+    const saved: OpenedApplication = {
+      ...application,
+      ...result,
+      // A review covers everything the team had changed.
+      changesSinceReview: flagOnly ? application.changesSinceReview : null,
+    };
+    // Without the live board, the list shows this row.
+    return { ...saved, board: this.withSave(saved.board, saved, flagOnly) };
+  }
+
+  /** The list row after a save: `row` as it is now, with only what the save changed. */
+  private savedRow(saved: OpenedApplication, flagOnly: boolean, row: ReviewBoardRow | null = saved.board): ReviewBoardRow {
+    row ??= saved.board;
     // The live board already has this review, or a later one.
     if (!flagOnly && row.reviewedAt && saved.reviewedAt && Date.parse(row.reviewedAt) >= Date.parse(saved.reviewedAt)) {
       return row;
@@ -681,26 +1339,16 @@ export class AdminApplicationsComponent {
 
   // --- Comments --------------------------------------------------------------------------
 
+  writeComment(text: string): void {
+    const teamId = this.selectedTeamId();
+    if (teamId) this.drafts.write(teamId, text);
+  }
+
   async addComment(): Promise<void> {
     const teamId = this.selectedTeamId();
-    if (!teamId || this.commentSaving()) return;
-    const body = this.commentText().trim();
-    if (!body) {
-      this.commentError.set('Write a comment first');
-      return;
-    }
-    this.commentSaving.set(true);
+    // An earlier delete's error would look like this comment's.
     this.commentError.set(null);
-    const selection = this.selection;
-    const result = await this.api.addComment(teamId, body);
-    if (selection !== this.selection) return;
-    this.commentSaving.set(false);
-    if (!result.ok) {
-      this.commentError.set([result.error, ...(result.problems ?? [])].join(' '));
-      return;
-    }
-    this.commentText.set('');
-    this.showComment(result.data);
+    if (teamId) await this.drafts.post(teamId);
   }
 
   onCommentKey(event: KeyboardEvent): void {
@@ -710,17 +1358,72 @@ export class AdminApplicationsComponent {
     }
   }
 
+  /** Starts a comment with a question, to say what it's about. */
+  commentOn(question: string): void {
+    const text = this.commentDraft()?.text.trimEnd();
+    if (this.commentDraft()?.saving) return;
+    this.writeComment(`${text ? `${text}\n\n` : ''}${question}: `);
+    const goToEnd = () => {
+      const box = this.commentBox()?.nativeElement;
+      box?.focus();
+      box?.setSelectionRange(box.value.length, box.value.length);
+    };
+    // Forms fill the box in just after it's drawn.
+    afterNextRender(() => setTimeout(goToEnd), { injector: this.injector });
+  }
+
+  /** The team's row says so, but it can be filtered out, scrolled away or behind another application. */
+  private onCommentFailed(teamId: string): void {
+    const rows = this.board();
+    if (rows && !rows.some((row) => row.teamId === teamId)) {
+      this.dropDrafts(rows);
+      return;
+    }
+    const draft = this.drafts.of(teamId);
+    if (!draft || teamId === this.selectedTeamId()) return;
+    afterNextRender(
+      () => {
+        const errors = this.host.nativeElement.querySelectorAll<HTMLElement>('[data-failed-comment]');
+        if (this.inSight([...errors].find((error) => error.dataset['failedComment'] === teamId))) return;
+        this.unseenFailures.update((failures) => [...failures.filter((failure) => failure.teamId !== teamId), { teamId, draft }]);
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private inSight(element?: Element): boolean {
+    if (!element) return false;
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  }
+
+  dismissFailedComments(): void {
+    this.unseenFailures.set([]);
+  }
+
+  /** Shows a comment just posted or deleted, whatever is open by now. */
+  private onCommentChange(comment: LeagueApplicationComment): void {
+    const { teamId } = comment;
+    this.comments.put(comment);
+    if (teamId === this.selectedTeamId()) {
+      this.showComment(comment);
+    } else if (this.live().state !== 'live') {
+      const before = this.allRows().get(teamId)?.board.commentCount ?? 0;
+      const count = before + (comment.deletedAt ? -1 : 1);
+      this.setCommentCount(teamId, this.comments.of(teamId)?.length ?? Math.max(0, count));
+    }
+  }
+
   async deleteComment(commentId: string): Promise<void> {
     if (!confirm('Delete this comment? Other reviewers will see that you deleted one.')) return;
     const selection = this.selection;
-    const result = await this.api.deleteComment(commentId);
-    if (selection !== this.selection) return;
-    if (!result.ok) {
-      this.commentError.set(result.error);
-      return;
-    }
+    const load = this.listLoad;
     this.commentError.set(null);
-    this.showComment(result.data);
+    const result = await this.api.deleteComment(commentId);
+    // Another season, or signed out.
+    if (load !== this.listLoad) return;
+    if (!result.ok && selection === this.selection) this.commentError.set(result.error);
+    if (result.ok) this.onCommentChange(result.data);
   }
 
   /** Puts a new or just-deleted comment in the thread; the live board may have already. */
@@ -767,11 +1470,18 @@ export class AdminApplicationsComponent {
       : null;
   });
 
-  private syncUrl(): void {
-    void this.router.navigate([], {
+  /** Puts what's open in the address. `replace` when Back shouldn't come back to it. */
+  private syncUrl(replace = false): Promise<boolean> {
+    return this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { season: this.seasonId(), team: this.selectedTeamId() },
-      replaceUrl: true,
+      queryParams: { season: this.seasonId(), team: this.selectedTeamId(), compare: this.comparing() ? 1 : null },
+      replaceUrl: replace,
+      // For isOverPage; an application's entry always follows one without it.
+      state: this.selectedTeamId() ? { overPage: true } : undefined,
     });
   }
+}
+
+function sameRow(a: SheetRow, b: SheetRow): boolean {
+  return a.application === b.application && a.board === b.board && a.signup === b.signup && a.comments === b.comments && a.form === b.form;
 }
