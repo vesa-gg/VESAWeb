@@ -386,7 +386,7 @@
     }
 
     @if (layout()) {
-      <div class="board" [class.frozen]="published()">
+      <div class="board">
         <!-- Teams that aren't in a lobby -->
         <section
           class="column pool"
@@ -459,14 +459,14 @@
               </header>
               <div class="cards">
                 @for (card of lobby.cards; track card.team.teamId) {
-                  @if (hintAt(column, card)) {
+                  @if (marker()?.lobbyId === column.lobbyId && marker()?.before === card.team.teamId) {
                     <div class="marker"></div>
                   }
                   <ng-container *ngTemplateOutlet="cardTpl; context: { card, column }" />
                 } @empty {
                   <p class="empty">{{ column.cards.length > 0 && filter() ? 'No match' : published() ? 'No teams' : 'Drop teams here' }}</p>
                 }
-                @if (hintAt(column, null)) {
+                @if (marker()?.lobbyId === column.lobbyId && marker()?.before === null) {
                   <div class="marker"></div>
                 }
               </div>
@@ -515,121 +515,20 @@
 </ng-template>
 
 <ng-template #cardTpl let-card="card" let-column="column">
-  <article
-    class="team"
-    [class.held]="!!card.heldBy"
-    [class.mine]="card.heldByMe"
-    [class.pending]="card.pending"
-    [class.dragging]="draggingTeamId() === card.team.teamId"
-    [class.flagged]="flagged(card)"
-    [attr.draggable]="canMove(card)"
-    [attr.aria-label]="card.team.teamName"
+  <app-lobby-card
+    [card]="card"
+    [place]="column?.name ?? listLabel(card)"
+    [movable]="canMove(card)"
+    [dragging]="draggingTeamId() === card.team.teamId"
+    [near]="nearLobby().get(card.team.teamId) ?? null"
+    [canReview]="canReview()"
+    [takesApplications]="!!season()?.takesApplications"
+    [conflictsOpen]="openConflicts().has(card.team.teamId)"
+    (toggleConflicts)="toggleConflicts(card)"
+    (review)="review.select(card.team.teamId)"
+    (openMenu)="openMenu(card, $event)"
     (dragstart)="onDragStart($event, card)"
     (dragend)="onDragEnd()"
     (dragover)="onCardDragOver($event, column, card)"
-  >
-    <div class="row">
-      <span class="name">{{ card.team.teamName }}</span>
-      @if (showElo) {
-        <span class="elo" [title]="eloTitle(card)">{{ elo(card) }}</span>
-      }
-    </div>
-    <div class="players">
-      @for (player of players(card); track $index) {
-        @if (!$first) {
-          <span aria-hidden="true">·</span>
-        }
-        @if (player.url; as url) {
-          <!-- Not draggable itself, so dragging it drags the card. -->
-          <a
-            class="player"
-            [href]="url"
-            target="_blank"
-            rel="noopener noreferrer"
-            draggable="false"
-            [attr.data-full]="player.short === player.name ? null : player.name"
-            [attr.aria-label]="player.name + ' on Overstat (opens in a new tab)'"
-            >{{ player.short }}</a
-          >
-        } @else if (player.short === player.name) {
-          <span class="player">{{ player.name }}</span>
-        } @else {
-          <!-- Focused by a press too, which a phone doesn't do by itself. -->
-          <span #cut class="player" tabindex="0" [attr.data-full]="player.name" (click)="cut.focus()" (keydown.escape)="cut.blur()"
-            ><span aria-hidden="true">{{ player.short }}</span><span class="unseen">{{ player.name }}</span></span
-          >
-        }
-      }
-    </div>
-    @if (conflicts(card); as text) {
-      <!-- Not a <button>: Firefox can't start a drag on one. -->
-      <div
-        class="conflicts"
-        role="button"
-        tabindex="0"
-        [class.open]="openConflicts().has(card.team.teamId)"
-        [attr.aria-expanded]="openConflicts().has(card.team.teamId)"
-        [attr.aria-label]="'Scheduling conflicts: ' + text"
-        [title]="'Scheduling conflicts: ' + text"
-        (click)="toggleConflicts(card)"
-        (keydown.enter)="toggleConflicts(card)"
-        (keydown.space)="toggleConflicts(card); $event.preventDefault()"
-      >
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11v9.5h-11zM2.5 7h11M5.5 2v3M10.5 2v3" /></svg>
-        <span>{{ text }}</span>
-      </div>
-    }
-    <div class="foot">
-      <div class="badges">
-        @if (card.list === 'dropped') {
-          <span class="badge warn">Dropped</span>
-        }
-        @if (card.team.reviewStatus; as status) {
-          <span class="badge" [attr.data-status]="status">{{ statusLabel(card) }}</span>
-        } @else if (season()?.takesApplications) {
-          <span class="badge warn">No application</span>
-        }
-        <span class="badge returning" role="img" [attr.aria-label]="returningLabel(card)">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3 3 6.5 6.5 10M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7" /></svg>{{ card.team.returningPlayers }}
-        </span>
-        @for (division of prevDivisions(card); track division) {
-          <span class="badge" title="Previous season division">{{ division }}</span>
-        }
-        @if (nearLobby(card); as near) {
-          <span class="badge" title="The lobby whose average ELO is closest to this team's">Near {{ near }}</span>
-        }
-      </div>
-      <div class="actions">
-        @if (canReview() && card.team.reviewStatus) {
-          <button
-            type="button"
-            class="review"
-            [attr.data-review]="card.team.teamId"
-            [attr.aria-label]="'Review ' + card.team.teamName"
-            (click)="review.select(card.team.teamId)"
-          >
-            Review
-          </button>
-        }
-        @if (canMove(card)) {
-          <!-- popovertarget opens and closes the menu, after the click has said for which card. -->
-          <button
-            #move
-            type="button"
-            class="move"
-            popovertarget="move-menu"
-            aria-haspopup="menu"
-            [attr.data-move]="card.team.teamId"
-            [attr.aria-label]="'Move ' + card.team.teamName + ', now in ' + (column?.name ?? listLabel(card))"
-            (click)="openMenu(card, move)"
-          >
-            <span>{{ column?.name ?? listLabel(card) }}</span> ▾
-          </button>
-        }
-      </div>
-    </div>
-    @if (card.heldBy) {
-      <div class="holder">{{ card.heldBy }} is moving this</div>
-    }
-  </article>
+  />
 </ng-template>

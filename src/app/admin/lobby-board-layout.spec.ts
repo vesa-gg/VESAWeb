@@ -12,6 +12,7 @@ import {
   exportRows,
   exportTable,
   isPlaceable,
+  liveClaims,
   lobbyCountOptions,
   ordinal,
   roleAssignList,
@@ -145,7 +146,6 @@ describe('buildLayout', () => {
       [placed('gone-placed', 1, 1)],
       [],
       [],
-      NOW,
       'me',
     );
     expect(ids(lists.unsorted)).toEqual(['weak-early', 'no-elo', 'strong-late']);
@@ -164,7 +164,6 @@ describe('buildLayout', () => {
       [placed('c', 2, 1), placed('a', 2, 2)],
       [],
       [],
-      NOW,
       'me',
     );
     expect(lobbies.map((column) => column.name)).toEqual(['Lobby 2', 'Lobby 1']);
@@ -184,7 +183,6 @@ describe('buildLayout', () => {
         { teamId: 'b', lobbyId: 'l1', rank: 0 },
         { teamId: 'a', lobbyId: null, rank: 0 },
       ],
-      NOW,
       'me',
     );
     expect(lobbies[0].cards.map((card) => [card.team.teamId, card.pending])).toEqual([['b', true]]);
@@ -203,12 +201,21 @@ describe('buildLayout', () => {
       claim('b', 'Me', '2026-12-16T05:00:20Z'),
       claim('c', 'Bob', '2026-12-16T04:59:59Z'),
     ];
-    const { lists } = buildLayout(teams, [lobby(1)], [], claims, [], NOW, 'me');
+    const { lists } = buildLayout(teams, [lobby(1)], [], liveClaims(claims, NOW), [], 'me');
     expect(lists.unsorted.slice(0, 3).map((card) => [card.heldBy, card.heldByMe])).toEqual([
       ['Bob', false],
       [null, true],
       [null, false],
     ]);
+  });
+
+  it('keeps the cards that did not change, so only the others are drawn again', () => {
+    const lobbies = [lobby(1)];
+    const first = buildLayout(teams, lobbies, [placed('a', 1, 1), placed('b', 1, 2)], [], [], 'me');
+    const second = buildLayout(teams, lobbies, [placed('a', 1, 1), placed('b', 1, 3)], [], [], 'me', first);
+    expect(second.lobbies[0].cards[0]).toBe(first.lobbies[0].cards[0]);
+    expect(second.lobbies[0].cards[1]).not.toBe(first.lobbies[0].cards[1]);
+    expect(second.lobbies[0].cards[1].rank).toBe(3);
   });
 
   it('suggests the lobby with the closest average ELO, only when ELO is known', () => {
@@ -218,7 +225,6 @@ describe('buildLayout', () => {
       [placed('a', 1, 1), placed('c', 2, 1)],
       [],
       [],
-      NOW,
       'me',
     );
     expect(closestLobby({ combinedElo: 8800 }, lobbies)?.name).toBe('Lobby 1');
@@ -365,7 +371,6 @@ describe('copying lobbies', () => {
     [placed('b', 1, 1), placed('a', 1, 2), placed('c', 2, 1)],
     [],
     [],
-    NOW,
     null,
   );
   const id = (n: number) => `10000000000000000${n}`;

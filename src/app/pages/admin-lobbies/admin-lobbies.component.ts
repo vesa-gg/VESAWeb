@@ -9,6 +9,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -33,6 +34,7 @@ import {
   dropSpot,
   exportTable,
   isPlaceable,
+  liveClaims,
   lobbyCountOptions,
   ordinal,
   plural,
@@ -44,6 +46,7 @@ import {
   toTsv,
   undoableIds,
   type BoardCard,
+  type BoardLayout,
   type LobbyColumn,
   type PendingMove,
   type RoleAssignList,
@@ -53,9 +56,8 @@ import type { SeasonRecord } from '../../admin/season-form';
 import { DIVISIONS, type Division } from '../../admin/season-schedule';
 import { AuthService } from '../../auth/auth.service';
 import { ApplicationReviewComponent } from '../../components/application-review/application-review.component';
-import { REVIEW_STATUS_LABELS } from '../../services/league-application.service';
-import { overstatPlayerUrl } from '../../services/league-signup.service';
 import { LobbyBoardService, type ApiResult } from '../../services/lobby-board.service';
+import { LobbyCardComponent } from './lobby-card.component';
 import { MoveMenuComponent, type MoveTarget } from './move-menu.component';
 import { SidewaysScrollComponent } from './sideways-scroll.component';
 
@@ -71,11 +73,6 @@ type Panel = 'seed' | 'seed-division' | 'publish' | 'export' | 'lobbies' | 'roun
 
 const CLOCK_TICK_MS = 5000;
 
-/** A player's name on a card is cut after this many characters. */
-const NAME_LENGTH = 8;
-
-/** What teams write for an open schedule. Signup saves "Open schedule" when they leave it blank. */
-const OPEN_SCHEDULE = /^(open( schedule)?|none|n\/?a|no( conflicts)?|-)[.!]?$/i;
 /** Stop showing a sent move after this long even if the live board never confirms it. */
 const PENDING_TIMEOUT_MS = 8000;
 
@@ -91,7 +88,7 @@ const PENDING_TIMEOUT_MS = 8000;
  */
 @Component({
   selector: 'app-admin-lobbies',
-  imports: [RouterModule, NgTemplateOutlet, ApplicationReviewComponent, MoveMenuComponent, SidewaysScrollComponent],
+  imports: [RouterModule, NgTemplateOutlet, ApplicationReviewComponent, LobbyCardComponent, MoveMenuComponent, SidewaysScrollComponent],
   providers: [CommentDrafts, OpenApplicationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-lobbies.component.html',
@@ -168,20 +165,28 @@ export class AdminLobbiesComponent {
       ? { ...next, copies: next.copies }
       : null;
   });
-  readonly layout = computed(() => {
-    const board = this.board();
-    const season = this.season();
-    if (!board || !season) return null;
-    return buildLayout(
-      season.teams,
-      board.lobbies,
-      board.placements,
-      board.claims,
-      this.sent(),
-      this.now(),
-      this.auth.session()?.discordId ?? null,
-    );
+  /** The same list until one is made, released or runs out, so the clock alone doesn't lay the board out again. */
+  private readonly claims = computed(() => liveClaims(this.board()?.claims ?? [], this.now()), {
+    equal: (a, b) => a.length === b.length && a.every((claim, i) => claim === b[i]),
   });
+  readonly layout = linkedSignal<{ board: LobbyBoardLive; season: LobbyBoardSeasonTeams } | null, BoardLayout | null>({
+    source: () => {
+      const board = this.board();
+      const season = this.season();
+      return board && season && { board, season };
+    },
+    computation: (shown, previous) =>
+      shown &&
+      buildLayout(
+        shown.season.teams,
+        shown.board.lobbies,
+        shown.board.placements,
+        this.claims(),
+        this.sent(),
+        this.auth.session()?.discordId ?? null,
+        previous?.value,
+      ),
+  }).asReadonly();
   /** The lists beside the board. Without an application form there are only Unsorted and Dropped. */
   readonly lists = computed(() => {
     const layout = this.layout();
@@ -254,6 +259,25 @@ export class AdminLobbiesComponent {
     const groups = [...layout.lobbies.map(({ cards }) => cards), ...Object.values(layout.lists)];
     const cards = groups.find((group) => group.some(({ team }) => team.teamId === teamId));
     return cards ? this.matching(cards).flatMap(({ team }) => (team.reviewStatus ? [team] : [])) : null;
+  });
+
+  /**
+   * Where the drop marker goes: before a team, or at the lobby's end for null.
+   * A spot next to a team the search hides shows at the next team it doesn't.
+   */
+  readonly marker = computed(() => {
+    const hint = this.dropHint();
+    const teamId = this.draggingTeamId();
+    const column = hint && teamId && this.layout()?.lobbies.find(({ lobbyId }) => lobbyId === hint.lobbyId);
+    if (!column) return null;
+    const others = column.cards.filter(({ team }) => team.teamId !== teamId);
+    return { lobbyId: column.lobbyId, before: this.matching(others.slice(hint.index))[0]?.team.teamId ?? null };
+  });
+  /** For teams on the waitlist: the lobby their ELO fits best, as a hint for filling a spot. */
+  readonly nearLobby = computed(() => {
+    const { lists, lobbies } = this.layout() ?? { lists: null, lobbies: [] };
+    const waiting = this.showElo && lists ? lists.waitlist : [];
+    return new Map(waiting.map(({ team }) => [team.teamId, closestLobby(team, lobbies)?.name ?? null]));
   });
 
   private readonly menu = viewChild(MoveMenuComponent);
@@ -579,18 +603,6 @@ export class AdminLobbiesComponent {
   private setHint(lobbyId: string | null, index: number): void {
     const hint = this.dropHint();
     if (!hint || hint.lobbyId !== lobbyId || hint.index !== index) this.dropHint.set({ lobbyId, index });
-  }
-
-  /**
-   * Whether the drop marker goes before this card, or at the end for null. A
-   * spot next to a team the search hides shows at the next team it doesn't.
-   */
-  hintAt(column: LobbyColumn, card: BoardCard | null): boolean {
-    const hint = this.dropHint();
-    if (!this.drag || !hint || hint.lobbyId !== column.lobbyId) return false;
-    const others = column.cards.filter(({ team }) => team.teamId !== this.drag!.teamId);
-    const shown = new Set(this.matching(column.cards));
-    return (others.slice(hint.index).find((other) => shown.has(other)) ?? null) === card;
   }
 
   async onDrop(event: DragEvent, column: LobbyColumn | null): Promise<void> {
@@ -920,55 +932,8 @@ export class AdminLobbiesComponent {
 
   // ---- Display --------------------------------------------------------------
 
-  statusLabel({ team }: BoardCard): string | null {
-    // One word, since cards are narrow. Only this status is longer elsewhere.
-    return team.reviewStatus === 'pending' ? 'Pending' : team.reviewStatus && REVIEW_STATUS_LABELS[team.reviewStatus];
-  }
-
   listLabel(card: BoardCard): string {
     return LIST_LABELS[card.list];
-  }
-
-  elo({ team }: BoardCard): string {
-    if (team.combinedElo === null) return '—';
-    return (team.eloKnown < 3 ? '~' : '') + team.combinedElo.toLocaleString();
-  }
-
-  eloTitle({ team }: BoardCard): string {
-    if (team.eloKnown === 0) return 'No player on this team has an ELO yet';
-    return team.eloKnown < 3
-      ? `Only ${team.eloKnown} of 3 players have an ELO; scaled up to three`
-      : 'Combined ELO of the three players';
-  }
-
-  /** The players' names, cut to fit a card, with their Overstat pages. */
-  players({ team }: BoardCard): { id: string; name: string; short: string; url: string | null }[] {
-    return team.players.map(({ playerId, displayName: name, overstatId }) => {
-      const letters = [...name];
-      return {
-        id: playerId,
-        name,
-        short: letters.length > NAME_LENGTH ? `${letters.slice(0, NAME_LENGTH).join('').trimEnd()}…` : name,
-        url: overstatId ? overstatPlayerUrl(encodeURIComponent(overstatId)) : null,
-      };
-    });
-  }
-
-  prevDivisions({ team }: BoardCard): string[] {
-    const divisions = team.players
-      .map((player) => player.prevSeasonDivision?.trim())
-      .filter((division): division is string => !!division && !/^(n\/?a|none|-)$/i.test(division));
-    return [...new Set(divisions)].map((division) => division.replace(/^Division\s*/i, 'Div '));
-  }
-
-  returningLabel({ team }: BoardCard): string {
-    return plural(team.returningPlayers, 'returning player', 'returning players');
-  }
-
-  /** The team's scheduling conflicts in its own words, or null when it has an open schedule. */
-  conflicts({ team }: BoardCard): string | null {
-    const text = team.teamNoDays?.trim();
-    return text && !OPEN_SCHEDULE.test(text) ? text : null;
   }
 
   toggleConflicts({ team }: BoardCard): void {
@@ -977,17 +942,6 @@ export class AdminLobbiesComponent {
       if (!next.delete(team.teamId)) next.add(team.teamId);
       return next;
     });
-  }
-
-  /** A team in a lobby that dropped or was rejected since: an admin should move it. */
-  flagged(card: BoardCard): boolean {
-    return card.lobbyId !== null && !isPlaceable(card.list);
-  }
-
-  /** For a team on the waitlist: the lobby its ELO fits best, as a hint for filling a spot. */
-  nearLobby(card: BoardCard): string | null {
-    if (!this.showElo || card.lobbyId !== null || card.list !== 'waitlist') return null;
-    return closestLobby(card.team, this.layout()?.lobbies ?? [])?.name ?? null;
   }
 
   ago(iso: string): string {

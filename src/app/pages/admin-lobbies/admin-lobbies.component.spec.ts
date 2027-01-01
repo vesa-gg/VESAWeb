@@ -540,6 +540,28 @@ describe('AdminLobbiesComponent', () => {
     replies[1]();
   });
 
+  it('lets a claim run out on the clock, which alone redraws no cards', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    try {
+      loaded = board({
+        claims: [{ teamId: 'b', claimedByDiscordId: '2', claimedByName: 'Bob', expiresAt: new Date(Date.now() + 12_000).toISOString() }],
+      });
+      await open();
+      const { layout } = fixture.componentInstance;
+      const first = layout()!;
+      expect(card('b').textContent).toContain('Bob is moving this');
+      vi.advanceTimersByTime(5_000);
+      fixture.detectChanges();
+      expect(layout()).toBe(first);
+      vi.advanceTimersByTime(10_000);
+      fixture.detectChanges();
+      expect(card('b').textContent).not.toContain('Bob is moving this');
+      expect(layout()!.lobbies[0].cards[0]).toBe(first.lobbies[0].cards[0]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("switches to another card's menu in one click", async () => {
     await open();
     // jsdom has no popovers: this one acts like the browser's, for these buttons.

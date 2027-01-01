@@ -76,10 +76,16 @@ export function isPlaceable(list: TeamList): boolean {
   return list !== 'rejected' && list !== 'dropped';
 }
 
+/** The claims that haven't run out, apart from the layout so that only this needs the time. */
+export function liveClaims(claims: LobbyClaim[], now: number): LobbyClaim[] {
+  return claims.filter((claim) => new Date(claim.expiresAt).getTime() > now);
+}
+
 /**
  * Where everything sits. `pending` moves are laid over the live placements
  * so a drop shows at once; `rank` there only needs to order the team among
- * its new neighbours.
+ * its new neighbours. Cards that are the same as in the `previous` layout are
+ * the same objects, so only the others are drawn again.
  */
 export function buildLayout(
   teams: LobbyBoardTeam[],
@@ -87,8 +93,8 @@ export function buildLayout(
   placements: LobbyPlacement[],
   claims: LobbyClaim[],
   pending: PendingMove[],
-  now: number,
   myDiscordId: string | null,
+  previous: BoardLayout | null = null,
 ): BoardLayout {
   const where = new Map<string, { lobbyId: string | null; rank: number; pending: boolean }>();
   for (const { teamId, lobbyId, rank } of placements) {
@@ -97,19 +103,18 @@ export function buildLayout(
   for (const { teamId, lobbyId, rank } of pending) {
     where.set(teamId, { lobbyId, rank, pending: true });
   }
-  const liveClaims = new Map(
-    claims.filter((claim) => new Date(claim.expiresAt).getTime() > now).map((claim) => [claim.teamId, claim]),
-  );
+  const claimOf = new Map(claims.map((claim) => [claim.teamId, claim]));
+  const before = new Map(previous ? allCards(previous).map((card) => [card.team.teamId, card]) : []);
 
   const columns: LobbyColumn[] = lobbies.map((lobby) => ({ ...lobby, cards: [], averageElo: null }));
   const columnById = new Map(columns.map((column) => [column.lobbyId, column]));
   const lists: BoardLayout['lists'] = { unsorted: [], waitlist: [], pending: [], rejected: [], dropped: [] };
   for (const team of [...teams].sort(bySignup)) {
     const spot = where.get(team.teamId);
-    const claim = liveClaims.get(team.teamId);
+    const claim = claimOf.get(team.teamId);
     const column = spot?.lobbyId ? columnById.get(spot.lobbyId) : undefined;
     const list = teamList(team);
-    (column?.cards ?? lists[list]).push({
+    const card: BoardCard = {
       team,
       lobbyId: column?.lobbyId ?? null,
       rank: column ? spot!.rank : null,
@@ -117,13 +122,23 @@ export function buildLayout(
       heldBy: claim && claim.claimedByDiscordId !== myDiscordId ? claim.claimedByName : null,
       heldByMe: !!claim && claim.claimedByDiscordId === myDiscordId,
       pending: spot?.pending ?? false,
-    });
+    };
+    const same = before.get(team.teamId);
+    (column?.cards ?? lists[list]).push(same && sameCard(same, card) ? same : card);
   }
   for (const column of columns) {
     column.cards.sort((a, b) => a.rank! - b.rank! || (a.team.teamId < b.team.teamId ? -1 : 1));
     column.averageElo = averageElo(column.cards);
   }
   return { lists, lobbies: columns };
+}
+
+function allCards({ lists, lobbies }: BoardLayout): BoardCard[] {
+  return [...Object.values(lists).flat(), ...lobbies.flatMap((column) => column.cards)];
+}
+
+function sameCard(a: BoardCard, b: BoardCard): boolean {
+  return (Object.keys(b) as (keyof BoardCard)[]).every((key) => a[key] === b[key]);
 }
 
 /**

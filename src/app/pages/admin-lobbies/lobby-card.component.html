@@ -1,0 +1,114 @@
+<article
+  class="team"
+  [class.held]="!!card().heldBy"
+  [class.mine]="card().heldByMe"
+  [class.pending]="card().pending"
+  [class.dragging]="dragging()"
+  [class.flagged]="flagged()"
+  [attr.draggable]="movable()"
+  [attr.aria-label]="card().team.teamName"
+>
+  <div class="row">
+    <span class="name">{{ card().team.teamName }}</span>
+    @if (showElo) {
+      <span class="elo" [title]="eloTitle()">{{ elo() }}</span>
+    }
+  </div>
+  <div class="players">
+    @for (player of players(); track $index) {
+      @if (!$first) {
+        <span aria-hidden="true">·</span>
+      }
+      @if (player.url; as url) {
+        <!-- Not draggable itself, so dragging it drags the card. -->
+        <a
+          class="player"
+          [href]="url"
+          target="_blank"
+          rel="noopener noreferrer"
+          draggable="false"
+          [attr.data-full]="player.short === player.name ? null : player.name"
+          [attr.aria-label]="player.name + ' on Overstat (opens in a new tab)'"
+          >{{ player.short }}</a
+        >
+      } @else if (player.short === player.name) {
+        <span class="player">{{ player.name }}</span>
+      } @else {
+        <!-- Focused by a press too, which a phone doesn't do by itself. -->
+        <span #cut class="player" tabindex="0" [attr.data-full]="player.name" (click)="cut.focus()" (keydown.escape)="cut.blur()"
+          ><span aria-hidden="true">{{ player.short }}</span><span class="unseen">{{ player.name }}</span></span
+        >
+      }
+    }
+  </div>
+  @if (conflicts(); as text) {
+    <!-- Not a <button>: Firefox can't start a drag on one. -->
+    <div
+      class="conflicts"
+      role="button"
+      tabindex="0"
+      [class.open]="conflictsOpen()"
+      [attr.aria-expanded]="conflictsOpen()"
+      [attr.aria-label]="'Scheduling conflicts: ' + text"
+      [title]="'Scheduling conflicts: ' + text"
+      (click)="toggleConflicts.emit()"
+      (keydown.enter)="toggleConflicts.emit()"
+      (keydown.space)="toggleConflicts.emit(); $event.preventDefault()"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11v9.5h-11zM2.5 7h11M5.5 2v3M10.5 2v3" /></svg>
+      <span>{{ text }}</span>
+    </div>
+  }
+  <div class="foot">
+    <div class="badges">
+      @if (card().list === 'dropped') {
+        <span class="badge warn">Dropped</span>
+      }
+      @if (card().team.reviewStatus; as status) {
+        <span class="badge" [attr.data-status]="status">{{ statusLabel() }}</span>
+      } @else if (takesApplications()) {
+        <span class="badge warn">No application</span>
+      }
+      <span class="badge returning" role="img" [attr.aria-label]="returningLabel()">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3 3 6.5 6.5 10M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7" /></svg>{{ card().team.returningPlayers }}
+      </span>
+      @for (division of prevDivisions(); track division) {
+        <span class="badge" title="Previous season division">{{ division }}</span>
+      }
+      @if (near(); as near) {
+        <span class="badge" title="The lobby whose average ELO is closest to this team's">Near {{ near }}</span>
+      }
+    </div>
+    <div class="actions">
+      @if (canReview() && card().team.reviewStatus) {
+        <button
+          type="button"
+          class="review"
+          [attr.data-review]="card().team.teamId"
+          [attr.aria-label]="'Review ' + card().team.teamName"
+          (click)="review.emit()"
+        >
+          Review
+        </button>
+      }
+      @if (movable()) {
+        <!-- popovertarget opens and closes the menu, after the click has said for which card. -->
+        <button
+          #move
+          type="button"
+          class="move"
+          popovertarget="move-menu"
+          aria-haspopup="menu"
+          [attr.data-move]="card().team.teamId"
+          [attr.aria-label]="'Move ' + card().team.teamName + ', now in ' + place()"
+          (click)="openMenu.emit(move)"
+        >
+          <span>{{ place() }}</span> ▾
+        </button>
+      }
+    </div>
+  </div>
+  @if (card().heldBy) {
+    <div class="holder">{{ card().heldBy }} is moving this</div>
+  }
+</article>
