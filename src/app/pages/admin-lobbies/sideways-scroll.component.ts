@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, afterNextRender, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 
 /** How close to an edge a dragged card starts scrolling, and how fast right at the edge. */
 const EDGE_PX = 70;
@@ -19,21 +19,23 @@ const STEP_MS = 600;
  * A row wider than the screen. Its scrollbar stays at the bottom of the
  * screen, since the row can be much taller than it, and is drawn here because
  * a Mac hides its own. The buttons and arrow keys move one item at a time.
+ *
+ * What happens many times a second is listened to outside Angular's zone:
+ * in a template or host listener, each event would check the whole page again.
+ * The signals it sets still update this one.
  */
 @Component({
   selector: 'app-sideways-scroll',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'onKey($event)' },
   template: `
-    <div #view class="view" (scroll)="measure()">
+    <div #view class="view">
       <div #row class="row"><ng-content /></div>
     </div>
     @if (scrolls()) {
       <div class="bar" role="group" aria-label="Scroll the lobbies">
         <!-- Not disabled at an end: that would drop the keyboard's focus. -->
         <button type="button" aria-label="Previous lobby" [attr.aria-disabled]="atStart()" (click)="step(-1)">‹</button>
-        <div #track class="track" aria-hidden="true" (pointerdown)="onPress($event)" (pointermove)="onSlide($event)"
-          (pointerup)="grab = null" (pointercancel)="grab = null">
+        <div #track class="track" aria-hidden="true" (pointerdown)="onPress($event)">
           <div #thumb class="thumb" [style.width.%]="size()" [style.left.%]="place()"></div>
         </div>
         <button type="button" aria-label="Next lobby" [attr.aria-disabled]="atEnd()" (click)="step(1)">›</button>
@@ -68,6 +70,8 @@ const STEP_MS = 600;
   `],
 })
 export class SidewaysScrollComponent {
+  private readonly zone = inject(NgZone);
+
   /** While something is dragged, holding it near an edge scrolls that way. */
   readonly dragging = input(false);
 
@@ -85,8 +89,6 @@ export class SidewaysScrollComponent {
   readonly size = computed(() => Math.max(8, (this.at().shown / this.at().total) * 100));
   readonly place = computed(() => Math.min(1, Math.max(0, this.at().left / this.most())) * (100 - this.size()));
 
-  /** Where on the thumb it was grabbed, while it's held. */
-  grab: number | null = null;
   /** Where the last step is going, so quick presses add up. */
   private goal: { left: number; until: number } | null = null;
 
@@ -94,18 +96,24 @@ export class SidewaysScrollComponent {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       this.measure();
-      if (typeof ResizeObserver === 'undefined') return;
-      const sizes = new ResizeObserver(() => this.measure());
-      sizes.observe(this.view().nativeElement);
-      sizes.observe(this.row().nativeElement);
-      destroyRef.onDestroy(() => sizes.disconnect());
+      this.zone.runOutsideAngular(() => {
+        const onKey = (event: KeyboardEvent) => this.onKey(event);
+        document.addEventListener('keydown', onKey);
+        destroyRef.onDestroy(() => document.removeEventListener('keydown', onKey));
+        this.view().nativeElement.addEventListener('scroll', () => this.measure());
+        if (typeof ResizeObserver === 'undefined') return;
+        const sizes = new ResizeObserver(() => this.measure());
+        sizes.observe(this.view().nativeElement);
+        sizes.observe(this.row().nativeElement);
+        destroyRef.onDestroy(() => sizes.disconnect());
+      });
     });
     effect((onCleanup) => {
-      if (this.dragging()) onCleanup(this.scrollAtEdges());
+      if (this.dragging()) onCleanup(this.zone.runOutsideAngular(() => this.scrollAtEdges()));
     });
   }
 
-  measure(): void {
+  private measure(): void {
     const { scrollLeft: left, clientWidth: shown, scrollWidth: total } = this.view().nativeElement;
     const now = this.at();
     if (now.left !== left || now.shown !== shown || now.total !== total) this.at.set({ left, shown, total });
@@ -124,7 +132,7 @@ export class SidewaysScrollComponent {
     this.view().nativeElement.scrollTo({ left, behavior: still ? 'instant' : 'smooth' });
   }
 
-  onKey(event: KeyboardEvent): void {
+  private onKey(event: KeyboardEvent): void {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     if (!this.scrolls() || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (this.usesArrows(event.target) || document.querySelector('dialog[open]')) return;
@@ -149,17 +157,23 @@ export class SidewaysScrollComponent {
     event.preventDefault();
     track.setPointerCapture(event.pointerId);
     const onThumb = event.clientX >= thumb.left && event.clientX <= thumb.right;
-    this.grab = onThumb ? event.clientX - thumb.left : thumb.width / 2;
-    this.onSlide(event);
+    const grab = onThumb ? event.clientX - thumb.left : thumb.width / 2;
+    this.slide(event, grab);
+    const held = new AbortController();
+    this.zone.runOutsideAngular(() => {
+      track.addEventListener('pointermove', (move) => this.slide(move, grab), { signal: held.signal });
+      for (const type of ['pointerup', 'pointercancel']) track.addEventListener(type, () => held.abort(), { signal: held.signal });
+    });
   }
 
-  onSlide(event: PointerEvent): void {
+  /** Puts the thumb under the pointer, `grab` pixels from its own left edge. */
+  private slide(event: PointerEvent, grab: number): void {
     const track = this.track()?.nativeElement.getBoundingClientRect();
     const thumb = this.thumb()?.nativeElement.getBoundingClientRect();
-    if (this.grab === null || !track || !thumb) return;
+    if (!track || !thumb) return;
     this.goal = null;
     const room = track.width - thumb.width;
-    if (room > 0) this.view().nativeElement.scrollTo({ left: ((event.clientX - this.grab - track.left) / room) * this.most(), behavior: 'instant' });
+    if (room > 0) this.view().nativeElement.scrollTo({ left: ((event.clientX - grab - track.left) / room) * this.most(), behavior: 'instant' });
   }
 
   /** Returns what stops it. */

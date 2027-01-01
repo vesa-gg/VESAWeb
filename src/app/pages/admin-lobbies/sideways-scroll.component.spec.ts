@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, NgZone, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SidewaysScrollComponent, edgeSpeed } from './sideways-scroll.component';
@@ -15,6 +15,20 @@ import { SidewaysScrollComponent, edgeSpeed } from './sideways-scroll.component'
 class HostComponent {
   readonly items = signal([0, 1, 2, 3, 4]);
   readonly modal = signal(false);
+}
+
+/** Redraws only when something in it says it changed, like the board. */
+@Component({
+  imports: [SidewaysScrollComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `{{ drawn() }}<app-sideways-scroll [dragging]="dragging()" />`,
+})
+class QuietHostComponent {
+  readonly dragging = signal(false);
+  count = 0;
+  drawn(): number {
+    return ++this.count;
+  }
 }
 
 /** Five 260px items, 274px apart, in a 600px view. */
@@ -34,10 +48,11 @@ describe('SidewaysScrollComponent', () => {
     fixture.detectChanges();
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     fixture = TestBed.createComponent(HostComponent);
     document.body.append(fixture.nativeElement);
     fixture.detectChanges();
+    await fixture.whenStable();
     view = query('.view');
     [...query('.row').children].forEach((item, i) => Object.defineProperty(item, 'offsetLeft', { value: 20 + i * 274 }));
     view.scrollTo = vi.fn(({ left }: ScrollToOptions) => {
@@ -88,6 +103,27 @@ describe('SidewaysScrollComponent', () => {
     size(1356);
     expect(query('.bar')).toBeNull();
     expect(press('ArrowRight')).toBe(false);
+  });
+
+  it("doesn't redraw the page it's on for scrolling, keys or a drag", async () => {
+    const quiet = TestBed.createComponent(QuietHostComponent);
+    document.body.append(quiet.nativeElement);
+    quiet.detectChanges();
+    await quiet.whenStable();
+    const frames: boolean[] = [];
+    const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => frames.push(NgZone.isInAngularZone()));
+    quiet.componentInstance.dragging.set(true);
+    quiet.detectChanges();
+    expect(frames.length).toBeGreaterThan(0);
+    expect(frames).not.toContain(true);
+    frame.mockRestore();
+
+    const before = quiet.componentInstance.count;
+    (quiet.nativeElement as HTMLElement).querySelector('.view')!.dispatchEvent(new Event('scroll'));
+    press('a');
+    quiet.detectChanges();
+    expect(quiet.componentInstance.count).toBe(before);
+    quiet.destroy();
   });
 
   it('scrolls faster the nearer a drag is to an edge', () => {
