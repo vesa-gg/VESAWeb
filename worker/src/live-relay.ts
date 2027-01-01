@@ -78,8 +78,9 @@ export function liveRoute(request: Request, url: URL, env: Env, ctx: ExecutionCo
   return new Response(null, { status: 101, webSocket: client });
 }
 
-async function serveLive(
-  client: WebSocket,
+/** Checks the caller once the browser sends its token, then relays until either side closes. */
+export async function serveLive(
+  client: SocketLike,
   page: LivePage,
   subscriptions: LiveSubscription[],
   request: Request,
@@ -87,6 +88,13 @@ async function serveLive(
   env: Env,
   ctx: ExecutionContext,
 ): Promise<void> {
+  // Listened for from the start: a browser that leaves during the waits below
+  // says so only once, before the relay is there to hear it.
+  let gone = false;
+  const onGone = () => (gone = true);
+  client.addEventListener('close', onGone);
+  client.addEventListener('error', onGone);
+
   const token = await firstAuthMessage(client);
   if (!token) {
     closeWith(client, LIVE_CLOSE.unauthorized, 401, 'Sign in first');
@@ -101,6 +109,7 @@ async function serveLive(
       closeWith(client, LIVE_CLOSE.forbidden, 403, page.forbidden);
       return;
     }
+    if (gone) return;
   } catch (err) {
     const status = err instanceof HttpError ? err.status : 502;
     console.error(`${url.pathname} auth failed:`, err);
@@ -121,6 +130,10 @@ async function serveLive(
     closeWith(client, LIVE_CLOSE.upstream, 502, 'Live updates could not be reached');
     return;
   }
+  if (gone) {
+    upstream.close(1000, 'Done');
+    return;
+  }
   const stop = relaySubscriptions(client, upstream, subscriptions, env.NHOST_ADMIN_SECRET!);
 
   const stopRechecks = recheckAccess(client, stop, async () => {
@@ -128,6 +141,7 @@ async function serveLive(
     return authService(env).can({ roleIds }, page.permission);
   });
   client.addEventListener('close', stopRechecks);
+  client.addEventListener('error', stopRechecks);
   upstream.addEventListener('close', stopRechecks);
 }
 
@@ -256,7 +270,12 @@ export function relaySubscriptions(
         return;
       case 'ping':
         upstream.send(JSON.stringify({ type: 'pong' }));
-        client.send(JSON.stringify({ type: 'ping' } satisfies LiveServiceMessage));
+        try {
+          client.send(JSON.stringify({ type: 'ping' } satisfies LiveServiceMessage));
+        } catch {
+          // The browser has gone.
+          stop();
+        }
         return;
       case 'next': {
         const subscription = subscriptions.find(({ id }) => id === message.id);

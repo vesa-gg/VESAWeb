@@ -1,12 +1,29 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LIVE_CLOSE, recheckAccess, relaySubscriptions, type LiveSubscription, type SocketLike } from './live-relay';
+import type { Env } from './env';
+import { LIVE_CLOSE, recheckAccess, relaySubscriptions, serveLive, type LiveSubscription, type SocketLike } from './live-relay';
+
+/** What the Worker waits on before it can relay. Each test says how long. */
+const waits = vi.hoisted(() => ({
+  actorFor: async (): Promise<unknown> => ({ id: '1' }),
+  can: async (): Promise<boolean> => true,
+  rolesFor: async (): Promise<string[]> => [],
+}));
+vi.mock('./me', () => ({
+  actorFor: () => waits.actorFor(),
+  rolesFor: () => waits.rolesFor(),
+  authService: () => ({ can: () => waits.can() }),
+}));
 
 /** A socket the test drives by hand. */
 class FakeSocket implements SocketLike {
   sent: { type: string; [key: string]: unknown }[] = [];
   closed: number | null = null;
+  /** The other side has left, so sending throws. */
+  gone = false;
   private listeners: Record<string, ((event: { data: unknown }) => void)[]> = {};
+  accept(): void {}
   send(data: string): void {
+    if (this.gone) throw new Error('The socket is closed');
     this.sent.push(JSON.parse(data));
   }
   close(code?: number): void {
@@ -77,12 +94,98 @@ describe('relaySubscriptions', () => {
     expect(stopped.upstream.closed).toBe(1000);
   });
 
+  it('stops when a ping finds the browser gone', () => {
+    const { client, upstream } = start();
+    client.gone = true;
+    expect(() => upstream.emit('message', { type: 'ping' })).not.toThrow();
+    expect(upstream.closed).toBe(1000);
+  });
+
   it('tells the browser to reconnect when Hasura fails', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { client, upstream } = start();
     upstream.emit('message', { type: 'next', id: 'teams', payload: { errors: [{ message: 'secret detail' }] } });
     expect(client.sent).toEqual([{ type: 'error', status: 502, error: 'The live connection closed' }]);
     expect(client.closed).toBe(LIVE_CLOSE.upstream);
+  });
+});
+
+describe('serveLive', () => {
+  const env = { NHOST_SUBDOMAIN: 'sub', NHOST_REGION: 'us', NHOST_ADMIN_SECRET: 'secret' } as Env;
+  const url = new URL('https://vesa.gg/live');
+  const page = { permission: 'league_admin', forbidden: 'No', subscriptions: [], badRequest: '' } as const;
+  const rolesFor = vi.fn(async () => [] as string[]);
+  const allow = { actorFor: waits.actorFor, can: waits.can, rolesFor };
+
+  /** Connects and signs in, with Hasura's socket opening as `hasura` says. */
+  const connect = (hasura: (socket: FakeSocket) => Promise<unknown> = async (webSocket) => ({ webSocket })) => {
+    vi.useFakeTimers();
+    const client = new FakeSocket();
+    const upstream = new FakeSocket();
+    const opened = vi.fn(() => hasura(upstream));
+    vi.stubGlobal('fetch', opened);
+    const served = serveLive(client, { ...page, subscriptions: [] }, [], new Request(url), url, env, {} as ExecutionContext);
+    client.emit('message', { type: 'auth', token: 't' });
+    return { client, upstream, opened, served };
+  };
+  /** A wait the test ends itself. */
+  const held = <T>(value: T) => {
+    let release!: () => void;
+    const wait = new Promise<T>((resolve) => (release = () => resolve(value)));
+    return { wait, release };
+  };
+  const leave = (client: FakeSocket) => {
+    client.gone = true;
+    client.emit('close');
+  };
+
+  afterEach(() => {
+    Object.assign(waits, allow);
+    rolesFor.mockClear();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('relays and rechecks roles until the browser leaves', async () => {
+    Object.assign(waits, allow);
+    const { client, upstream, served } = connect();
+    await served;
+    expect(upstream.sent[0]).toMatchObject({ type: 'connection_init' });
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(rolesFor).toHaveBeenCalledTimes(1);
+    leave(client);
+    expect(upstream.closed).toBe(1000);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(['actorFor', 'can'] as const)('never opens Hasura when the browser leaves during %s', async (step) => {
+    const { wait, release } = held(step === 'can' ? true : { id: '1' });
+    Object.assign(waits, allow, { [step]: () => wait });
+    const { client, opened, served } = connect();
+    await vi.advanceTimersByTimeAsync(0);
+    leave(client);
+    release();
+    await served;
+    expect(opened).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(['close', 'error'])("closes Hasura when the browser's %s comes while it opens", async (event) => {
+    Object.assign(waits, allow);
+    const { wait, release } = held(undefined);
+    const { client, upstream, opened, served } = connect(async (webSocket) => {
+      await wait;
+      return { webSocket };
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(opened).toHaveBeenCalled();
+    client.gone = true;
+    client.emit(event);
+    release();
+    await served;
+    expect(upstream.closed).toBe(1000);
+    expect(upstream.sent).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
