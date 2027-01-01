@@ -496,6 +496,14 @@
 
 <app-application-review />
 
+<app-move-menu
+  id="move-menu"
+  [target]="moveTarget()"
+  [anchor]="moving()?.button ?? null"
+  (step)="stepTeam($event)"
+  (move)="moveTeam($event)"
+/>
+
 <ng-template #listTpl let-list="list">
   <div class="cards">
     @for (card of list.cards; track card.team.teamId) {
@@ -546,7 +554,10 @@
         } @else if (player.short === player.name) {
           <span class="player">{{ player.name }}</span>
         } @else {
-          <span class="player" role="img" [attr.data-full]="player.name" [attr.aria-label]="player.name">{{ player.short }}</span>
+          <!-- Focused by a press too, which a phone doesn't do by itself. -->
+          <span #cut class="player" tabindex="0" [attr.data-full]="player.name" (click)="cut.focus()" (keydown.escape)="cut.blur()"
+            ><span aria-hidden="true">{{ player.short }}</span><span class="unseen">{{ player.name }}</span></span
+          >
         }
       }
     </div>
@@ -601,18 +612,19 @@
           </button>
         }
         @if (canMove(card)) {
-          <select
+          <!-- popovertarget opens and closes the menu, after the click has said for which card. -->
+          <button
             #move
+            type="button"
             class="move"
-            [attr.aria-label]="'Move ' + card.team.teamName"
-            title="Move to another lobby"
-            (change)="moveTo(card, move)"
+            popovertarget="move-menu"
+            aria-haspopup="menu"
+            [attr.data-move]="card.team.teamId"
+            [attr.aria-label]="'Move ' + card.team.teamName + ', now in ' + (column?.name ?? listLabel(card))"
+            (click)="moving.set({ teamId: card.team.teamId, button: move })"
           >
-            <option value="" [selected]="card.lobbyId === null">{{ listLabel(card) }}</option>
-            @for (lobby of moveOptions(card); track lobby.lobbyId) {
-              <option [value]="lobby.lobbyId" [selected]="card.lobbyId === lobby.lobbyId">{{ lobby.name }}</option>
-            }
-          </select>
+            <span>{{ column?.name ?? listLabel(card) }}</span> ▾
+          </button>
         }
       </div>
     </div>

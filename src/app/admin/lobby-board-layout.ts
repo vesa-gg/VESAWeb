@@ -232,6 +232,12 @@ export function dropIndex(
   return pointerInTopHalf ? target : target + 1;
 }
 
+/** 1st, 2nd, 3rd, 4th… 11th, 21st. */
+export function ordinal(n: number): string {
+  const suffix = { one: 'st', two: 'nd', few: 'rd' }[new Intl.PluralRules('en', { type: 'ordinal' }).select(n) as string] ?? 'th';
+  return `${n}${suffix}`;
+}
+
 const NO_LOBBY = 'no lobby';
 
 /** One line for the activity log. */

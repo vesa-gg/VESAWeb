@@ -4,6 +4,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -31,6 +33,7 @@ import {
   exportTable,
   isPlaceable,
   lobbyCountOptions,
+  ordinal,
   plural,
   roleAssignList,
   suggestedLobbyCount,
@@ -52,6 +55,7 @@ import { ApplicationReviewComponent } from '../../components/application-review/
 import { REVIEW_STATUS_LABELS } from '../../services/league-application.service';
 import { overstatPlayerUrl } from '../../services/league-signup.service';
 import { LobbyBoardService, type ApiResult } from '../../services/lobby-board.service';
+import { MoveMenuComponent, type MoveTarget } from './move-menu.component';
 import { SidewaysScrollComponent } from './sideways-scroll.component';
 
 /** A move sent to the server, shown until the live board has it. */
@@ -86,7 +90,7 @@ const PENDING_TIMEOUT_MS = 8000;
  */
 @Component({
   selector: 'app-admin-lobbies',
-  imports: [RouterModule, NgTemplateOutlet, ApplicationReviewComponent, SidewaysScrollComponent],
+  imports: [RouterModule, NgTemplateOutlet, ApplicationReviewComponent, MoveMenuComponent, SidewaysScrollComponent],
   providers: [CommentDrafts, OpenApplicationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-lobbies.component.html',
@@ -99,6 +103,7 @@ export class AdminLobbiesComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   /** The application open in the review modal. */
   readonly review = inject(OpenApplicationService);
 
@@ -249,6 +254,36 @@ export class AdminLobbiesComponent {
     const cards = groups.find((group) => group.some(({ team }) => team.teamId === teamId));
     return cards ? this.matching(cards).flatMap(({ team }) => (team.reviewStatus ? [team] : [])) : null;
   });
+
+  /** The team the move menu was last opened for, and the button that opened it. */
+  readonly moving = signal<{ teamId: string; button: HTMLElement } | null>(null);
+  private readonly movingCard = computed(() => {
+    const layout = this.layout();
+    const teamId = this.moving()?.teamId;
+    if (!layout || !teamId) return null;
+    const isIt = ({ team }: BoardCard) => team.teamId === teamId;
+    const column = layout.lobbies.find(({ cards }) => cards.some(isIt)) ?? null;
+    const card = (column ? column.cards : Object.values(layout.lists).flat()).find(isIt);
+    return card && this.canMove(card) ? { card, column } : null;
+  });
+  /** What the move menu offers; null closes it. */
+  readonly moveTarget = computed<MoveTarget | null>(() => {
+    const at = this.movingCard();
+    if (!at) return null;
+    const { card, column } = at;
+    return {
+      teamName: card.team.teamName,
+      place: column ? `${ordinal(column.cards.indexOf(card) + 1)} of ${column.cards.length} in ${column.name}` : this.listLabel(card),
+      // A rejected or dropped team can only go back to its list.
+      steps: column && isPlaceable(card.list) ? { up: !!this.neighbour(column, card, -1), down: !!this.neighbour(column, card, 1) } : null,
+      spots: [
+        ...this.moveOptions(card).map(({ lobbyId, name }) => ({ id: lobbyId, name, current: lobbyId === card.lobbyId })),
+        { id: null, name: this.listLabel(card), current: card.lobbyId === null },
+      ],
+    };
+  });
+  /** The menu's last move, for the next to wait for. */
+  private menuMoves: Promise<unknown> = Promise.resolve();
 
   private stopLive: (() => void) | null = null;
   /** Bumped on every load, so slow answers for an earlier one are dropped. */
@@ -568,12 +603,45 @@ export class AdminLobbiesComponent {
     await this.sendMove(drag.teamId, column, index, drag.claim);
   }
 
-  /** The move menu on each card: to the bottom of that lobby, or back to its list for ''. */
-  async moveTo(card: BoardCard, select: HTMLSelectElement): Promise<void> {
-    const column = this.layout()?.lobbies.find((lobby) => lobby.lobbyId === select.value) ?? null;
-    if ((column?.lobbyId ?? null) === card.lobbyId) return;
-    const moved = await this.sendMove(card.team.teamId, column, column?.cards.length ?? 0, Promise.resolve(true));
-    if (!moved) select.value = card.lobbyId ?? '';
+  /** One place up or down its lobby, past the next team shown. */
+  async stepTeam(by: 1 | -1): Promise<void> {
+    const at = this.movingCard();
+    if (!at?.column) return;
+    const { column, card } = at;
+    const next = this.neighbour(column, card, by);
+    if (next) await this.sendFromMenu(card, column, dropIndex(column.cards, card.team.teamId, next.team.teamId, by < 0));
+  }
+
+  /** To the bottom of a lobby, or back to its list for null. */
+  async moveTeam(lobbyId: string | null): Promise<void> {
+    const at = this.movingCard();
+    const column = this.layout()?.lobbies.find((lobby) => lobby.lobbyId === lobbyId) ?? null;
+    if (!at || (column?.lobbyId ?? null) !== lobbyId) return;
+    const { teamId } = at.card.team;
+    const sent = this.sendFromMenu(at.card, column, column?.cards.length ?? 0);
+    // The card is drawn again in its new place, without the focus its button had.
+    afterNextRender(
+      () => {
+        if (document.activeElement === document.body) {
+          this.host.nativeElement.querySelector<HTMLElement>(`[data-move="${teamId}"]`)?.focus({ preventScroll: true });
+        }
+      },
+      { injector: this.injector },
+    );
+    await sent;
+  }
+
+  /** In the order they were made: a quick second press mustn't reach the server before the first. */
+  private sendFromMenu(card: BoardCard, column: LobbyColumn | null, index: number): Promise<boolean> {
+    const sent = this.sendMove(card.team.teamId, column, index, this.menuMoves.then(() => true));
+    this.menuMoves = sent.catch(() => false);
+    return sent;
+  }
+
+  private neighbour(column: LobbyColumn, card: BoardCard, by: 1 | -1): BoardCard | undefined {
+    const shown = this.matching(column.cards);
+    const at = shown.indexOf(card);
+    return at < 0 ? undefined : shown[at + by];
   }
 
   private async sendMove(

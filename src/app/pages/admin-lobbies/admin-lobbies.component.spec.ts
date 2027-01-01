@@ -285,7 +285,9 @@ describe('AdminLobbiesComponent', () => {
     ];
     await open();
     const names = [...card('a').querySelectorAll<HTMLElement>('.player')];
-    expect(names.map((name) => name.textContent!.trim())).toEqual(['northpaw…', 'Exactly8', 'no_overs…']);
+    // Cut on screen; a screen reader gets the full name of the one without a link.
+    expect(names.map((name) => name.textContent!.trim())).toEqual(['northpaw…', 'Exactly8', 'no_overs…no_overstat_link']);
+    expect(names[2].tabIndex).toBe(0);
     expect(names.map((name) => name.getAttribute('href'))).toEqual([
       'https://overstat.gg/player/123/overview',
       'https://overstat.gg/player/4%2F5/overview',
@@ -495,17 +497,73 @@ describe('AdminLobbiesComponent', () => {
     expect(card('a').classList).toContain('flagged');
     expect(card('a').textContent).toContain('Rejected');
     // It can only go back to its list.
-    const options = [...card('a').querySelectorAll('option')].map((option) => option.textContent);
-    expect(options).toEqual(['Rejected', 'Lobby 1']);
+    card('a').querySelector<HTMLElement>('.move')!.click();
+    fixture.detectChanges();
+    expect(entries().map((entry) => entry.textContent!.trim())).toEqual(['Lobby 1', 'Rejected']);
+  });
+
+  /** Opens a card's move menu and presses one of its entries. */
+  const menu = (team: string, entry: string) => {
+    card(team).querySelector<HTMLElement>('.move')!.click();
+    fixture.detectChanges();
+    press(entry);
+  };
+  const entries = () => [...page().querySelectorAll<HTMLElement>('app-move-menu [role=menu] button')];
+  const press = (entry: string) => {
+    entries().find((button) => button.textContent!.trim() === entry)!.click();
+    fixture.detectChanges();
+  };
+  const order = (lobby: string) =>
+    [...page().querySelectorAll(`section[aria-label="${lobby}"] article`)].map((el) => el.getAttribute('aria-label')!.slice(-1)).join('');
+
+  it('ranks a team with Move up and Move down, in the order they were pressed', async () => {
+    const at = (teamId: string, rank: number) => ({ teamId, lobbyId: 'l1', rank, placedByName: 'x' });
+    loaded = board({ placements: [at('a', 1), at('b', 2), at('c', 3)] as never });
+    await open();
+    const replies: (() => void)[] = [];
+    api.move.mockImplementation(
+      () => new Promise((resolve) => replies.push(() => resolve({ ok: true, value: { moved: true, lobbyId: 'l1', rank: 1, logId: 'x' } }))),
+    );
+    menu('c', 'Move up');
+    expect(order('Lobby 1')).toBe('acb');
+    expect(text()).toContain('2nd of 3 in Lobby 1');
+    press('Move up');
+    expect(order('Lobby 1')).toBe('cab');
+    // At the top, and the second move waits for the first.
+    expect(entries()[0].getAttribute('aria-disabled')).toBe('true');
+    press('Move up');
+    await vi.waitFor(() => expect(replies).toHaveLength(1));
+    expect(api.move.mock.calls).toEqual([['b1', 'c', 'l1', 'a', 'b']]);
+    replies[0]();
+    await vi.waitFor(() => expect(api.move).toHaveBeenCalledTimes(2));
+    expect(api.move).toHaveBeenLastCalledWith('b1', 'c', 'l1', null, 'a');
+    replies[1]();
+  });
+
+  it('steps past teams the search hides, and offers no steps outside a lobby', async () => {
+    const at = (teamId: string, rank: number) => ({ teamId, lobbyId: 'l1', rank, placedByName: 'x' });
+    loaded = board({ placements: [at('a', 1), at('b', 2), at('c', 3)] as never });
+    const hawks = [{ ...team('a').players[0], displayName: 'hawk' }];
+    seasonTeams = [team('a', { players: hawks }), team('b'), team('c', { players: hawks }), team('d')];
+    await open();
+    api.move.mockResolvedValue({ ok: true, value: { moved: true, lobbyId: 'l1', rank: 0, logId: 'x' } });
+    fixture.componentInstance.filter.set('hawk');
+    fixture.detectChanges();
+    expect(order('Lobby 1')).toBe('ac');
+    menu('c', 'Move up');
+    await vi.waitFor(() => expect(api.move).toHaveBeenCalledWith('b1', 'c', 'l1', null, 'a'));
+    fixture.componentInstance.filter.set('');
+    fixture.detectChanges();
+    expect(order('Lobby 1')).toBe('cab');
+    card('d').querySelector<HTMLElement>('.move')!.click();
+    fixture.detectChanges();
+    expect(entries().map((entry) => entry.textContent!.trim())).toEqual(['Lobby 1', 'Lobby 2', 'Unsorted']);
   });
 
   it('puts a team back and says why when a move is refused', async () => {
     await open();
     api.move.mockResolvedValue({ ok: false, status: 409, error: 'Bob is moving Team b' });
-    const select = card('b').querySelector('select')!;
-    select.value = 'l2';
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    menu('b', 'Lobby 2');
     expect(card('b').closest('section')?.getAttribute('aria-label')).toBe('Lobby 2');
     await vi.waitFor(() => expect(fixture.componentInstance.error()).toBe('Bob is moving Team b'));
     fixture.detectChanges();
@@ -540,9 +598,8 @@ describe('AdminLobbiesComponent', () => {
     ]) {
       let reply!: (result: unknown) => void;
       api.move.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)));
-      const select = card('b').querySelector('select')!;
-      select.value = 'l2';
-      const moving = page.moveTo(page.layout()!.lists.unsorted[0], select);
+      card('b').querySelector<HTMLElement>('.move')!.click();
+      const moving = page.moveTeam('l2');
       await vi.waitFor(() => expect(reply).toBeDefined());
       page.reload();
       await settle();
