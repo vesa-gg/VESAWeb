@@ -385,7 +385,7 @@
       <p class="muted center">Loading the board…</p>
     }
 
-    @if (layout(); as layout) {
+    @if (layout()) {
       <div class="board" [class.frozen]="published()">
         <!-- Teams that aren't in a lobby -->
         <section
@@ -424,7 +424,8 @@
         </section>
 
         <div class="lobbies">
-          @for (column of layout.lobbies; track column.lobbyId) {
+          @for (lobby of lobbies(); track lobby.column.lobbyId) {
+            @let column = lobby.column;
             <section
               class="column"
               [class.drop-target]="draggingTeamId() && dropHint()?.lobbyId === column.lobbyId"
@@ -457,13 +458,13 @@
                 }
               </header>
               <div class="cards">
-                @for (card of column.cards; track card.team.teamId) {
+                @for (card of lobby.cards; track card.team.teamId) {
                   @if (hintAt(column, card)) {
                     <div class="marker"></div>
                   }
                   <ng-container *ngTemplateOutlet="cardTpl; context: { card, column }" />
                 } @empty {
-                  <p class="empty">{{ published() ? 'No teams' : 'Drop teams here' }}</p>
+                  <p class="empty">{{ column.cards.length > 0 && filter() ? 'No match' : published() ? 'No teams' : 'Drop teams here' }}</p>
                 }
                 @if (hintAt(column, null)) {
                   <div class="marker"></div>

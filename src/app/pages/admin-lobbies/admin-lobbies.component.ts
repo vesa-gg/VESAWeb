@@ -186,6 +186,10 @@ export class AdminLobbiesComponent {
       folded: !isPlaceable(key),
     }));
   });
+  /** The teams to show in each lobby. Counts, averages and drops go by all of its teams. */
+  readonly lobbies = computed(() =>
+    (this.layout()?.lobbies ?? []).map((column) => ({ column, cards: this.matching(column.cards) })),
+  );
   readonly unsortedCount = computed(() => this.layout()?.lists.unsorted.length ?? 0);
   readonly placedCount = computed(
     () => this.layout()?.lobbies.reduce((sum, column) => sum + column.cards.length, 0) ?? 0,
@@ -231,14 +235,14 @@ export class AdminLobbiesComponent {
     () =>
       this.season()?.teams.flatMap(({ teamStatus, review }) => (review && teamStatus !== 'dropped' ? [review] : [])) ?? null,
   );
-  /** The teams in the open one's lobby or list, for Previous and Next: wherever it is by now. */
+  /** The teams shown in the open one's lobby or list, for Previous and Next: wherever it is by now. */
   private readonly reviewOrder = computed(() => {
     const layout = this.layout();
     const teamId = this.review.selectedTeamId();
     if (!layout || !teamId) return null;
     const groups = [...layout.lobbies.map(({ cards }) => cards), ...Object.values(layout.lists)];
     const cards = groups.find((group) => group.some(({ team }) => team.teamId === teamId));
-    return cards?.flatMap(({ team }) => (team.reviewStatus ? [team] : [])) ?? null;
+    return cards ? this.matching(cards).flatMap(({ team }) => (team.reviewStatus ? [team] : [])) : null;
   });
 
   private stopLive: (() => void) | null = null;
@@ -263,7 +267,7 @@ export class AdminLobbiesComponent {
       live: this.live,
       rows: this.reviewRows,
       order: this.reviewOrder,
-      outsideOrder: '',
+      outsideOrder: 'Not in the current search',
       address: () => ({
         season: this.seasonId(),
         // Without a round, the address means the latest.
@@ -535,13 +539,16 @@ export class AdminLobbiesComponent {
     if (!hint || hint.lobbyId !== lobbyId || hint.index !== index) this.dropHint.set({ lobbyId, index });
   }
 
-  /** Whether the drop marker shows above `card`, or at the end of the lobby for null. */
+  /**
+   * Whether the drop marker goes before this card, or at the end for null. A
+   * spot next to a team the search hides shows at the next team it doesn't.
+   */
   hintAt(column: LobbyColumn, card: BoardCard | null): boolean {
     const hint = this.dropHint();
-    const dragging = this.draggingTeamId();
-    if (!hint || !dragging || hint.lobbyId !== column.lobbyId || card?.team.teamId === dragging) return false;
-    const others = column.cards.filter((other) => other.team.teamId !== dragging);
-    return hint.index === (card ? others.indexOf(card) : others.length);
+    if (!this.drag || !hint || hint.lobbyId !== column.lobbyId) return false;
+    const others = column.cards.filter(({ team }) => team.teamId !== this.drag!.teamId);
+    const shown = new Set(this.matching(column.cards));
+    return (others.slice(hint.index).find((other) => shown.has(other)) ?? null) === card;
   }
 
   async onDrop(event: DragEvent, column: LobbyColumn | null): Promise<void> {

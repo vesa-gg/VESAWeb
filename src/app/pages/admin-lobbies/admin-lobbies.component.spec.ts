@@ -280,6 +280,28 @@ describe('AdminLobbiesComponent', () => {
     open_.forEach((_, i) => expect(card(`o${i}`).querySelector('.conflicts')).toBeNull());
   });
 
+  it('searches the lobbies as well as the lists, and still counts every team in a lobby', async () => {
+    loaded = board({ placements: [...board().placements, { ...board().placements[0], teamId: 'b', rank: 2 }] });
+    await open();
+    const search = (value: string) => {
+      const box = page().querySelector<HTMLInputElement>('.search input')!;
+      box.value = value;
+      box.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const lobby = (name: string) => page().querySelector(`section[aria-label="${name}"]`)!;
+    search('team B');
+    expect(card('a')).toBeNull();
+    expect(card('c')).toBeNull();
+    expect(card('b')).not.toBeNull();
+    expect(lobby('Lobby 1').textContent).toContain('2/20');
+    search('nobody');
+    expect(lobby('Lobby 1').textContent).toContain('No match');
+    expect(lobby('Lobby 2').textContent).toContain('Drop teams here');
+    search('');
+    expect(card('a')).not.toBeNull();
+  });
+
   describe('reviewing from the board', () => {
     const row = (teamId: string, changes: Partial<ReviewBoardRow> = {}) =>
       ({
@@ -347,6 +369,18 @@ describe('AdminLobbiesComponent', () => {
       await shows(() => expect(title()).toBe('Team b'));
       expect(steps()).toBe('Previous2 of 2');
       expect(card('a')).not.toBeNull();
+    });
+
+    it('goes through only the teams the search shows', async () => {
+      seasonTeams = [reviewed('a'), reviewed('b'), reviewed('a2'), reviewed('d')];
+      loaded = board({ placements: [place('a', 'l1', 1), place('b', 'l1', 2), place('a2', 'l1', 3)] });
+      await open();
+      fixture.componentInstance.filter.set('team a');
+      fixture.detectChanges();
+      await openReview('a');
+      expect(steps()).toBe('Next1 of 2');
+      click('Next');
+      await shows(() => expect(title()).toBe('Team a2'));
     });
 
     it('stays open when the team moves, and goes through its new lobby', async () => {
