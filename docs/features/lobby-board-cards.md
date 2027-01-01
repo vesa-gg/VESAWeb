@@ -16,6 +16,7 @@ League admins on the lobby board. Opening a review needs the application reviewe
 
 - **Status** is one word: Pending, Accepted, Waitlisted or Rejected. Only the board changes; the review page and the teams' own page still say "Pending review".
 - **Previous divisions** are written "Div 5".
+- **Player names** link to the player's Overstat page, in a new tab. A name longer than 8 characters is cut to 8 and "…", with the full name on hover and for screen readers. A player without an Overstat link shows as plain text, cut the same way. Search and the export still use the full names, and a card can still be dragged by a name.
 - **Returning players** show as a symbol and a count, "↩ 2", with "2 returning players" on hover and for screen readers. It's always there, so a team with nobody returning shows "↩ 0". Counted as on the review page: players with a previous division.
 - **Scheduling conflicts** show the team's own words on one line in yellow, with a calendar icon and the full text on hover. A team with an open schedule shows nothing.
 
@@ -36,7 +37,7 @@ What core sends the board is in core's brief, `docs/features/lobby-board-sorting
 ## Non-goals
 
 - Working out from the team's text which nights clash with a division. It's free text, and a wrong guess could put a team in the wrong division.
-- Showing the other new fields on the card.
+- Showing the other new fields on the card, apart from the Overstat links.
 - Changing the CSV export.
 
 ## Rules and edge cases
