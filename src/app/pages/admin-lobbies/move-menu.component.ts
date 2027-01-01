@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, effect, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, NgZone, afterNextRender, effect, inject, input, output } from '@angular/core';
 
 /** What the menu offers for the team it's open for. */
 export interface MoveTarget {
@@ -78,10 +78,19 @@ export class MoveMenuComponent {
   private readonly menu = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
 
+  private readonly zone = inject(NgZone);
+  /** Stops following the button. */
+  private unfollow: (() => void) | null = null;
+  /** Whether the button could be seen since the last move. */
+  private seen = false;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.unfollow?.());
     // Published, or someone else started moving the team.
     effect(() => {
       if (!this.target()) this.close();
+      // Move up and Move down can take the button out of sight, but leave the menu under the pointer.
+      else if (this.unfollow) afterNextRender(() => (this.seen = this.buttonShows()), { injector: this.injector });
     });
   }
 
@@ -91,10 +100,13 @@ export class MoveMenuComponent {
   }
 
   onToggle(event: Event): void {
+    this.unfollow?.();
+    this.unfollow = null;
     if ((event as ToggleEvent).newState !== 'open') return;
     afterNextRender(
       () => {
         this.place();
+        this.unfollow = this.follow();
         this.items().find((item) => item.getAttribute('aria-disabled') !== 'true')?.focus({ preventScroll: true });
       },
       { injector: this.injector },
@@ -116,7 +128,48 @@ export class MoveMenuComponent {
     return [...this.menu.querySelectorAll<HTMLElement>('[role=menu] button')];
   }
 
-  /** Below the button, or above it near the bottom of the screen. Scrolls with the page. */
+  /**
+   * Stays next to the button while the page, the lobbies or the lists scroll,
+   * and closes once they take the button out of sight: it would float over
+   * other cards. Returns what stops it.
+   */
+  private follow(): () => void {
+    const moved = (event: Event) => {
+      if (event.target === this.menu) return;
+      if (this.buttonShows()) {
+        this.seen = true;
+        this.place();
+      } else if (this.seen) {
+        this.close();
+      }
+    };
+    this.seen = true;
+    // Or the browser scrolls the page itself when Move up or Move down moves the card.
+    const page = document.documentElement.style;
+    page.overflowAnchor = 'none';
+    // Captured, since scrolling inside the page doesn't bubble.
+    const scrolling = { capture: true, passive: true };
+    this.zone.runOutsideAngular(() => {
+      document.addEventListener('scroll', moved, scrolling);
+      window.addEventListener('resize', moved);
+    });
+    return () => {
+      page.overflowAnchor = '';
+      document.removeEventListener('scroll', moved, scrolling);
+      window.removeEventListener('resize', moved);
+    };
+  }
+
+  /** Whether its middle can be seen: not scrolled away, or under the header or the scrollbar. */
+  private buttonShows(): boolean {
+    const button = this.anchor();
+    if (!button) return false;
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const onTop = document.elementsFromPoint(left + width / 2, top + height / 2).find((el) => !this.menu.contains(el));
+    return !!onTop && button.contains(onTop);
+  }
+
+  /** Below the button, or above it near the bottom of the screen. */
   private place(): void {
     const button = this.anchor()?.getBoundingClientRect();
     if (!button) return;

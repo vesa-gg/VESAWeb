@@ -581,6 +581,44 @@ describe('AdminLobbiesComponent', () => {
     expect(click('b')).toBe('Team b');
   });
 
+  it('keeps the menu at its button while things scroll, and closes it once the button is out of sight', async () => {
+    await open();
+    const popover = page().querySelector<HTMLElement>('app-move-menu')!;
+    const button = card('a').querySelector<HTMLElement>('.move')!;
+    let [shown, left, onTop] = [false, 300, button as Element];
+    vi.spyOn(popover, 'matches').mockImplementation(() => shown);
+    popover.hidePopover = () => void (shown = false);
+    button.getBoundingClientRect = () => new DOMRect(left, 100, 60, 20);
+    document.elementsFromPoint = () => [onTop];
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
+    button.click();
+    shown = true;
+    popover.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(popover.style.left).toBe('300px'));
+    left = 200;
+    page().querySelector('app-sideways-scroll .view')!.dispatchEvent(new Event('scroll'));
+    expect(popover.style.left).toBe('200px');
+    left = 180;
+    window.dispatchEvent(new Event('resize'));
+    expect(popover.style.left).toBe('180px');
+    const scroll = () => page().querySelector('app-sideways-scroll .view')!.dispatchEvent(new Event('scroll'));
+    // The card changed places: that isn't scrolling away from it.
+    onTop = document.body;
+    live.board(board({ placements: [...board().placements, { ...board().placements[0], teamId: 'b', rank: 0 }] }));
+    fixture.detectChanges();
+    TestBed.tick();
+    scroll();
+    expect(shown).toBe(true);
+    onTop = button;
+    scroll();
+    onTop = document.body;
+    scroll();
+    expect(shown).toBe(false);
+    vi.restoreAllMocks();
+  });
+
   it('steps past teams the search hides, and offers no steps outside a lobby', async () => {
     const at = (teamId: string, rank: number) => ({ teamId, lobbyId: 'l1', rank, placedByName: 'x' });
     loaded = board({ placements: [at('a', 1), at('b', 2), at('c', 3)] as never });
