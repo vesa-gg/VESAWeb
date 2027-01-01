@@ -1,0 +1,376 @@
+<div class="page">
+  <div class="page-header">
+    <a routerLink="/league" class="back-link">← League Overview</a>
+    <h1>Lobby Sorting</h1>
+    <p class="lede">
+      Strongest lobby first. Drag teams into place; everyone on this page sees each move as it happens. Each placement
+      day is its own round, copied from the one before.
+    </p>
+  </div>
+
+  @if (!authReady()) {
+    <p class="muted center">Loading…</p>
+  } @else if (!auth.signedIn()) {
+    <div class="card narrow">
+      <h2>Sign In to Sort Lobbies</h2>
+      <p>League admins sort teams into lobbies here.</p>
+      <button type="button" class="btn primary" (click)="signIn()">Sign in with Discord</button>
+    </div>
+  } @else {
+    <div class="toolbar">
+      <label class="field">
+        <span>Season</span>
+        <select #seasonSelect (change)="changeSeason(seasonSelect)">
+          @for (option of seasons(); track option.id) {
+            <option [value]="option.id" [selected]="option.id === seasonId()">{{ option.name }}</option>
+          }
+        </select>
+      </label>
+
+      @if (board(); as board) {
+        <label class="field">
+          <span>Round</span>
+          <select #roundSelect (change)="openRound(+roundSelect.value)">
+            @for (round of board.rounds; track round.boardId) {
+              <option [value]="round.round" [selected]="round.boardId === board.boardId">
+                {{ round.label }}{{ round.status === 'published' ? ' (published)' : '' }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <span class="status" [class.published]="published()">
+          @if (published()) {
+            Published{{ board.publishedByName ? ' by ' + board.publishedByName : ''
+            }}{{ board.publishedAt ? ', ' + ago(board.publishedAt) : '' }}
+          } @else {
+            Draft
+          }
+        </span>
+        <span class="live" [attr.data-state]="live().state" role="status">
+          <span class="dot"></span>{{ liveLabel() }}
+        </span>
+
+        <span class="spacer"></span>
+
+        <span class="counts">{{ placedCount() }} placed · {{ unsortedCount() }} unsorted</span>
+
+        @if (!published()) {
+          @if (isHead()) {
+            <button
+              type="button"
+              class="btn small ghost"
+              [attr.aria-expanded]="panel() === 'lobbies'"
+              (click)="togglePanel('lobbies')"
+            >
+              {{ plural(board.lobbies.length, 'lobby', 'lobbies') }} ▾
+            </button>
+          }
+          @if (showElo) {
+            <button type="button" class="btn small ghost" (click)="openPanel('seed')" [disabled]="busy()">
+              Seed by ELO
+            </button>
+          }
+          <button type="button" class="btn small ghost" (click)="openPanel('seed-division')" [disabled]="busy()">
+            Seed by previous division
+          </button>
+          @if (isHead()) {
+            <button type="button" class="btn small primary" (click)="openPanel('publish')" [disabled]="busy()">
+              Publish lobbies
+            </button>
+          }
+        } @else {
+          <button type="button" class="btn small ghost" (click)="copyRoles(null)">Copy for /role-assign</button>
+          @if (isHead()) {
+            <button type="button" class="btn small ghost" (click)="reopen()" [disabled]="busy()">
+              Reopen for changes
+            </button>
+          }
+        }
+        @if (nextRound(); as next) {
+          <button type="button" class="btn small primary" (click)="openPanel('round')" [disabled]="busy()">
+            Start {{ next.label }}
+          </button>
+        }
+        <button
+          type="button"
+          class="btn small ghost"
+          [attr.aria-expanded]="panel() === 'export'"
+          (click)="togglePanel('export')"
+        >
+          Export
+        </button>
+        <button type="button" class="btn small ghost" (click)="reload()" title="Load the board again">Reload</button>
+      }
+    </div>
+
+    @if (laterRound(); as latest) {
+      <div class="message warning" role="status">
+        <span>
+          This is an earlier round: {{ latest.label }} has started. Changes to {{ board()?.label }} don't carry over to
+          later rounds.
+        </span>
+        <button type="button" class="btn tiny ghost" (click)="openRound(latest.round)">Open {{ latest.label }}</button>
+      </div>
+    }
+    @if (board() && liveProblem(); as problem) {
+      <div class="message warning" role="status">{{ problem }}</div>
+    }
+
+    @if (!published() && panel() === 'seed') {
+      <div class="confirm">
+        <span>
+          Sort this round by combined ELO, strongest in the first lobby, {{ lobbySize }} to a lobby? Teams already in a
+          lobby keep a place but may move to another. Accepted and pending teams with an ELO fill the spots left. Teams
+          with no ELO aren't added, so place them by hand. Waitlisted teams are only sorted if they're already in a lobby.
+        </span>
+        <button type="button" class="btn small primary" (click)="seed()" [disabled]="busy()">Seed</button>
+        <button type="button" class="btn small ghost" (click)="openPanel(null)">Cancel</button>
+      </div>
+    }
+    @if (!published() && panel() === 'seed-division') {
+      <div class="confirm">
+        <span>
+          Sort this round by average previous division, best in the first lobby, {{ lobbySize }} to a lobby? The average
+          counts returning players only, and ties go in signup order. Teams already in a lobby keep a place but may move
+          to another. Accepted and pending teams fill the spots left. Teams with no returning players aren't added, so
+          place them by hand. Waitlisted teams are only sorted if they're already in a lobby.
+        </span>
+        <button type="button" class="btn small primary" (click)="seedByDivision()" [disabled]="busy()">Seed</button>
+        <button type="button" class="btn small ghost" (click)="openPanel(null)">Cancel</button>
+      </div>
+    }
+    @if (!published() && isHead() && panel() === 'publish') {
+      <div class="confirm">
+        <span>
+          Publish and freeze these lobbies?
+          @if (unsortedCount() > 0) {
+            <strong>{{ plural(unsortedCount(), 'accepted team is', 'accepted teams are') }} still unsorted.</strong>
+          }
+          Head of League can reopen them later.
+        </span>
+        <button type="button" class="btn small primary" (click)="publish()" [disabled]="busy()">Publish</button>
+        <button type="button" class="btn small ghost" (click)="openPanel(null)">Cancel</button>
+      </div>
+    }
+    @if (panel() === 'round' && nextRound(); as next) {
+      <div class="confirm">
+        @if (next.copies.status === 'published') {
+          <span>
+            Start {{ next.label }} as a copy of {{ next.copies.label }}? Every team stays where it is there, except
+            dropped and rejected ones, which go back to their lists. {{ next.copies.label }} stays as a record.
+            @if (next.late) {
+              Later rounds don't change. If the day changes the divisions, reopen Final divisions and move the teams
+              there too.
+            }
+          </span>
+          <button type="button" class="btn small primary" (click)="startRound()" [disabled]="busy()">
+            Start {{ next.label }}
+          </button>
+        } @else {
+          <span>{{ next.label }} starts as a copy of {{ next.copies.label }}, which has to be published first.</span>
+          <button type="button" class="btn small primary" (click)="openRound(next.copies.round)">
+            Open {{ next.copies.label }}
+          </button>
+        }
+        <button type="button" class="btn small ghost" (click)="openPanel(null)">Cancel</button>
+      </div>
+    }
+    @if (!published() && isHead() && panel() === 'lobbies' && board(); as board) {
+      <app-lobby-editor
+        [board]="board"
+        [lobbies]="layout()?.lobbies ?? []"
+        [teams]="season()?.teams ?? []"
+        [busy]="busy()"
+        [run]="run"
+        [runInOrder]="runInOrder"
+        (done)="openPanel(null)"
+      />
+    }
+    <!-- Always here, so a click that opens its list can copy it at once: later, the browser may refuse. -->
+    <app-lobby-copy
+      [open]="copyPanel()"
+      [lobbies]="layout()?.lobbies ?? []"
+      [seasonName]="season()?.seasonName"
+      [roundLabel]="board()?.label"
+      (failed)="error.set($event)"
+      (copied)="notice.set($event)"
+      (done)="openPanel(null)"
+    />
+
+    @if (error()) {
+      <div class="message error" role="alert">
+        {{ error() }}
+        @if (!board() && !loading() && seasonId()) {
+          <button type="button" class="btn tiny ghost" (click)="reload()">Try again</button>
+        }
+        <button type="button" class="close" (click)="error.set(null)" aria-label="Dismiss">×</button>
+      </div>
+    }
+    @if (notice()) {
+      <div class="message notice" role="status">
+        {{ notice() }}
+        <button type="button" class="close" (click)="notice.set(null)" aria-label="Dismiss">×</button>
+      </div>
+    }
+
+    @if (review.draftNotice(); as lost) {
+      <div class="message notice" role="status">
+        {{ lost }}
+        <button type="button" class="close" (click)="review.draftNotice.set(null)" aria-label="Dismiss">×</button>
+      </div>
+    }
+
+    @if (loading()) {
+      <p class="muted center">Loading the board…</p>
+    }
+
+    @if (layout()) {
+      <div class="board">
+        <!-- Teams that aren't in a lobby -->
+        <section
+          class="column pool"
+          [class.drop-target]="moves.draggingTeamId() && dropHint()?.lobbyId === null"
+          (dragover)="onColumnDragOver($event, null)"
+          (drop)="onDrop($event, null)"
+          aria-label="Teams not in a lobby"
+        >
+          <div class="search">
+            <input
+              #search
+              type="search"
+              placeholder="Find a team or player"
+              aria-label="Find a team or player"
+              [value]="filter()"
+              (input)="filter.set(search.value)"
+            />
+          </div>
+          @for (list of lists(); track list.key) {
+            @if (list.folded) {
+              <details class="folded" [attr.data-list]="list.key">
+                <summary>{{ listLabels[list.key] }} ({{ list.total }})</summary>
+                <div class="cards">
+                  @for (card of list.cards; track card.team.teamId) {
+                    <ng-container *ngTemplateOutlet="cardTpl.ref; context: { card, column: null }" />
+                  } @empty {
+                    <p class="empty">{{ filter() ? 'No match' : 'No teams' }}</p>
+                  }
+                </div>
+              </details>
+            } @else {
+              <div [attr.data-list]="list.key">
+                <header class="column-head">
+                  <h2>{{ listLabels[list.key] }}</h2>
+                  <span class="meta">{{ list.total }} · signup order</span>
+                </header>
+                <div class="cards">
+                  @for (card of list.cards; track card.team.teamId) {
+                    <ng-container *ngTemplateOutlet="cardTpl.ref; context: { card, column: null }" />
+                  } @empty {
+                    <p class="empty">{{ filter() ? 'No match' : 'No teams' }}</p>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </section>
+
+        <app-sideways-scroll class="lobbies" [dragging]="!!moves.draggingTeamId()">
+          @for (lobby of lobbies(); track lobby.column.lobbyId) {
+            @let column = lobby.column;
+            <section
+              class="column"
+              [class.drop-target]="moves.draggingTeamId() && dropHint()?.lobbyId === column.lobbyId"
+              (dragover)="onColumnDragOver($event, column)"
+              (drop)="onDrop($event, column)"
+              [attr.aria-label]="column.name"
+            >
+              <header class="column-head lobby-head">
+                <h2>{{ column.name }}</h2>
+                <span class="meta">
+                  <span
+                    [class.over]="column.cards.length > lobbySize"
+                    [title]="'A lobby holds ' + lobbySize + ' teams'"
+                    >{{ column.cards.length }}/{{ lobbySize }}</span
+                  >
+                  @if (showElo && column.averageElo !== null) {
+                    · avg {{ column.averageElo.toLocaleString() }}
+                  }
+                </span>
+                <span class="counts-as">Counts as {{ divisionLabel(column.division) }}</span>
+                @if (published()) {
+                  <button
+                    type="button"
+                    class="btn tiny ghost"
+                    (click)="copyRoles(column.lobbyId)"
+                    [attr.aria-label]="'Copy ' + column.name + ' for /role-assign'"
+                  >
+                    Copy for /role-assign
+                  </button>
+                }
+              </header>
+              <div class="cards">
+                @for (card of lobby.cards; track card.team.teamId) {
+                  @if (marker()?.lobbyId === column.lobbyId && marker()?.before === card.team.teamId) {
+                    <div class="marker"></div>
+                  }
+                  <ng-container *ngTemplateOutlet="cardTpl.ref; context: { card, column }" />
+                } @empty {
+                  <p class="empty">{{ column.cards.length > 0 && filter() ? 'No match' : published() ? 'No teams' : 'Drop teams here' }}</p>
+                }
+                @if (marker()?.lobbyId === column.lobbyId && marker()?.before === null) {
+                  <div class="marker"></div>
+                }
+              </div>
+            </section>
+          }
+        </app-sideways-scroll>
+      </div>
+
+      <section class="activity">
+        <h2>Activity</h2>
+        @for (entry of board()?.log; track entry.id) {
+          <div class="entry">
+            <span class="who">{{ entry.actorName }}</span>
+            <span class="what">{{ describe(entry) }}</span>
+            <span class="when" [title]="entry.createdAt">{{ ago(entry.createdAt) }}</span>
+            @if (undoable().has(entry.id)) {
+              <button type="button" class="btn tiny ghost" (click)="undo(entry)" [disabled]="busy()">Undo</button>
+            }
+          </div>
+        } @empty {
+          <p class="empty">No changes yet.</p>
+        }
+      </section>
+    }
+  }
+</div>
+
+<app-application-review />
+
+<app-move-menu
+  id="move-menu"
+  [target]="moveTarget()"
+  [anchor]="moving()?.button ?? null"
+  (step)="stepTeam($event)"
+  (move)="moveTeam($event)"
+/>
+
+<ng-template cardTemplate #cardTpl="cardTemplate" let-card="card" let-column="column">
+  <app-lobby-card
+    [card]="card"
+    [place]="column?.name ?? listLabel(card)"
+    [movable]="canMove(card)"
+    [dragging]="moves.draggingTeamId() === card.team.teamId"
+    [near]="nearLobby().get(card.team.teamId) ?? null"
+    [canReview]="canReview()"
+    [takesApplications]="!!season()?.takesApplications"
+    [conflictsOpen]="openConflicts().has(card.team.teamId)"
+    (toggleConflicts)="toggleConflicts(card)"
+    (review)="review.select(card.team.teamId)"
+    (openMenu)="openMenu(card, $event)"
+    (dragstart)="onDragStart($event, card)"
+    (dragend)="onDragEnd()"
+    (dragover)="onCardDragOver($event, column, card)"
+  />
+</ng-template>

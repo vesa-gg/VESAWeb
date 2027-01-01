@@ -68,7 +68,7 @@ const comment = (id: string, teamId = 'Hawks') =>
     deletedAt: null,
   }) as unknown as LeagueApplicationComment;
 
-const ok = <T>(data: T) => ({ ok: true as const, data });
+const ok = <T>(value: T) => ({ ok: true as const, value });
 const failed = { ok: false as const, status: 502, error: 'Something went wrong' };
 const list = (teams: string[], seasonId = 'one') =>
   ok({ seasons: [{ id: seasonId, name: 'S15', applicationCount: teams.length }], seasonId, applications: teams.map((team) => application(team)), forms: {} });
@@ -151,7 +151,7 @@ describe('AdminApplicationsComponent', () => {
     live.state({ state: 'live' });
     live.board([boardRow('Hawks'), boardRow('Owls')]);
     const page = fixture.componentInstance;
-    if (team) await page.select(team);
+    if (team) await page.review.select(team);
     fixture.detectChanges();
     const text = () => {
       fixture.detectChanges();
@@ -169,8 +169,8 @@ describe('AdminApplicationsComponent', () => {
       const { page } = await open('Hawks');
       live.board([boardRow('Hawks', { commentCount: 2, openRequestId: 'request' }), boardRow('Owls')]);
       api.review.mockResolvedValue(ok({ ...saved, reviewedAt: '2026-12-20T05:00:00Z', updatedAt: '2026-12-14T05:00:00Z' }));
-      page.updateDraft('reviewStatus', 'accepted');
-      await page.save();
+      page.review.updateDraft('reviewStatus', 'accepted');
+      await page.review.save();
       expect(rowOf(page, 'Hawks')).toMatchObject({ reviewStatus: 'accepted', commentCount: 2, openRequestId: 'request' });
     });
 
@@ -178,8 +178,8 @@ describe('AdminApplicationsComponent', () => {
       const { page } = await open('Hawks');
       const answer = later<unknown>();
       api.review.mockReturnValue(answer.promise);
-      page.updateDraft('reviewStatus', 'accepted');
-      const saving = page.save();
+      page.review.updateDraft('reviewStatus', 'accepted');
+      const saving = page.review.save();
       live.board([boardRow('Hawks', { reviewStatus: 'waitlisted', reviewedAt: '2026-12-20T05:01:00Z' }), boardRow('Owls')]);
       answer.answer(ok({ ...saved, reviewedAt: '2026-12-20T05:00:00Z', updatedAt: '2026-12-14T05:00:00Z' }));
       await saving;
@@ -208,11 +208,11 @@ describe('AdminApplicationsComponent', () => {
       api.review.mockResolvedValue(
         ok({ reviewStatus: 'accepted', vesaAffinityScore: null, reviewNotes: null, revisitAfterPlacements: false, reviewedAt, updatedAt: reviewedAt }),
       );
-      page.updateDraft('reviewStatus', 'accepted');
-      await page.save();
-      page.savedMessage.set(null);
+      page.review.updateDraft('reviewStatus', 'accepted');
+      await page.review.save();
+      page.review.savedMessage.set(null);
       expect(lastReviewed(fixture)).toContain('by you');
-      expect(page.detail()?.application.board).toMatchObject({ reviewedAt, reviewedBy: { discordId: '1' } });
+      expect(page.review.detail()?.application.board).toMatchObject({ reviewedAt, reviewedBy: { discordId: '1' } });
     });
 
     it('never puts one review\'s time with another\'s name', async () => {
@@ -230,7 +230,7 @@ describe('AdminApplicationsComponent', () => {
     const { page } = await open();
     const answer = later<unknown>();
     api.detail.mockReturnValueOnce(answer.promise);
-    const opening = page.select('Hawks');
+    const opening = page.review.select('Hawks');
     live.board([boardRow('Hawks', { commentCount: 3 }), boardRow('Owls')]);
     answer.answer(ok({ application: application('Hawks'), form: { questions: [] } }));
     await opening;
@@ -250,7 +250,7 @@ describe('AdminApplicationsComponent', () => {
 
     it('says so after a few failures, and trying again keeps the open application and its draft', async () => {
       const { page, text } = await open('Hawks');
-      page.updateDraft('notes', 'Half written');
+      page.review.updateDraft('notes', 'Half written');
       const before = api.list.mock.calls.length;
       api.list.mockResolvedValue(failed);
       live.board(withNew());
@@ -263,8 +263,8 @@ describe('AdminApplicationsComponent', () => {
       await settle();
       expect(rowOf(page, 'Foxes')).toBeDefined();
       expect(text()).not.toContain('Something went wrong');
-      expect(page.selectedTeamId()).toBe('Hawks');
-      expect(page.draft()?.notes).toBe('Half written');
+      expect(page.review.selectedTeamId()).toBe('Hawks');
+      expect(page.review.draft()?.notes).toBe('Half written');
     });
 
     it('loads again for a change that arrives while the list is loading', async () => {
@@ -293,7 +293,7 @@ describe('AdminApplicationsComponent', () => {
 
   describe('the discussion', () => {
     const shown = (page: AdminApplicationsComponent) =>
-      (page.timeline() ?? []).flatMap((entry) => (entry.kind === 'comment' ? [entry.comment.id] : []));
+      (page.review.timeline() ?? []).flatMap((entry) => (entry.kind === 'comment' ? [entry.comment.id] : []));
 
     it('ignores a slow answer older than the latest', async () => {
       const { page } = await open('Hawks');
@@ -311,10 +311,10 @@ describe('AdminApplicationsComponent', () => {
       const { page } = await open('Hawks');
       const slow = later<unknown>();
       api.comments.mockReturnValueOnce(slow.promise).mockResolvedValue(ok([comment('mine')]));
-      void page.loadActivity();
+      void page.review.loadActivity();
       api.addComment.mockResolvedValue(ok(comment('mine')));
-      page.writeComment('mine');
-      await page.addComment();
+      page.review.writeComment('mine');
+      await page.review.addComment();
       slow.answer(ok([]));
       await settle();
       expect(shown(page)).toEqual(['mine']);
@@ -329,15 +329,15 @@ describe('AdminApplicationsComponent', () => {
       const fixture = await create();
       live.state({ state: 'reconnecting', reason: 'offline' });
       const page = fixture.componentInstance;
-      await page.select('Hawks');
+      await page.review.select('Hawks');
       return page;
     }
 
     it('shows a saved review in the list, its counts and its filters', async () => {
       const page = await openOffline();
       api.review.mockResolvedValue(ok(reviewed));
-      page.updateDraft('reviewStatus', 'accepted');
-      await page.save();
+      page.review.updateDraft('reviewStatus', 'accepted');
+      await page.review.save();
       expect(rowOf(page, 'Hawks')).toMatchObject({ reviewStatus: 'accepted', vesaAffinityScore: 7, reviewedBy: { discordId: '1' } });
       expect(page.counts()).toMatchObject({ accepted: 1, pending: 1 });
       page.setFilter('status', 'accepted');
@@ -347,8 +347,8 @@ describe('AdminApplicationsComponent', () => {
     it('shows a saved flag in the list', async () => {
       const page = await openOffline();
       api.setRevisit.mockResolvedValue(ok({ ...reviewed, reviewStatus: 'pending', vesaAffinityScore: null, reviewedAt: null, revisitAfterPlacements: true }));
-      page.updateDraft('revisit', true);
-      await page.save();
+      page.review.updateDraft('revisit', true);
+      await page.review.save();
       expect(rowOf(page, 'Hawks')).toMatchObject({ revisitAfterPlacements: true, reviewStatus: 'pending', reviewedBy: null });
     });
 
@@ -356,14 +356,14 @@ describe('AdminApplicationsComponent', () => {
       const page = await openOffline();
       api.addComment.mockResolvedValue(ok(comment('mine')));
       api.comments.mockResolvedValue(ok([comment('mine'), { ...comment('gone'), deletedAt: '2026-12-20T05:00:00Z' }]));
-      page.writeComment('mine');
-      await page.addComment();
+      page.review.writeComment('mine');
+      await page.review.addComment();
       await settle();
       expect(rowOf(page, 'Hawks')?.commentCount).toBe(1);
 
       api.review.mockResolvedValue(ok(reviewed));
-      page.updateDraft('reviewStatus', 'accepted');
-      await page.save();
+      page.review.updateDraft('reviewStatus', 'accepted');
+      await page.review.save();
       expect(rowOf(page, 'Hawks')).toMatchObject({ reviewStatus: 'accepted', commentCount: 1 });
     });
 
@@ -373,12 +373,12 @@ describe('AdminApplicationsComponent', () => {
       const [review, posted] = [later<unknown>(), later<unknown>()];
       api.review.mockReturnValue(review.promise);
       api.addComment.mockReturnValue(posted.promise);
-      page.updateDraft('reviewStatus', 'accepted');
-      void page.save();
-      page.writeComment('mine');
-      void page.addComment();
-      page.close();
-      expect(page.selectedTeamId()).toBeNull();
+      page.review.updateDraft('reviewStatus', 'accepted');
+      void page.review.save();
+      page.review.writeComment('mine');
+      void page.review.addComment();
+      page.review.close();
+      expect(page.review.selectedTeamId()).toBeNull();
       review.answer(ok(reviewed));
       posted.answer(ok(comment('mine')));
       await settle();
@@ -391,8 +391,8 @@ describe('AdminApplicationsComponent', () => {
       const page = await openOffline();
       const posted = later<unknown>();
       api.addComment.mockReturnValue(posted.promise);
-      page.writeComment('mine');
-      void page.addComment();
+      page.review.writeComment('mine');
+      void page.review.addComment();
       userId.set(null);
       TestBed.tick();
       const put = vi.spyOn(page.comments, 'put');
@@ -408,9 +408,9 @@ describe('AdminApplicationsComponent', () => {
       const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
       const deleted = later<unknown>();
       api.deleteComment.mockReturnValue(deleted.promise);
-      void page.deleteComment('mine');
+      void page.review.deleteComment('mine');
       api.comments.mockResolvedValue(ok([]));
-      await page.select('Owls');
+      await page.review.select('Owls');
       deleted.answer(ok({ ...comment('mine'), deletedAt: '2026-12-20T05:00:00Z' }));
       await settle();
       expect(page.comments.of('Hawks')?.map(({ id }) => id)).toEqual(['other']);
@@ -419,13 +419,13 @@ describe('AdminApplicationsComponent', () => {
     });
 
     it("adds to a team's count when the season's comments haven't loaded", async () => {
-      api.list.mockResolvedValue(ok({ ...list([]).data, applications: [application('Hawks', { commentCount: 4 })] }));
+      api.list.mockResolvedValue(ok({ ...list([]).value, applications: [application('Hawks', { commentCount: 4 })] }));
       api.seasonComments.mockResolvedValue(failed);
       const page = (await create()).componentInstance;
       live.state({ state: 'reconnecting', reason: 'offline' });
       api.addComment.mockResolvedValue(ok(comment('mine')));
-      page.drafts.write('Hawks', 'mine');
-      await page.drafts.post('Hawks');
+      page.review.drafts.write('Hawks', 'mine');
+      await page.review.drafts.post('Hawks');
       expect(rowOf(page, 'Hawks')?.commentCount).toBe(5);
     });
   });
@@ -445,18 +445,18 @@ describe('AdminApplicationsComponent', () => {
         api.detail
           .mockReturnValueOnce(slow.promise)
           .mockResolvedValue(ok({ application: { ...before, ...saved, teamName: 'Hawks II' }, form: { questions: [] } }));
-        const reloading = page.loadDetail();
+        const reloading = page.review.loadDetail();
         api.review.mockResolvedValue(ok(saved));
         api.setRevisit.mockResolvedValue(ok(saved));
-        page.updateDraft(edit[0], edit[1]);
-        await page.save();
+        page.review.updateDraft(edit[0], edit[1]);
+        await page.review.save();
         slow.answer(ok({ application: before, form: { questions: [] } }));
         await reloading;
         await settle();
-        expect(page.draft()).toMatchObject({ reviewStatus: saved.reviewStatus, notes: saved.reviewNotes ?? '', revisit: saved.revisitAfterPlacements });
-        expect(page.detail()?.application).toMatchObject({ teamName: 'Hawks II', reviewStatus: saved.reviewStatus });
-        expect(page.savedMessage()).toContain('Saved');
-        expect(page.detailLoading()).toBe(false);
+        expect(page.review.draft()).toMatchObject({ reviewStatus: saved.reviewStatus, notes: saved.reviewNotes ?? '', revisit: saved.revisitAfterPlacements });
+        expect(page.review.detail()?.application).toMatchObject({ teamName: 'Hawks II', reviewStatus: saved.reviewStatus });
+        expect(page.review.savedMessage()).toContain('Saved');
+        expect(page.review.detailLoading()).toBe(false);
       });
     }
   });
@@ -466,8 +466,8 @@ describe('AdminApplicationsComponent', () => {
     const commentBox = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('textarea')].at(-1)!;
     const answer = later<unknown>();
     api.addComment.mockReturnValue(answer.promise);
-    page.writeComment('Mine');
-    const posting = page.addComment();
+    page.review.writeComment('Mine');
+    const posting = page.review.addComment();
     fixture.detectChanges();
     expect(commentBox().readOnly).toBe(true);
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
@@ -478,7 +478,7 @@ describe('AdminApplicationsComponent', () => {
     await posting;
     fixture.detectChanges();
     expect(commentBox().readOnly).toBe(false);
-    expect(page.commentDraft()?.text).toBe('Mine');
+    expect(page.review.commentDraft()?.text).toBe('Mine');
   });
 
   describe('leaving while the page starts', () => {
@@ -525,8 +525,8 @@ describe('AdminApplicationsComponent', () => {
   describe('signing out', () => {
     it('stops the live list and clears everything, and signing in again loads it fresh', async () => {
       const { page, text } = await open('Hawks');
-      page.updateDraft('notes', 'Half written');
-      page.writeComment('Half a comment');
+      page.review.updateDraft('notes', 'Half written');
+      page.review.writeComment('Half a comment');
       page.setFilter('search', 'haw');
       page.pick('Owls', true);
       userId.set(null);
@@ -534,8 +534,8 @@ describe('AdminApplicationsComponent', () => {
       expect(stopLive).toHaveBeenCalledOnce();
       expect(page.items()).toEqual([]);
       expect(page.seasons()).toEqual([]);
-      expect([page.detail(), page.draft(), page.timeline(), page.selectedTeamId(), page.row()]).toEqual([null, null, null, null, null]);
-      expect(page.commentDraft()).toBeUndefined();
+      expect([page.review.detail(), page.review.draft(), page.review.timeline(), page.review.selectedTeamId(), page.review.row()]).toEqual([null, null, null, null, null]);
+      expect(page.review.commentDraft()).toBeUndefined();
       expect(page.filters().search).toBe('');
       expect(page.picks()).toEqual([]);
       expect(page.comments.of('Hawks')).toBeNull();
@@ -547,7 +547,7 @@ describe('AdminApplicationsComponent', () => {
       expect(api.list.mock.calls.length).toBe(lists + 1);
       expect(api.live.mock.calls.length).toBe(lives + 1);
       expect(page.items()).toHaveLength(2);
-      expect(page.draft()?.notes ?? '').toBe('');
+      expect(page.review.draft()?.notes ?? '').toBe('');
     });
 
     it('drops answers still on their way', async () => {
@@ -555,23 +555,23 @@ describe('AdminApplicationsComponent', () => {
       const [slowDetail, slowList] = [later<unknown>(), later<unknown>()];
       api.detail.mockReturnValueOnce(slowDetail.promise);
       api.list.mockReturnValueOnce(slowList.promise);
-      void page.select('Hawks');
+      void page.review.select('Hawks');
       page.retryRefresh();
       userId.set(null);
       text();
       slowDetail.answer(ok({ application: application('Hawks'), form: { questions: [] } }));
       slowList.answer(list(['Hawks']));
       await settle();
-      expect(page.detail()).toBeNull();
+      expect(page.review.detail()).toBeNull();
       expect(page.items()).toEqual([]);
     });
 
     it('starts over for someone else signed in from another tab', async () => {
       const { page, text } = await open('Hawks');
-      page.updateDraft('notes', "Alex's");
+      page.review.updateDraft('notes', "Alex's");
       userId.set('sam');
       text();
-      expect(page.draft()).toBeNull();
+      expect(page.review.draft()).toBeNull();
       await settle();
       expect(page.items()).toHaveLength(2);
     });
@@ -590,7 +590,7 @@ describe('AdminApplicationsComponent', () => {
       await settle();
       expect(text()).toContain(warning);
       await vi.advanceTimersByTimeAsync(3000);
-      expect(page.detail()?.application.openRequest?.id).toBe('new');
+      expect(page.review.detail()?.application.openRequest?.id).toBe('new');
       expect(text()).not.toContain(warning);
     });
 
@@ -602,9 +602,9 @@ describe('AdminApplicationsComponent', () => {
       expect(api.detail).toHaveBeenCalledTimes(4);
       expect(text()).toContain(warning);
       api.detail.mockResolvedValue(withRequest());
-      page.retryOpenRequest();
+      page.review.retryOpenRequest();
       await settle();
-      expect(page.detail()?.application.openRequest?.id).toBe('new');
+      expect(page.review.detail()?.application.openRequest?.id).toBe('new');
       expect(text()).not.toContain(warning);
     });
 
@@ -613,10 +613,10 @@ describe('AdminApplicationsComponent', () => {
       api.detail.mockClear().mockResolvedValue(failed);
       requested();
       await settle();
-      page.close();
+      page.review.close();
       await vi.advanceTimersByTimeAsync(10 * 60_000);
       expect(api.detail).toHaveBeenCalledOnce();
-      expect(page.requestError()).toBeNull();
+      expect(page.review.requestError()).toBeNull();
     });
   });
 
@@ -632,7 +632,7 @@ describe('AdminApplicationsComponent', () => {
     await settle();
     slow.answer(ok({ application: { ...withRequest, openRequest: { ...withRequest.openRequest, id: 'old' } }, form: { questions: [] } }));
     await settle();
-    expect(page.detail()?.application.openRequest?.id).toBe('new');
+    expect(page.review.detail()?.application.openRequest?.id).toBe('new');
   });
 
   it("doesn't reopen the last season's team when a new season fails to load and is tried again", async () => {
@@ -654,7 +654,7 @@ describe('AdminApplicationsComponent', () => {
   describe('the sheets', () => {
     const teams = (returning: Record<string, number>) =>
       ok({
-        ...list([]).data,
+        ...list([]).value,
         applications: Object.entries(returning).map(([team, returningPlayers]) => ({
           ...application(team),
           returningPlayers,
@@ -692,8 +692,8 @@ describe('AdminApplicationsComponent', () => {
       api.detail.mockReturnValueOnce(slow.promise).mockResolvedValue(beforeSave);
       live.board([boardRow('Hawks', edited), boardRow('Owls')]);
       api.review.mockResolvedValue(ok(saved));
-      page.updateDraft('notes', 'New note');
-      await page.save();
+      page.review.updateDraft('notes', 'New note');
+      await page.review.save();
       slow.answer(beforeSave);
       await settle();
       const hawks = page.items().find((item) => item.board.teamId === 'Hawks')!.application;
@@ -766,11 +766,11 @@ describe('AdminApplicationsComponent', () => {
 
     it("drop a comment being written for a team that drops out, and say so, but not for one a filter hides", async () => {
       const { page, text } = await open();
-      page.drafts.write('Hawks', 'Half written');
+      page.review.drafts.write('Hawks', 'Half written');
       live.board([boardRow('Hawks', { reviewStatus: 'accepted' }), boardRow('Owls')]);
       page.setFilter('status', 'pending');
       expect(order(page)).toEqual(['Owls']);
-      expect(page.drafts.of('Hawks')?.text).toBe('Half written');
+      expect(page.review.drafts.of('Hawks')?.text).toBe('Half written');
       live.board([boardRow('Owls')]);
       expect(page.canLeave()).toBe(true);
       expect(text()).toContain("Hawks dropped out of the season, so the comment you were writing there couldn't be posted.");
@@ -803,7 +803,7 @@ describe('AdminApplicationsComponent', () => {
           await draw();
           const cell = root.querySelector('[aria-label$="omment on Hawks"]');
           expect(document.activeElement).toBe(goesOn ? search : cell);
-          fixture.componentInstance.drafts.clear();
+          fixture.componentInstance.review.drafts.clear();
           await draw();
         }
       }
@@ -851,13 +851,13 @@ describe('AdminApplicationsComponent', () => {
       page.sortBy('name');
 
       api.addComment.mockResolvedValue(failed);
-      await page.drafts.post('Hawks');
+      await page.review.drafts.post('Hawks');
       expect(text()).toContain('Something went wrong');
-      expect(page.drafts.of('Hawks')?.text).toBe('Good comms');
+      expect(page.review.drafts.of('Hawks')?.text).toBe('Good comms');
 
       api.addComment.mockResolvedValue(ok({ ...comment('mine'), body: 'Good comms' }));
-      await page.drafts.post('Hawks');
-      expect(page.drafts.of('Hawks')).toBeUndefined();
+      await page.review.drafts.post('Hawks');
+      expect(page.review.drafts.of('Hawks')).toBeUndefined();
       expect(page.canLeave()).toBe(true);
       expect(text()).toContain('Good comms');
     });
@@ -926,7 +926,7 @@ describe('AdminApplicationsComponent', () => {
       expect(dialog(fixture)?.textContent).toContain('Hawks');
       expect(url()).toContain('team=Hawks');
       expect(fixture.nativeElement.querySelector('app-application-sheet')).not.toBeNull();
-      page.close();
+      page.review.close();
       await settle();
       expect(dialog(fixture)).toBeNull();
       expect(url()).toBe(sheet);
@@ -938,12 +938,12 @@ describe('AdminApplicationsComponent', () => {
       const { fixture, page, text } = await open();
       await click(fixture, 'Hawks');
       expect(text()).toContain('1 of 2');
-      expect(page.previous()).toBeNull();
-      await page.select(page.next()!.teamId);
+      expect(page.review.previous()).toBeNull();
+      await page.review.select(page.review.next()!.teamId);
       await settle();
       expect(url()).toContain('team=Owls');
       await back();
-      expect(page.selectedTeamId()).toBeNull();
+      expect(page.review.selectedTeamId()).toBeNull();
       expect(url()).not.toContain('team=');
       expect(order(page)).toEqual(['Hawks', 'Owls']);
     });
@@ -953,12 +953,12 @@ describe('AdminApplicationsComponent', () => {
       const fixture = await create();
       const page = fixture.componentInstance;
       await settle();
-      expect(page.selectedTeamId()).toBe('Owls');
+      expect(page.review.selectedTeamId()).toBe('Owls');
       expect(url()).toContain('team=Owls');
       expect(dialog(fixture)).not.toBeNull();
       expect(fixture.nativeElement.querySelector('app-application-sheet')).not.toBeNull();
       await back();
-      expect(page.selectedTeamId()).toBeNull();
+      expect(page.review.selectedTeamId()).toBeNull();
       expect(url()).toBe('/?season=one');
     });
 
@@ -971,7 +971,7 @@ describe('AdminApplicationsComponent', () => {
       await click(fixture, 'Owls');
       expect(dialog(fixture)?.textContent).toContain('Owls');
       expect(dialog(fixture)?.querySelector('[aria-label^="Previous"], [aria-label^="Next"]')).toBeNull();
-      page.close();
+      page.review.close();
       await settle();
       expect(dialog(fixture)).toBeNull();
       expect(page.comparing()).toBe(true);
@@ -988,7 +988,7 @@ describe('AdminApplicationsComponent', () => {
       await back();
       slow.answer(list(['Hawks', 'Owls']));
       await settle();
-      expect(page.selectedTeamId()).toBeNull();
+      expect(page.review.selectedTeamId()).toBeNull();
       expect(url()).toBe('/?season=one');
     });
 
@@ -1010,25 +1010,25 @@ describe('AdminApplicationsComponent', () => {
       api.list.mockResolvedValue(list(['Aces', 'Bears', 'Crows', 'Doves']));
       const page = (await create()).componentInstance;
       const board = (...teams: string[]) => live.board(teams.map((team) => boardRow(team)));
-      const around = () => [page.previous()?.teamId, page.next()?.teamId];
+      const around = () => [page.review.previous()?.teamId, page.review.next()?.teamId];
       board('Aces', 'Bears', 'Crows', 'Doves');
-      await page.select('Crows');
+      await page.review.select('Crows');
       expect(around()).toEqual(['Bears', 'Doves']);
       board('Aces', 'Bears', 'Doves');
       expect(around()).toEqual(['Bears', 'Doves']);
       // Its neighbour leaves as well.
       board('Aces', 'Bears');
       expect(around()).toEqual(['Bears', undefined]);
-      await page.select('Bears');
+      await page.review.select('Bears');
       expect(around()).toEqual(['Aces', undefined]);
       page.setFilter('search', 'Aces');
       expect(around()).toEqual(['Aces', undefined]);
       page.clearFilters();
       // Opened from elsewhere, it never had a place.
       page.setFilter('search', 'Aces');
-      page.close();
+      page.review.close();
       await settle();
-      await page.select('Bears');
+      await page.review.select('Bears');
       expect(around()).toEqual([undefined, undefined]);
     });
 
@@ -1045,8 +1045,8 @@ describe('AdminApplicationsComponent', () => {
           fixture.destroy();
           fixture = await create();
           page = fixture.componentInstance;
-          expect(page.selectedTeamId()).toBe('Owls');
-          page.close();
+          expect(page.review.selectedTeamId()).toBe('Owls');
+          page.review.close();
           await settle();
         } else {
           page.closeCompare();
@@ -1060,9 +1060,9 @@ describe('AdminApplicationsComponent', () => {
         page.pick('Hawks', true);
         page.pick('Owls', true);
         await click(fixture, 'Hawks');
-        page.close();
+        page.review.close();
         await settle();
-        expect(page.selectedTeamId()).toBeNull();
+        expect(page.review.selectedTeamId()).toBeNull();
         expect(page.comparing()).toBe(false);
       });
     }
@@ -1083,23 +1083,23 @@ describe('AdminApplicationsComponent', () => {
           },
         ],
         ['Back', () => TestBed.inject(Location).back()],
-        ['Next', (page) => page.select('Owls')],
+        ['Next', (page) => page.review.select('Owls')],
       ];
       for (const [name, leave] of ways) {
         it(`asks before ${name} leaves it, and only leaves if told to`, async () => {
           const { fixture, page } = await open();
           await click(fixture, 'Hawks');
-          page.updateDraft('notes', 'Half written');
+          page.review.updateDraft('notes', 'Half written');
           await leave(page, dialog(fixture)!);
           await settle();
           expect(confirm).toHaveBeenCalledOnce();
-          expect(page.draft()?.notes).toBe('Half written');
+          expect(page.review.draft()?.notes).toBe('Half written');
           expect(url()).toContain('team=Hawks');
 
           confirm.mockReturnValue(true);
           await leave(page, dialog(fixture)!);
           await settle();
-          expect(page.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
+          expect(page.review.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
           expect(url().includes('team=')).toBe(name === 'Next');
         });
       }
@@ -1111,25 +1111,25 @@ describe('AdminApplicationsComponent', () => {
             await click(fixture, 'Hawks');
             const posted = later<unknown>();
             api.addComment.mockReturnValue(posted.promise);
-            page.writeComment('Good comms');
-            void page.addComment();
+            page.review.writeComment('Good comms');
+            void page.review.addComment();
             await leave(page, dialog(fixture)!);
             await settle();
             // It isn't lost by leaving, so there's nothing to ask.
             expect(confirm).not.toHaveBeenCalled();
-            expect(page.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
-            expect(page.drafts.of('Hawks')?.saving).toBe(true);
+            expect(page.review.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
+            expect(page.review.drafts.of('Hawks')?.saving).toBe(true);
             // It would still be lost with the page.
             expect(page.canLeave()).toBe(false);
 
             posted.answer(works ? ok({ ...comment('mine'), body: 'Good comms' }) : failed);
             await settle();
             if (works) {
-              expect(page.drafts.of('Hawks')).toBeUndefined();
+              expect(page.review.drafts.of('Hawks')).toBeUndefined();
               expect(page.comments.of('Hawks')?.map(({ body }) => body)).toContain('Good comms');
               expect(text()).not.toContain("couldn't be posted");
             } else {
-              expect(page.drafts.of('Hawks')).toMatchObject({ text: 'Good comms', saving: false, error: 'Something went wrong' });
+              expect(page.review.drafts.of('Hawks')).toMatchObject({ text: 'Good comms', saving: false, error: 'Something went wrong' });
               text();
               const box = (fixture.nativeElement as HTMLElement).querySelector('[aria-label="Comment on Hawks"]');
               expect(box?.closest('form')?.textContent).toContain('Something went wrong');
@@ -1143,31 +1143,31 @@ describe('AdminApplicationsComponent', () => {
         const { page } = await open('Hawks');
         const posted = later<unknown>();
         api.addComment.mockReturnValue(posted.promise);
-        page.writeComment('Good comms');
-        void page.addComment();
-        page.updateDraft('notes', 'Half written');
-        page.close();
+        page.review.writeComment('Good comms');
+        void page.review.addComment();
+        page.review.updateDraft('notes', 'Half written');
+        page.review.close();
         expect(confirm).toHaveBeenCalledOnce();
         posted.answer(failed);
         await settle();
-        expect(page.drafts.of('Hawks')).toMatchObject({ text: 'Good comms', error: 'Something went wrong' });
+        expect(page.review.drafts.of('Hawks')).toMatchObject({ text: 'Good comms', error: 'Something went wrong' });
       });
 
       it("doesn't leave an empty comment box behind in the sheet", async () => {
         const { page } = await open('Hawks');
-        await page.addComment();
-        expect(page.drafts.of('Hawks')?.error).toBe('Write a comment first');
-        page.close();
+        await page.review.addComment();
+        expect(page.review.drafts.of('Hawks')?.error).toBe('Write a comment first');
+        page.review.close();
         expect(confirm).not.toHaveBeenCalled();
-        expect(page.drafts.of('Hawks')).toBeUndefined();
+        expect(page.review.drafts.of('Hawks')).toBeUndefined();
       });
 
       it('drops an unposted comment when told to leave', async () => {
         confirm.mockReturnValue(true);
         const { page } = await open('Hawks');
-        page.writeComment('Half written');
-        page.close();
-        expect(page.drafts.of('Hawks')).toBeUndefined();
+        page.review.writeComment('Half written');
+        page.review.close();
+        expect(page.review.drafts.of('Hawks')).toBeUndefined();
       });
 
       describe('and a review still saving', () => {
@@ -1184,9 +1184,9 @@ describe('AdminApplicationsComponent', () => {
           const { page } = opened;
           const review = later<unknown>();
           api.review.mockReturnValue(review.promise);
-          page.updateDraft('reviewStatus', 'accepted');
-          page.updateDraft('notes', 'Strong');
-          void page.save();
+          page.review.updateDraft('reviewStatus', 'accepted');
+          page.review.updateDraft('notes', 'Strong');
+          void page.review.save();
           return { ...opened, review };
         }
 
@@ -1196,7 +1196,7 @@ describe('AdminApplicationsComponent', () => {
             await leave(page, dialog(fixture)!);
             await settle();
             expect(confirm).not.toHaveBeenCalled();
-            expect(page.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
+            expect(page.review.selectedTeamId()).toBe(name === 'Next' ? 'Owls' : null);
             // It would still be lost with the page.
             expect(page.canLeave()).toBe(false);
             const unload = new Event('beforeunload', { cancelable: true });
@@ -1206,17 +1206,17 @@ describe('AdminApplicationsComponent', () => {
             review.answer(failed);
             await settle();
             expect(text()).toContain(notice('Something went wrong'));
-            await page.select('Hawks');
+            await page.review.select('Hawks');
             expect(text()).not.toContain(notice('Something went wrong'));
-            expect(page.draft()).toMatchObject({ reviewStatus: 'accepted', notes: 'Strong' });
-            expect(page.saveError()).toMatchObject({ message: 'Something went wrong' });
-            expect(page.saving()).toBe(false);
+            expect(page.review.draft()).toMatchObject({ reviewStatus: 'accepted', notes: 'Strong' });
+            expect(page.review.saveError()).toMatchObject({ message: 'Something went wrong' });
+            expect(page.review.saving()).toBe(false);
           });
         }
 
         it('shows only the row changing once it saves', async () => {
           const { page, text, review } = await saving();
-          page.close();
+          page.review.close();
           review.answer(ok(saved));
           await settle();
           expect(rowOf(page, 'Hawks')?.reviewStatus).toBe('accepted');
@@ -1226,63 +1226,63 @@ describe('AdminApplicationsComponent', () => {
 
         it('is still saving when opened again, and ends up as if it had stayed open', async () => {
           const { page, review } = await saving();
-          page.close();
+          page.review.close();
           await settle();
-          await page.select('Hawks');
-          expect(page.saving()).toBe(true);
-          expect(page.draft()?.notes).toBe('Strong');
-          await page.save();
+          await page.review.select('Hawks');
+          expect(page.review.saving()).toBe(true);
+          expect(page.review.draft()?.notes).toBe('Strong');
+          await page.review.save();
           expect(api.review).toHaveBeenCalledOnce();
           review.answer(ok(saved));
           await settle();
-          expect(page.saving()).toBe(false);
-          expect(page.savedMessage()).toBe('Saved: Accepted');
-          expect(page.changes()).toEqual([]);
+          expect(page.review.saving()).toBe(false);
+          expect(page.review.savedMessage()).toBe('Saved: Accepted');
+          expect(page.review.changes()).toEqual([]);
         });
 
         it("doesn't save over the other review after a conflict", async () => {
           const { page, text, review } = await saving();
-          page.close();
+          page.review.close();
           review.answer(conflict);
           await settle();
           expect(text()).toContain(notice(conflict.error));
           const newer = { ...application('Hawks'), reviewNotes: 'From Sam', reviewedAt: '2026-12-20T06:00:00Z', updatedAt: '2026-12-20T06:00:00Z' };
           api.detail.mockResolvedValue(ok({ application: newer, form: { questions: [] } }));
-          await page.select('Hawks');
-          expect(page.saveError()?.conflict).toBe(true);
+          await page.review.select('Hawks');
+          expect(page.review.saveError()?.conflict).toBe(true);
           // Saving again is still for the version they read, which is refused again.
-          await page.save();
+          await page.review.save();
           expect(api.review.mock.calls[1][2]).toEqual(api.review.mock.calls[0][2]);
-          await page.loadDetail();
-          expect(page.draft()?.notes).toContain('Strong');
-          expect(page.saveError()).toBeNull();
+          await page.review.loadDetail();
+          expect(page.review.draft()?.notes).toContain('Strong');
+          expect(page.review.saveError()).toBeNull();
         });
 
         it('lists each failure, and a discarded review is gone', async () => {
           const { page, text, review } = await saving();
-          page.close();
+          page.review.close();
           review.answer(failed);
           api.addComment.mockResolvedValue(failed);
-          page.drafts.write('Owls', 'Good comms');
-          await page.drafts.post('Owls');
+          page.review.drafts.write('Owls', 'Good comms');
+          await page.review.drafts.post('Owls');
           await settle();
           TestBed.tick();
           expect(text()).toContain(notice('Something went wrong'));
           expect(text()).toContain("Your comment on Owls couldn't be posted");
 
-          page.discardReview('Hawks');
+          page.review.discardReview('Hawks');
           expect(text()).toContain(notice('Something went wrong'));
           confirm.mockReturnValue(true);
-          page.discardReview('Hawks');
+          page.review.discardReview('Hawks');
           expect(text()).not.toContain('Your review of');
           expect(text()).toContain("Your comment on Owls couldn't be posted");
-          await page.select('Hawks');
-          expect(page.changes()).toEqual([]);
+          await page.review.select('Hawks');
+          expect(page.review.changes()).toEqual([]);
         });
 
         it('says so when the team drops out, once the save is refused', async () => {
           const { page, text, review } = await saving();
-          page.close();
+          page.review.close();
           live.board([boardRow('Owls')]);
           expect(text()).not.toContain('dropped out');
           review.answer(failed);
@@ -1295,10 +1295,10 @@ describe('AdminApplicationsComponent', () => {
 
       it('asks for an unposted comment too', async () => {
         const { page } = await open('Hawks');
-        page.writeComment('Half written');
-        page.close();
+        page.review.writeComment('Half written');
+        page.review.close();
         expect(confirm).toHaveBeenCalledOnce();
-        expect(page.selectedTeamId()).toBe('Hawks');
+        expect(page.review.selectedTeamId()).toBe('Hawks');
       });
     });
 
@@ -1310,15 +1310,15 @@ describe('AdminApplicationsComponent', () => {
       // Cancelled, a press doesn't move the focus or select text.
       expect(press.defaultPrevented).toBe(false);
       modal.dispatchEvent(new Event('click'));
-      expect(page.selectedTeamId()).toBe('Hawks');
+      expect(page.review.selectedTeamId()).toBe('Hawks');
     });
 
     it("sends the stored score back, though it isn't shown", async () => {
       api.detail.mockResolvedValue(ok({ application: application('Hawks', { vesaAffinityScore: 7.5 }), form: { questions: [] } }));
       const { page } = await open('Hawks');
       api.review.mockResolvedValue(failed);
-      page.updateDraft('reviewStatus', 'accepted');
-      await page.save();
+      page.review.updateDraft('reviewStatus', 'accepted');
+      await page.review.save();
       expect(api.review.mock.calls[0][1]).toMatchObject({ reviewStatus: 'accepted', vesaAffinityScore: 7.5 });
     });
 
@@ -1326,8 +1326,8 @@ describe('AdminApplicationsComponent', () => {
       const notice = "Your comment on Hawks couldn't be posted: Something went wrong";
       const fail = async (page: AdminApplicationsComponent) => {
         api.addComment.mockResolvedValue(failed);
-        page.drafts.write('Hawks', 'Good comms');
-        await page.drafts.post('Hawks');
+        page.review.drafts.write('Hawks', 'Good comms');
+        await page.review.drafts.post('Hawks');
         TestBed.tick();
       };
       /** What's on top at the error's place in the row. */
@@ -1341,11 +1341,11 @@ describe('AdminApplicationsComponent', () => {
         page.setFilter('search', 'Owls');
         await fail(page);
         expect(text()).toContain(notice);
-        page.drafts.write('Hawks', 'Good comms!');
+        page.review.drafts.write('Hawks', 'Good comms!');
         expect(text()).not.toContain(notice);
         await fail(page);
         expect(text()).toContain(notice);
-        await page.select('Hawks');
+        await page.review.select('Hawks');
         // The application shows it.
         expect(text()).not.toContain(notice);
         expect(text()).toContain('Something went wrong');
@@ -1373,15 +1373,15 @@ describe('AdminApplicationsComponent', () => {
           live.board([boardRow('Hawks'), boardRow('Owls')]);
           const posted = later<unknown>();
           api.addComment.mockReturnValue(posted.promise);
-          page.drafts.write('Hawks', 'Good comms');
-          void page.drafts.post('Hawks');
+          page.review.drafts.write('Hawks', 'Good comms');
+          void page.review.drafts.post('Hawks');
           live.board([boardRow('Owls')]);
           expect(text()).not.toContain('dropped out');
           posted.answer(works ? ok(comment('mine')) : failed);
           await settle();
           expect(text().includes('Hawks dropped out of the season')).toBe(!works);
           expect(text()).not.toContain(notice);
-          expect(page.drafts.of('Hawks')).toBeUndefined();
+          expect(page.review.drafts.of('Hawks')).toBeUndefined();
         }
       });
     });
@@ -1390,18 +1390,18 @@ describe('AdminApplicationsComponent', () => {
       const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
       const { page, text } = await open('Hawks');
       api.deleteComment.mockResolvedValue(failed);
-      await page.deleteComment('old');
+      await page.review.deleteComment('old');
       expect(text()).toContain('Something went wrong');
       api.addComment.mockResolvedValue(ok(comment('mine')));
-      page.writeComment('mine');
-      await page.addComment();
+      page.review.writeComment('mine');
+      await page.review.addComment();
       expect(text()).not.toContain('Something went wrong');
 
-      await page.deleteComment('old');
-      expect(page.commentError()).toBe('Something went wrong');
+      await page.review.deleteComment('old');
+      expect(page.review.commentError()).toBe('Something went wrong');
       api.deleteComment.mockReturnValue(new Promise(() => {}));
-      void page.deleteComment('old');
-      expect(page.commentError()).toBeNull();
+      void page.review.deleteComment('old');
+      expect(page.review.commentError()).toBeNull();
       confirm.mockRestore();
     });
 
@@ -1414,9 +1414,9 @@ describe('AdminApplicationsComponent', () => {
       page.compare();
       await settle();
       await click(fixture, 'Owls');
-      await page.select('Aces');
+      await page.review.select('Aces');
       await settle();
-      page.close();
+      page.review.close();
       await settle();
       dialog(fixture);
       await settle();
@@ -1426,11 +1426,11 @@ describe('AdminApplicationsComponent', () => {
 
     it('starts a comment with the question it is about', async () => {
       const { page } = await open('Hawks');
-      page.commentOn('Region');
-      expect(page.commentDraft()?.text).toBe('Region: ');
-      page.writeComment('Region: far');
-      page.commentOn('Goals');
-      expect(page.commentDraft()?.text).toBe('Region: far\n\nGoals: ');
+      page.review.commentOn('Region');
+      expect(page.review.commentDraft()?.text).toBe('Region: ');
+      page.review.writeComment('Region: far');
+      page.review.commentOn('Goals');
+      expect(page.review.commentDraft()?.text).toBe('Region: far\n\nGoals: ');
     });
   });
 });

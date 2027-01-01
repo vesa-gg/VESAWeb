@@ -1,0 +1,11 @@
+:host { display: contents; }
+.lobby-editor { align-items: flex-start; gap: 16px 32px; }
+.lobby-editor section { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex: 1 1 280px; }
+.lobby-editor .lobby-list { flex: 2 1 460px; }
+.lobby-editor input[type='number'] { width: 56px; }
+.lobby-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lobby-row input { width: 150px; }
+.count-table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.count-table th, .count-table td { padding: 3px 12px 3px 0; text-align: left; }
+.count-table th { color: var(--vesa-dim); font-weight: 500; }
+.count-table tr.current td { color: var(--vesa-cyan); }

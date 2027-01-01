@@ -37,6 +37,10 @@ export const environment = {
     // VESA Ultimate Team cards: /vut gallery and the "Season rewards" section
     // on player profiles. Mock-up, built from the existing scrim/league files.
     vutCards: false,
+    // /admin/lobbies (league admins sort teams into lobbies together) and its account-menu link.
+    lobbyBoard: true,
+    // All ELO on the board, and its "Seed by ELO" button. Off until players' ELO is in the database.
+    lobbySeedByElo: false,
     // /admin preview: mock data until Discord login (#78).
     adminPreview: false
   }

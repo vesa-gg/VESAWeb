@@ -71,7 +71,7 @@ export class SeasonComments {
     }
     this.loading = false;
     const teams = new Map<string, LeagueApplicationComment[]>();
-    for (const comment of result.data) {
+    for (const comment of result.value) {
       const comments = teams.get(comment.teamId);
       if (comments) comments.push(comment);
       else teams.set(comment.teamId, [comment]);

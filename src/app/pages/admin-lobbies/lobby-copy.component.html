@@ -1,0 +1,62 @@
+@if (open() === 'export') {
+  <div class="confirm">
+    <span>
+      Export
+      <select #exportLobby (change)="exportId.set(exportLobby.value || null)" aria-label="Lobbies to export">
+        <option value="">all lobbies</option>
+        @for (lobby of lobbies(); track lobby.lobbyId) {
+          <option [value]="lobby.lobbyId">{{ lobby.name }}</option>
+        }
+      </select>
+      of {{ roundLabel() }}: each team in board order with its players and Discord IDs.
+    </span>
+    <button type="button" class="btn small primary" (click)="copyExport()">Copy for Sheets</button>
+    <button type="button" class="btn small ghost" (click)="downloadExport()">Download CSV</button>
+    <button type="button" class="btn small ghost" (click)="done.emit()">Close</button>
+  </div>
+}
+@if (open() === 'roles') {
+  @let roles = roleList();
+  <div class="confirm roles">
+    <h2>/role-assign list for {{ rolesName() }}</h2>
+    @if (roles.parts.length === 0) {
+      <p>No player in {{ rolesName() }} has a Discord ID.</p>
+    } @else {
+      <p>
+        {{ plural(roles.players, 'player', 'players')
+        }}{{
+          roles.parts.length > 1
+            ? ', in ' + roles.parts.length + ' parts, since Discord limits how long a command can be'
+            : ''
+        }}.
+      </p>
+      <div class="parts">
+        @for (part of roles.parts; track $index) {
+          <button type="button" class="btn small ghost" (click)="copyRolePart($index)">
+            {{ roles.parts.length > 1 ? 'Copy part ' + ($index + 1) : 'Copy again' }}
+          </button>
+        }
+        @if (copiedPart() !== null) {
+          <span role="status">{{
+            roles.parts.length > 1 ? 'Copied part ' + (copiedPart()! + 1) + ' of ' + roles.parts.length : 'Copied'
+          }}</span>
+        }
+      </div>
+      <ol>
+        <li>In the League Discord, type <code>/role-assign</code> and pick the role.</li>
+        <li>Paste the list into <code>user-ids</code> and send.</li>
+        @if (roles.parts.length > 1) {
+          <li>Do the same for each part, with the same role.</li>
+        }
+      </ol>
+      <p>
+        The bot's reply says how many got the role and lists any that failed. Running it again for someone who
+        already has the role does no harm.
+      </p>
+    }
+    @if (roles.missing.length > 0) {
+      <p class="warn">Left out, with no Discord ID: {{ roles.missing.join(', ') }}</p>
+    }
+    <button type="button" class="btn small ghost" (click)="done.emit()">Close</button>
+  </div>
+}

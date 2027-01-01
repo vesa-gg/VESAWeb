@@ -4,7 +4,7 @@ import { SeasonComments } from './season-comments';
 
 const comment = (id: string, teamId = 'hawks', deletedAt: string | null = null) => ({ id, teamId, deletedAt, body: id }) as LeagueApplicationComment;
 const row = (teamId: string, commentsChangedAt: string | null = null) => ({ teamId, commentsChangedAt }) as ReviewBoardRow;
-const ok = <T>(data: T) => ({ ok: true as const, data });
+const ok = <T>(value: T) => ({ ok: true as const, value });
 const failed = { ok: false as const, status: 502, error: 'Down' };
 const AT = ['2026-12-20T05:00:00Z', '2026-12-20T05:01:00Z'];
 

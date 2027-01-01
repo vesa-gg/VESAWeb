@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../auth/auth.service';
 import { NhostService } from '../services/nhost.service';
-import { ApplicationReviewApiService, type LiveState } from './application-review-api.service';
+import { LiveConnectionService, type LiveState } from './live-connection.service';
 
 /** The browser's end of the live connection, driven by the test. */
 class FakeSocket extends EventTarget {
@@ -34,10 +34,11 @@ class FakeSocket extends EventTarget {
   }
 }
 
-describe('the live review list', () => {
+describe('LiveConnectionService', () => {
   const signedIn = signal(true);
   let token: string;
   let states: LiveState[];
+  let messages: unknown[];
   let stop: () => void;
 
   beforeEach(async () => {
@@ -53,8 +54,9 @@ describe('the live review list', () => {
         { provide: NhostService, useValue: { auth: { getAccessToken: () => token } } },
       ],
     });
-    stop = TestBed.inject(ApplicationReviewApiService).live('season', {
-      board: () => {},
+    messages = [];
+    stop = TestBed.inject(LiveConnectionService).open('/api/live?season=1', {
+      message: (message) => messages.push(message),
       state: (state) => states.push(state),
     });
     await vi.advanceTimersByTimeAsync(0);
@@ -86,6 +88,9 @@ describe('the live review list', () => {
     expect(latest().sent).toEqual([{ type: 'auth', token: 'fresh' }]);
     latest().message({ type: 'board', rows: [] });
     expect(states.at(-1)).toEqual({ state: 'live' });
+    // The page gets its own messages only, not errors or pings.
+    latest().message({ type: 'ping' });
+    expect(messages).toEqual([{ type: 'board', rows: [] }]);
   });
 
   describe('when the connection goes quiet', () => {
@@ -140,10 +145,10 @@ describe('the live review list', () => {
     expect(FakeSocket.all).toHaveLength(1);
   });
 
-  it('stops for someone who may not review', async () => {
+  it('stops for someone without the permission', async () => {
     latest().open();
-    latest().reject(4403, 'You no longer have access to applications');
-    expect(states.at(-1)).toEqual({ state: 'stopped', reason: 'You no longer have access to applications' });
+    latest().reject(4403, 'You no longer have access to this page');
+    expect(states.at(-1)).toEqual({ state: 'stopped', reason: 'You no longer have access to this page' });
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(FakeSocket.all).toHaveLength(1);
   });

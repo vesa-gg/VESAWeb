@@ -105,6 +105,13 @@ const vutCardsGuard: CanActivateFn = () => {
   return inject(Router).createUrlTree(['/']);
 };
 
+const lobbyBoardGuard: CanActivateFn = () => {
+  if (environment.features.discordLogin && environment.features.lobbyBoard) {
+    return true;
+  }
+  return inject(Router).createUrlTree(['/']);
+};
+
 const ratingsLeaderboardGuard: CanActivateFn = () => {
   if (environment.features.ratingsLeaderboard) {
     return true;
@@ -147,6 +154,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/admin-applications/admin-applications.component').then(m => m.AdminApplicationsComponent),
     canActivate: [adminApplicationsGuard],
+    canDeactivate: [(page: { canLeave(): boolean }) => page.canLeave()],
+  },
+  // Lazy: only league admins open it.
+  {
+    path: 'admin/lobbies',
+    loadComponent: () => import('./pages/admin-lobbies/admin-lobbies.component').then(m => m.AdminLobbiesComponent),
+    canActivate: [lobbyBoardGuard],
     canDeactivate: [(page: { canLeave(): boolean }) => page.canLeave()],
   },
   { path: 'admin', component: AdminComponent, canActivate: [adminPreviewGuard] },
