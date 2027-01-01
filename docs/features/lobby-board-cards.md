@@ -34,6 +34,14 @@ League admins on the lobby board. Opening a review needs the application reviewe
 
 What core sends the board is in core's brief, `docs/features/lobby-board-sorting-aids.md`.
 
+**Scrolling sideways**
+
+- **A scrollbar for the lobbies stays at the bottom of the screen** while any part of them is in view, so it's always visible without scrolling down the page. It's thicker and brighter than the site's other scrollbars.
+- **‹ and › buttons** at its ends move the board one lobby at a time. Each is greyed out when there's nothing more that way.
+- **The left and right arrow keys** do the same. They're ignored while typing, in a dropdown or with the review modal open, where they keep their usual job.
+- **Dragging a card near the left or right edge** scrolls the lobbies that way, so a team can be dropped in a lobby that was off screen.
+- None of this shows when every lobby fits on the screen. On a phone, swiping works as today, and the bar and buttons show too.
+
 ## Non-goals
 
 - Working out from the team's text which nights clash with a division. It's free text, and a wrong guess could put a team in the wrong division.
