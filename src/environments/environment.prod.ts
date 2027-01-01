@@ -28,7 +28,7 @@ export const environment = {
     // /league/application ("My Application": view or edit a submitted application).
     leagueApplicationPage: true,
     // /admin/seasons (create and edit league seasons) and its account-menu link.
-    adminSeasons: false,
+    adminSeasons: true,
     // /admin/signup-requests: League admins approve or deny teams' signup
     // change requests made after the priority deadline.
     adminSignupRequests: true,
