@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SIGNUP_QUESTIONS, describeOtherTeam } from '../../admin/application-review';
@@ -26,6 +26,7 @@ import { ReviewStatusComponent, TeamFlagsComponent } from './team-badges.compone
     TeamFlagsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
   templateUrl: './application-review.component.html',
   styleUrls: ['./review-shared.css', './application-review.component.css'],
 })
@@ -37,7 +38,6 @@ export class ApplicationReviewComponent {
   readonly signupQuestions = SIGNUP_QUESTIONS;
   readonly describeOtherTeam = describeOtherTeam;
 
-  @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(event: BeforeUnloadEvent): void {
     if (this.review.unsaved()) event.preventDefault();
   }
