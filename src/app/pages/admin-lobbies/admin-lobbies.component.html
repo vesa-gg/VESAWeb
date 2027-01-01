@@ -249,7 +249,13 @@
             @if (list.folded) {
               <details class="folded" [attr.data-list]="list.key">
                 <summary>{{ listLabels[list.key] }} ({{ list.total }})</summary>
-                <ng-container *ngTemplateOutlet="listTpl; context: { list }" />
+                <div class="cards">
+                  @for (card of list.cards; track card.team.teamId) {
+                    <ng-container *ngTemplateOutlet="cardTpl.ref; context: { card, column: null }" />
+                  } @empty {
+                    <p class="empty">{{ filter() ? 'No match' : 'No teams' }}</p>
+                  }
+                </div>
               </details>
             } @else {
               <div [attr.data-list]="list.key">
@@ -257,7 +263,13 @@
                   <h2>{{ listLabels[list.key] }}</h2>
                   <span class="meta">{{ list.total }} · signup order</span>
                 </header>
-                <ng-container *ngTemplateOutlet="listTpl; context: { list }" />
+                <div class="cards">
+                  @for (card of list.cards; track card.team.teamId) {
+                    <ng-container *ngTemplateOutlet="cardTpl.ref; context: { card, column: null }" />
+                  } @empty {
+                    <p class="empty">{{ filter() ? 'No match' : 'No teams' }}</p>
+                  }
+                </div>
               </div>
             }
           }
@@ -302,7 +314,7 @@
                   @if (marker()?.lobbyId === column.lobbyId && marker()?.before === card.team.teamId) {
                     <div class="marker"></div>
                   }
-                  <ng-container *ngTemplateOutlet="cardTpl; context: { card, column }" />
+                  <ng-container *ngTemplateOutlet="cardTpl.ref; context: { card, column }" />
                 } @empty {
                   <p class="empty">{{ column.cards.length > 0 && filter() ? 'No match' : published() ? 'No teams' : 'Drop teams here' }}</p>
                 }
@@ -344,17 +356,7 @@
   (move)="moveTeam($event)"
 />
 
-<ng-template #listTpl let-list="list">
-  <div class="cards">
-    @for (card of list.cards; track card.team.teamId) {
-      <ng-container *ngTemplateOutlet="cardTpl; context: { card, column: null }" />
-    } @empty {
-      <p class="empty">{{ filter() ? 'No match' : 'No teams' }}</p>
-    }
-  </div>
-</ng-template>
-
-<ng-template #cardTpl let-card="card" let-column="column">
+<ng-template cardTemplate #cardTpl="cardTemplate" let-card="card" let-column="column">
   <app-lobby-card
     [card]="card"
     [place]="column?.name ?? listLabel(card)"

@@ -3,8 +3,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Directive,
   ElementRef,
   Injector,
+  TemplateRef,
   afterNextRender,
   computed,
   effect,
@@ -57,6 +59,22 @@ type Panel = 'seed' | 'seed-division' | 'publish' | 'export' | 'lobbies' | 'roun
 
 const CLOCK_TICK_MS = 5000;
 
+interface CardContext {
+  card: BoardCard;
+  /** Null on the lists. */
+  column: LobbyColumn | null;
+}
+
+/** Type-checks the board's card template and what it's given: a plain <ng-template> takes and gives `any`. */
+@Directive({ selector: 'ng-template[cardTemplate]', exportAs: 'cardTemplate' })
+export class CardTemplateDirective {
+  readonly ref = inject<TemplateRef<CardContext>>(TemplateRef);
+
+  static ngTemplateContextGuard(_directive: CardTemplateDirective, _context: unknown): _context is CardContext {
+    return true;
+  }
+}
+
 /**
  * League lobby board: league admins sort a season's teams into lobbies by
  * skill, the strongest first, together and live. Rules:
@@ -69,7 +87,17 @@ const CLOCK_TICK_MS = 5000;
  */
 @Component({
   selector: 'app-admin-lobbies',
-  imports: [RouterModule, NgTemplateOutlet, ApplicationReviewComponent, LobbyCardComponent, LobbyCopyComponent, LobbyEditorComponent, MoveMenuComponent, SidewaysScrollComponent],
+  imports: [
+    RouterModule,
+    NgTemplateOutlet,
+    ApplicationReviewComponent,
+    CardTemplateDirective,
+    LobbyCardComponent,
+    LobbyCopyComponent,
+    LobbyEditorComponent,
+    MoveMenuComponent,
+    SidewaysScrollComponent,
+  ],
   providers: [CommentDrafts, LobbyMovesService, OpenApplicationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-lobbies.component.html',
