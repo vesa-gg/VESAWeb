@@ -68,7 +68,7 @@ const comment = (id: string, teamId = 'Hawks') =>
     deletedAt: null,
   }) as unknown as LeagueApplicationComment;
 
-const ok = <T>(data: T) => ({ ok: true as const, data });
+const ok = <T>(value: T) => ({ ok: true as const, value });
 const failed = { ok: false as const, status: 502, error: 'Something went wrong' };
 const list = (teams: string[], seasonId = 'one') =>
   ok({ seasons: [{ id: seasonId, name: 'S15', applicationCount: teams.length }], seasonId, applications: teams.map((team) => application(team)), forms: {} });
@@ -419,7 +419,7 @@ describe('AdminApplicationsComponent', () => {
     });
 
     it("adds to a team's count when the season's comments haven't loaded", async () => {
-      api.list.mockResolvedValue(ok({ ...list([]).data, applications: [application('Hawks', { commentCount: 4 })] }));
+      api.list.mockResolvedValue(ok({ ...list([]).value, applications: [application('Hawks', { commentCount: 4 })] }));
       api.seasonComments.mockResolvedValue(failed);
       const page = (await create()).componentInstance;
       live.state({ state: 'reconnecting', reason: 'offline' });
@@ -654,7 +654,7 @@ describe('AdminApplicationsComponent', () => {
   describe('the sheets', () => {
     const teams = (returning: Record<string, number>) =>
       ok({
-        ...list([]).data,
+        ...list([]).value,
         applications: Object.entries(returning).map(([team, returningPlayers]) => ({
           ...application(team),
           returningPlayers,

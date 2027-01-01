@@ -12,12 +12,9 @@ import type {
   StartRoundResult,
 } from '@vesa-gg/core/web';
 import { LiveConnectionService, type LiveState } from '../admin/live-connection.service';
-import { AuthService } from '../auth/auth.service';
-import { NhostService } from './nhost.service';
+import { WorkerApiService, type ApiResult } from './worker-api.service';
 
 const API = '/api/admin/league/lobby-board';
-
-export type ApiResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 
 export interface LobbyLiveHandlers {
   board(board: LobbyBoardLive): void;
@@ -34,14 +31,13 @@ export interface LobbyLiveHandlers {
  */
 @Injectable({ providedIn: 'root' })
 export class LobbyBoardService {
-  private readonly nhost = inject(NhostService);
-  private readonly auth = inject(AuthService);
+  private readonly worker = inject(WorkerApiService);
   private readonly connection = inject(LiveConnectionService);
 
   /** One round's board: the latest when `round` is null. */
   load(seasonId: string, round: number | null = null): Promise<ApiResult<LobbyBoardView>> {
     const query = `season=${encodeURIComponent(seasonId)}${round === null ? '' : `&round=${round}`}`;
-    return this.call<LobbyBoardView>('GET', `${API}?${query}`);
+    return this.worker.call('GET', `${API}?${query}`);
   }
 
   /** Streams a round's board and its season's teams until the returned function is called. */
@@ -128,31 +124,6 @@ export class LobbyBoardService {
   }
 
   private post<T>(action: string, body: Record<string, unknown>): Promise<ApiResult<T>> {
-    return this.call<T>('POST', `${API}/${action}`, body);
-  }
-
-  private async call<T>(method: 'GET' | 'POST', url: string, body?: unknown): Promise<ApiResult<T>> {
-    await this.auth.ready;
-    const token = this.nhost.auth.getAccessToken();
-    if (!token) {
-      return { ok: false, status: 401, error: 'Your sign-in has expired. Sign in with Discord again.' };
-    }
-    try {
-      const response = await fetch(url, {
-        method,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          ...(body ? { 'Content-Type': 'application/json' } : {}),
-        },
-        body: body ? JSON.stringify(body) : undefined,
-      });
-      const json = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
-      if (!response.ok || !json) {
-        return { ok: false, status: response.status, error: json?.error ?? `Request failed (${response.status})` };
-      }
-      return { ok: true, value: json };
-    } catch {
-      return { ok: false, status: 0, error: 'Could not reach the server. Check your connection and try again.' };
-    }
+    return this.worker.call('POST', `${API}/${action}`, body);
   }
 }

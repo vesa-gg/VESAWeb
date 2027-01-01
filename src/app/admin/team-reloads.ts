@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import type { ApiResult } from './application-review-api.service';
+import type { ApiResult } from '../services/worker-api.service';
 
 /** Waits before loading something again after it fails. */
 export const RETRY_MS = [3_000, 10_000, 30_000];
@@ -55,7 +55,7 @@ export class TeamReloads<T> {
     if (result.ok) {
       this.asked.delete(teamId);
       this.showError();
-      this.apply(teamId, result.data);
+      this.apply(teamId, result.value);
       return;
     }
     const wait = RETRY_MS[failures];

@@ -365,10 +365,10 @@ export class AdminApplicationsComponent {
       this.loadError.set(result.error);
       return;
     }
-    this.seasons.set(result.data.seasons);
-    this.seasonId.set(result.data.seasonId);
-    this.applications.set(result.data.applications);
-    this.forms.set(result.data.forms);
+    this.seasons.set(result.value.seasons);
+    this.seasonId.set(result.value.seasonId);
+    this.applications.set(result.value.applications);
+    this.forms.set(result.value.forms);
     this.arrange();
     this.startLive();
     if (this.seasonId()) {
@@ -666,9 +666,9 @@ export class AdminApplicationsComponent {
     this.refreshFailures = 0;
     this.listError.set(null);
     // A reload already waiting stays: it's for a change this answer may have missed.
-    this.applications.set(result.data.applications);
-    this.forms.set(result.data.forms);
-    this.seasons.set(result.data.seasons);
+    this.applications.set(result.value.applications);
+    this.forms.set(result.value.forms);
+    this.seasons.set(result.value.seasons);
     // A team can have changed again since this was read.
     this.loadBehind();
   }

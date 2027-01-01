@@ -77,7 +77,7 @@ export class CommentDrafts {
       return false;
     }
     this.drop(teamId);
-    this.onPosted(result.data);
+    this.onPosted(result.value);
     return true;
   }
 

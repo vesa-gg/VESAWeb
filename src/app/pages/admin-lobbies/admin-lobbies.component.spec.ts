@@ -383,7 +383,7 @@ describe('AdminLobbiesComponent', () => {
       permissions = ['league_admin', 'league_application_reviewer'];
       seasonTeams = ['a', 'b', 'c', 'd'].map((id) => reviewed(id));
       loaded = board({ placements: [place('a', 'l1', 1), place('b', 'l1', 2), place('c', 'l2', 1)] });
-      const ok = (data: unknown) => ({ ok: true, data });
+      const ok = (value: unknown) => ({ ok: true, value });
       reviewApi.detail.mockImplementation(async (teamId: string) =>
         ok({
           application: { ...row(teamId), reviewNotes: null, changesSinceReview: null, openRequest: null, players: [], returningPlayers: 0, answers: {}, board: row(teamId) },

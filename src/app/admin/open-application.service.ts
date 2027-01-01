@@ -438,7 +438,7 @@ export class OpenApplicationService {
     this.requestError.set(null);
     // If the live list moved while this loaded, its row is the newer one.
     const row = this.page.rows() === board ? undefined : this.liveRow();
-    this.showDetail(detail.data, row ?? detail.data.application.board);
+    this.showDetail(detail.value, row ?? detail.value.application.board);
     // Anything that came in while it loaded.
     this.refreshOpenApplication();
   }
@@ -468,10 +468,10 @@ export class OpenApplicationService {
       return;
     }
     this.activityError.set(null);
-    this.activity.set({ history: history.data, comments: comments.data });
-    this.page.commentsLoaded?.(teamId, comments.data);
+    this.activity.set({ history: history.value, comments: comments.value });
+    this.page.commentsLoaded?.(teamId, comments.value);
     if (this.page.live().state !== 'live') {
-      this.setCommentCount(teamId, comments.data.filter((comment) => !comment.deletedAt).length);
+      this.setCommentCount(teamId, comments.value.filter((comment) => !comment.deletedAt).length);
     }
   }
 
@@ -508,7 +508,7 @@ export class OpenApplicationService {
       return;
     }
     this.requestError.set(null);
-    const { openRequest } = latest.data.application;
+    const { openRequest } = latest.value.application;
     this.detail.update((detail) => detail && { ...detail, application: { ...detail.application, openRequest } });
   }
 
@@ -614,7 +614,7 @@ export class OpenApplicationService {
       // Closed while it saved: the sheet still shows it.
       if (result.ok) {
         this.forgetReview(teamId);
-        const saved = this.withResult(application, result.data, flagOnly);
+        const saved = this.withResult(application, result.value, flagOnly);
         this.page.showRow(this.savedRow(saved, flagOnly, this.page.rowOf(teamId)), saved);
       } else {
         this.leftReviews.update((left) => ({ ...left, [teamId]: { ...left[teamId], failure } }));
@@ -630,7 +630,7 @@ export class OpenApplicationService {
     }
     // The change request may have moved while this saved.
     const current = this.detail() ?? detail;
-    const saved = this.withResult(current.application, result.data, flagOnly);
+    const saved = this.withResult(current.application, result.value, flagOnly);
     this.showDetail({ ...current, application: saved }, this.savedRow(saved, flagOnly, this.row()));
     // A reload under way may have read the application before this save.
     if (this.detailLoading()) void this.loadDetail();
@@ -775,7 +775,7 @@ export class OpenApplicationService {
     // Another season, or signed out.
     if (load !== this.visit) return;
     if (!result.ok && selection === this.selection) this.commentError.set(result.error);
-    if (result.ok) this.onCommentChange(result.data);
+    if (result.ok) this.onCommentChange(result.value);
   }
 
   /** Puts a new or just-deleted comment in the thread; the live list may have already. */
