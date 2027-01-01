@@ -50,6 +50,7 @@ import { DIVISIONS, type Division } from '../../admin/season-schedule';
 import { AuthService } from '../../auth/auth.service';
 import { ApplicationReviewComponent } from '../../components/application-review/application-review.component';
 import { REVIEW_STATUS_LABELS } from '../../services/league-application.service';
+import { overstatPlayerUrl } from '../../services/league-signup.service';
 import { LobbyBoardService, type ApiResult } from '../../services/lobby-board.service';
 
 /** A move sent to the server, shown until the live board has it. */
@@ -63,6 +64,9 @@ interface SentMove extends PendingMove {
 type Panel = 'seed' | 'seed-division' | 'publish' | 'export' | 'lobbies' | 'round' | 'roles';
 
 const CLOCK_TICK_MS = 5000;
+
+/** A player's name on a card is cut after this many characters. */
+const NAME_LENGTH = 8;
 
 /** What teams write for an open schedule. Signup saves "Open schedule" when they leave it blank. */
 const OPEN_SCHEDULE = /^(open( schedule)?|none|n\/?a|no( conflicts)?|-)[.!]?$/i;
@@ -855,8 +859,17 @@ export class AdminLobbiesComponent {
       : 'Combined ELO of the three players';
   }
 
-  players({ team }: BoardCard): string {
-    return team.players.map((player) => player.displayName).join(' · ');
+  /** The players' names, cut to fit a card, with their Overstat pages. */
+  players({ team }: BoardCard): { id: string; name: string; short: string; url: string | null }[] {
+    return team.players.map(({ playerId, displayName: name, overstatId }) => {
+      const letters = [...name];
+      return {
+        id: playerId,
+        name,
+        short: letters.length > NAME_LENGTH ? `${letters.slice(0, NAME_LENGTH).join('').trimEnd()}…` : name,
+        url: overstatId ? overstatPlayerUrl(encodeURIComponent(overstatId)) : null,
+      };
+    });
   }
 
   prevDivisions({ team }: BoardCard): string[] {

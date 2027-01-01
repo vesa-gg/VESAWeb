@@ -271,6 +271,34 @@ describe('AdminLobbiesComponent', () => {
     expect(card('b').querySelector('.returning')!.getAttribute('aria-label')).toBe('0 returning players');
   });
 
+  it("links players' names to Overstat, cut after 8 characters, and still searches the full name", async () => {
+    const [player] = team('a').players;
+    seasonTeams = [
+      team('a', {
+        players: [
+          { ...player, displayName: 'northpaw_99', overstatId: '123' },
+          { ...player, displayName: 'Exactly8', overstatId: '4/5' },
+          { ...player, displayName: 'no_overstat_link', overstatId: null },
+        ],
+      }),
+      team('b'),
+    ];
+    await open();
+    const names = [...card('a').querySelectorAll<HTMLElement>('.player')];
+    expect(names.map((name) => name.textContent!.trim())).toEqual(['northpaw…', 'Exactly8', 'no_overs…']);
+    expect(names.map((name) => name.getAttribute('href'))).toEqual([
+      'https://overstat.gg/player/123/overview',
+      'https://overstat.gg/player/4%2F5/overview',
+      null,
+    ]);
+    expect(names.map((name) => name.dataset['full'])).toEqual(['northpaw_99', undefined, 'no_overstat_link']);
+    expect(names[0].getAttribute('aria-label')).toContain('northpaw_99');
+    fixture.componentInstance.filter.set('paw_99');
+    fixture.detectChanges();
+    expect(card('a')).not.toBeNull();
+    expect(card('b')).toBeNull();
+  });
+
   it("shows a team's scheduling conflicts in its own words, but not an open schedule", async () => {
     const open_ = ['Open schedule', 'open', ' None. ', 'N/A', ''];
     seasonTeams = [team('a', { teamNoDays: 'No Tuesdays' }), ...open_.map((teamNoDays, i) => team(`o${i}`, { teamNoDays }))];

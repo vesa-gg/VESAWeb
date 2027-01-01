@@ -526,7 +526,30 @@
         <span class="elo" [title]="eloTitle(card)">{{ elo(card) }}</span>
       }
     </div>
-    <div class="players">{{ players(card) }}</div>
+    <div class="players">
+      @for (player of players(card); track $index) {
+        @if (!$first) {
+          <span aria-hidden="true">·</span>
+        }
+        @if (player.url; as url) {
+          <!-- Not draggable itself, so dragging it drags the card. -->
+          <a
+            class="player"
+            [href]="url"
+            target="_blank"
+            rel="noopener noreferrer"
+            draggable="false"
+            [attr.data-full]="player.short === player.name ? null : player.name"
+            [attr.aria-label]="player.name + ' on Overstat (opens in a new tab)'"
+            >{{ player.short }}</a
+          >
+        } @else if (player.short === player.name) {
+          <span class="player">{{ player.name }}</span>
+        } @else {
+          <span class="player" role="img" [attr.data-full]="player.name" [attr.aria-label]="player.name">{{ player.short }}</span>
+        }
+      }
+    </div>
     @if (conflicts(card); as text) {
       <!-- Not a <button>: Firefox can't start a drag on one. -->
       <div
