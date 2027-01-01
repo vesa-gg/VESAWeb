@@ -18,6 +18,8 @@
 .team.mine { border-color: var(--vesa-cyan); }
 .team.flagged { border-left: 3px solid var(--vesa-red); }
 .team .row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+/* Can be selected, by a double or triple click: a drag still moves the card. Not by touch, where a long press drags it. */
+@media (hover: hover) and (pointer: fine) { .team .name { user-select: text; } }
 .team .name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team .elo { font-family: var(--font-mono); font-size: 12px; color: var(--vesa-cyan); font-variant-numeric: tabular-nums; }
 .team .players { position: relative; display: flex; flex-wrap: wrap; column-gap: 4px; color: var(--vesa-dim); font-size: 12px; margin-top: 2px; }
