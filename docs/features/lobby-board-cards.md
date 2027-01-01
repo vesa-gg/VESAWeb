@@ -16,9 +16,17 @@ League admins on the lobby board. Opening a review needs the application reviewe
 
 - **Status** is one word: Pending, Accepted, Waitlisted or Rejected. Only the board changes; the review page and the teams' own page still say "Pending review".
 - **Previous divisions** are written "Div 5".
-- **Player names** link to the player's Overstat page, in a new tab. A name longer than 8 characters is cut to 8 and "…", with the full name on hover and for screen readers. A player without an Overstat link shows as plain text, cut the same way. Search and the export still use the full names, and a card can still be dragged by a name.
+- **Player names** link to the player's Overstat page, in a new tab. A name longer than 8 characters is cut to 8 and "…", with the full name on hover and for screen readers. A player without an Overstat link shows as plain text, cut the same way; pressing, tapping or reaching a cut one with the keyboard shows the full name. Search and the export still use the full names, and a card can still be dragged by a name.
 - **Returning players** show as a symbol and a count, "↩ 2", with "2 returning players" on hover and for screen readers. It's always there, so a team with nobody returning shows "↩ 0". Counted as on the review page: players with a previous division.
 - **Scheduling conflicts** show the team's own words on one line in yellow, with a calendar icon and the full text on hover. A team with an open schedule shows nothing.
+
+**Moving a team without dragging**
+
+- **Each card's move menu is a button** that says where the team is, like "Lobby 1 ▾", and opens a short menu. Nothing moves until an entry is chosen with a click, a tap or Enter, so arrowing through it never moves a team.
+- **"Move up" and "Move down"** change the team's place in its lobby by one. The menu stays open so they can be pressed again, and says the new place, "3rd of 18". They're greyed out at the top and bottom, and aren't there for a team that isn't in a lobby.
+- **The lobbies and the team's list** follow. Choosing one moves the team to the bottom of that lobby, or back to its list, and closes the menu, as today.
+- While searching, Move up and Move down go past the next team shown, and hidden teams keep their places, as when dragging.
+- Each move shows in Activity and can be undone. Escape or a click elsewhere closes the menu. It isn't there when a card can't be dragged: in a published round, or while someone else is moving the team.
 
 **Review modal**
 
