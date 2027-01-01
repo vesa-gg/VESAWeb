@@ -20,7 +20,7 @@
     <div class="toolbar">
       <label class="field">
         <span>Season</span>
-        <select #seasonSelect (change)="openBoard(seasonSelect.value)">
+        <select #seasonSelect (change)="changeSeason(seasonSelect)">
           @for (option of seasons(); track option.id) {
             <option [value]="option.id" [selected]="option.id === seasonId()">{{ option.name }}</option>
           }
@@ -374,6 +374,13 @@
       </div>
     }
 
+    @if (review.draftNotice(); as lost) {
+      <div class="message notice" role="status">
+        {{ lost }}
+        <button type="button" class="close" (click)="review.draftNotice.set(null)" aria-label="Dismiss">×</button>
+      </div>
+    }
+
     @if (loading()) {
       <p class="muted center">Loading the board…</p>
     }
@@ -486,6 +493,8 @@
   }
 </div>
 
+<app-application-review />
+
 <ng-template #listTpl let-list="list">
   <div class="cards">
     @for (card of list.cards; track card.team.teamId) {
@@ -555,15 +564,15 @@
       </div>
       <div class="actions">
         @if (canReview() && card.team.reviewStatus) {
-          <a
+          <button
+            type="button"
             class="review"
-            routerLink="/admin/applications"
-            [queryParams]="{ season: seasonId(), team: card.team.teamId }"
-            target="_blank"
-            draggable="false"
-            [attr.aria-label]="'Review ' + card.team.teamName + ' (opens in a new tab)'"
-            >Review ↗</a
+            [attr.data-review]="card.team.teamId"
+            [attr.aria-label]="'Review ' + card.team.teamName"
+            (click)="review.select(card.team.teamId)"
           >
+            Review
+          </button>
         }
         @if (canMove(card)) {
           <select

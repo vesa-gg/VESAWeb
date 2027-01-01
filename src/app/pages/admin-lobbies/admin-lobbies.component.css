@@ -230,7 +230,7 @@ select, input {
 .badge[data-status='waitlisted'], .badge[data-status='pending'] { border-color: var(--vesa-blue-dim); color: var(--vesa-blue); }
 .badge.warn, .badge[data-status='rejected'] { border-color: var(--vesa-red-dim); color: var(--vesa-red-bright); }
 .holder { margin-top: 6px; font-size: 11px; color: var(--vesa-blue); }
-.review { font-size: 11px; color: var(--vesa-dim); white-space: nowrap; }
+.review { padding: 0; background: none; border: none; font: inherit; font-size: 11px; color: var(--vesa-dim); text-decoration: underline; white-space: nowrap; cursor: pointer; }
 .review:hover, .review:focus { color: var(--vesa-text); }
 .move { flex: 0 0 auto; width: auto; max-width: 90px; padding: 1px 4px; font-size: 11px; color: var(--vesa-dim); background: transparent; border-color: var(--vesa-line); }
 .move:hover, .move:focus { color: var(--vesa-text); border-color: var(--vesa-line-strong); }

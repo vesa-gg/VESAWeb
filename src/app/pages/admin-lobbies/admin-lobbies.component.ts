@@ -3,15 +3,19 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import type { BoardLobby, LobbyBoardLive, LobbyBoardLogEntry, LobbyBoardSeasonTeams, LobbyBoardView } from '@vesa-gg/core/web';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterModule, type ParamMap } from '@angular/router';
+import type { BoardLobby, LobbyBoardLive, LobbyBoardLogEntry, LobbyBoardSeasonTeams, LobbyBoardTeam, LobbyBoardView } from '@vesa-gg/core/web';
 import { environment } from '../../../environments/environment';
+import type { ReviewBoardRow } from '../../admin/application-review';
+import { CommentDrafts } from '../../admin/comment-drafts';
 import { LeagueSeasonApiService } from '../../admin/league-season-api.service';
 import type { LiveState } from '../../admin/live-connection.service';
 import {
@@ -41,9 +45,11 @@ import {
   type PendingMove,
   type RoleAssignList,
 } from '../../admin/lobby-board-layout';
+import { OpenApplicationService } from '../../admin/open-application.service';
 import type { SeasonRecord } from '../../admin/season-form';
 import { DIVISIONS, type Division } from '../../admin/season-schedule';
 import { AuthService } from '../../auth/auth.service';
+import { ApplicationReviewComponent } from '../../components/application-review/application-review.component';
 import { REVIEW_STATUS_LABELS } from '../../services/league-application.service';
 import { LobbyBoardService, type ApiResult } from '../../services/lobby-board.service';
 
@@ -71,10 +77,13 @@ const PENDING_TIMEOUT_MS = 8000;
  *
  * Writes go through the Worker (core checks the permissions) and changes come
  * back over its live connection. This page only decides what to show.
+ *
+ * Review opens the review page's own modal over the board.
  */
 @Component({
   selector: 'app-admin-lobbies',
-  imports: [RouterModule, NgTemplateOutlet],
+  imports: [RouterModule, NgTemplateOutlet, ApplicationReviewComponent],
+  providers: [CommentDrafts, OpenApplicationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-lobbies.component.html',
   styleUrl: './admin-lobbies.component.css',
@@ -85,6 +94,9 @@ export class AdminLobbiesComponent {
   private readonly seasonsApi = inject(LeagueSeasonApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** The application open in the review modal. */
+  readonly review = inject(OpenApplicationService);
 
   readonly seedByElo = environment.features.lobbySeedByElo;
   /** Teams whose conflicts are shown in full, for phones, which can't hover. */
@@ -214,6 +226,21 @@ export class AdminLobbiesComponent {
     return live.state === 'stopped' ? `${live.reason}. The board no longer updates by itself.` : null;
   });
 
+  /** The review list's rows. As there, a team that dropped out has none. */
+  private readonly reviewRows = computed(
+    () =>
+      this.season()?.teams.flatMap(({ teamStatus, review }) => (review && teamStatus !== 'dropped' ? [review] : [])) ?? null,
+  );
+  /** The teams in the open one's lobby or list, for Previous and Next: wherever it is by now. */
+  private readonly reviewOrder = computed(() => {
+    const layout = this.layout();
+    const teamId = this.review.selectedTeamId();
+    if (!layout || !teamId) return null;
+    const groups = [...layout.lobbies.map(({ cards }) => cards), ...Object.values(layout.lists)];
+    const cards = groups.find((group) => group.some(({ team }) => team.teamId === teamId));
+    return cards?.flatMap(({ team }) => (team.reviewStatus ? [team] : [])) ?? null;
+  });
+
   private stopLive: (() => void) | null = null;
   /** Bumped on every load, so slow answers for an earlier one are dropped. */
   private loadId = 0;
@@ -232,6 +259,28 @@ export class AdminLobbiesComponent {
       this.loadId++;
       this.stopLive?.();
     });
+    this.review.attach({
+      live: this.live,
+      rows: this.reviewRows,
+      order: this.reviewOrder,
+      outsideOrder: '',
+      address: () => ({
+        season: this.seasonId(),
+        // Without a round, the address means the latest.
+        round: this.laterRound() ? this.board()!.round : null,
+      }),
+      teamName: (teamId) => this.teamOf(teamId)?.teamName,
+      rowOf: (teamId) => this.teamOf(teamId)?.review ?? undefined,
+      showRow: (row) => this.showReview(row.teamId, row),
+      showCommentCount: (teamId, commentCount) => {
+        const row = this.teamOf(teamId)?.review;
+        if (row) this.showReview(teamId, { ...row, commentCount });
+      },
+      focusTeam: (teamId) =>
+        this.host.nativeElement.querySelector<HTMLElement>(`[data-review="${teamId}"]`)?.focus({ preventScroll: true }),
+    });
+    // Back, Forward and links to a team; the page's own moves change it first.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => this.onAddress(params));
     void this.auth.ready.then(() => this.authReady.set(true));
     // An effect stops with the page, so leaving before the session is restored loads nothing.
     effect(() => {
@@ -251,6 +300,7 @@ export class AdminLobbiesComponent {
     if (userId === this.loadedFor) return;
     this.loadedFor = userId;
     this.clearBoard();
+    this.review.reset();
     this.seasons.set([]);
     this.seasonId.set(null);
     if (userId) void this.start();
@@ -296,9 +346,16 @@ export class AdminLobbiesComponent {
     }
   }
 
-  /** Opens a round, the latest when `round` is null. */
+  /** Asks first when it would lose a review or comment that isn't saved. */
+  changeSeason(select: HTMLSelectElement): void {
+    if (this.review.canLeave()) void this.openBoard(select.value);
+    else select.value = this.seasonId() ?? '';
+  }
+
+  /** Opens a round, the latest when `round` is null. An open review stays, unless the season changes. */
   async openBoard(seasonId: string, round: number | null = null): Promise<void> {
     this.clearBoard();
+    if (seasonId !== this.seasonId()) this.review.reset();
     const load = this.loadId;
     this.seasonId.set(seasonId);
     this.loading.set(true);
@@ -311,13 +368,12 @@ export class AdminLobbiesComponent {
     }
     const view = result.value;
     this.showView(view);
-    void this.router.navigate([], {
-      queryParams: { season: seasonId, round: this.laterRound() ? view.round : null },
-      replaceUrl: true,
-    });
+    const team = this.canReview() ? this.route.snapshot.queryParamMap.get('team') : null;
+    if (team && team !== this.review.selectedTeamId()) void this.review.openFromAddress(team);
+    else void this.review.syncUrl(true);
     this.stopLive = this.api.live(seasonId, view.boardId, {
       board: (board) => this.onLiveBoard(board),
-      teams: (season) => this.season.set(season),
+      teams: (season) => this.onLiveTeams(season),
       state: (state) => this.live.set(state),
     });
   }
@@ -351,11 +407,65 @@ export class AdminLobbiesComponent {
     );
   }
 
+  private onLiveTeams(season: LobbyBoardSeasonTeams): void {
+    this.season.set(season);
+    this.review.dropDrafts(this.reviewRows() ?? []);
+    this.review.refreshOpenApplication();
+  }
+
   private expireSent(): void {
     const cutoff = Date.now() - PENDING_TIMEOUT_MS;
     if (this.sent().some((move) => move.sentAt < cutoff)) {
       this.sent.update((moves) => moves.filter((move) => move.sentAt >= cutoff));
     }
+  }
+
+  // ---- The review modal -------------------------------------------------
+
+  private teamOf(teamId: string): LobbyBoardTeam | undefined {
+    return this.season()?.teams.find((team) => team.teamId === teamId);
+  }
+
+  /** Shows a review saved here at once: the live board can be a moment behind, or off. */
+  private showReview(teamId: string, review: ReviewBoardRow): void {
+    this.season.update(
+      (season) =>
+        season && {
+          ...season,
+          teams: season.teams.map((team) =>
+            team.teamId === teamId
+              ? { ...team, review, reviewStatus: review.reviewStatus, affinityScore: review.vesaAffinityScore }
+              : team,
+          ),
+        },
+    );
+  }
+
+  /** Follows the address when something else changed it: Back, Forward or a link. */
+  private onAddress(params: ParamMap): void {
+    const team = params.get('team');
+    const open = this.review.selectedTeamId();
+    if (team === open) return;
+    // Until the board has loaded there's nothing to open it over; loading it looks at the address again.
+    if (team && (this.loading() || !this.board() || !this.canReview())) return;
+    const season = params.get('season');
+    const moved = !!team && !!season && season !== this.seasonId();
+    if (moved ? !this.review.canLeave() : !this.review.canLeaveApplication()) {
+      void this.review.syncUrl();
+      return;
+    }
+    // Forward to a team that was opened in another season or round.
+    if (team && (moved || (Number(params.get('round')) || null) !== (this.laterRound() ? this.board()!.round : null))) {
+      void this.openBoard(season ?? this.seasonId()!, Number(params.get('round')) || null);
+      return;
+    }
+    if (team) void this.review.openTeam(team);
+    else if (open) this.review.closeModal(open);
+  }
+
+  /** Asks before throwing away a review or comment that isn't saved. */
+  canLeave(): boolean {
+    return this.review.canLeave();
   }
 
   // ---- Moving teams -----------------------------------------------------

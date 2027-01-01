@@ -5,6 +5,8 @@ import type { LobbyBoardLive, LobbyBoardTeam, LobbyBoardView } from '@vesa-gg/co
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { LeagueSeasonApiService } from '../../admin/league-season-api.service';
+import { ApplicationReviewApiService } from '../../admin/application-review-api.service';
+import type { ReviewBoardRow } from '../../admin/application-review';
 import { AuthService } from '../../auth/auth.service';
 import type { Permission } from '../../auth/preview-accounts';
 import { LobbyBoardService, type LobbyLiveHandlers } from '../../services/lobby-board.service';
@@ -96,6 +98,8 @@ describe('AdminLobbiesComponent', () => {
     seedByDivision: vi.fn(),
   };
 
+  const reviewApi = { detail: vi.fn(), history: vi.fn(), comments: vi.fn(), review: vi.fn() };
+
   const settle = async () => {
     await vi.waitFor(() => expect(fixture.componentInstance.loading()).toBe(false));
     fixture.detectChanges();
@@ -145,6 +149,7 @@ describe('AdminLobbiesComponent', () => {
       providers: [
         provideRouter([]),
         { provide: LobbyBoardService, useValue: api },
+        { provide: ApplicationReviewApiService, useValue: reviewApi },
         {
           provide: LeagueSeasonApiService,
           useValue: {
@@ -229,11 +234,11 @@ describe('AdminLobbiesComponent', () => {
     expect(api.seed).not.toHaveBeenCalled();
   });
 
-  it("shows a team's review status and a link to its review, but not the reviewers' score", async () => {
+  it("shows a team's review status and a button for its review, but not the reviewers' score", async () => {
     permissions = ['league_admin', 'league_application_reviewer'];
     await open();
     expect(card('a').querySelector('[data-status="accepted"]')).not.toBeNull();
-    expect(card('a').querySelector('a.review')).not.toBeNull();
+    expect(card('a').querySelector('button.review')).not.toBeNull();
     expect(card('a').textContent).not.toMatch(/Fit|8\.5/);
   });
 
@@ -273,6 +278,137 @@ describe('AdminLobbiesComponent', () => {
     await settle();
     expect(line().classList).not.toContain('open');
     open_.forEach((_, i) => expect(card(`o${i}`).querySelector('.conflicts')).toBeNull());
+  });
+
+  describe('reviewing from the board', () => {
+    const row = (teamId: string, changes: Partial<ReviewBoardRow> = {}) =>
+      ({
+        teamId,
+        teamName: `Team ${teamId}`,
+        submittedAt: '2026-12-13T05:00:00Z',
+        updatedAt: '2026-12-13T05:00:00Z',
+        timing: 'on_time',
+        reviewStatus: 'accepted',
+        vesaAffinityScore: null,
+        revisitAfterPlacements: false,
+        reviewedAt: null,
+        reviewedBy: null,
+        changedSinceReview: false,
+        openRequestId: null,
+        playersOnOtherTeams: [],
+        commentCount: 0,
+        commentsChangedAt: null,
+        lastChange: null,
+        ...changes,
+      }) as ReviewBoardRow;
+    const reviewed = (teamId: string, overrides: Partial<LobbyBoardTeam> = {}) => team(teamId, { review: row(teamId), ...overrides });
+    const place = (teamId: string, lobbyId: string, rank: number) => ({ ...board().placements[0], teamId, lobbyId, rank });
+    const teamsUpdate = (teams: LobbyBoardTeam[]) => live.teams({ seasonName: 'Season 16', takesApplications: true, teams });
+    const dialog = () => page().querySelector('dialog');
+    const title = () => page().querySelector('#application-title')?.textContent;
+    const steps = () => page().querySelector('dialog .steps')?.textContent!.replace(/\s+/g, ' ').trim();
+    const shows = (check: () => void) =>
+      vi.waitFor(() => {
+        fixture.detectChanges();
+        check();
+      });
+    const openReview = async (name: string) => {
+      card(name).querySelector<HTMLButtonElement>('button.review')!.click();
+      await shows(() => expect(page().querySelector('dialog form')).not.toBeNull());
+    };
+
+    beforeEach(() => {
+      HTMLDialogElement.prototype.showModal = function () {
+        this.open = true;
+      };
+      permissions = ['league_admin', 'league_application_reviewer'];
+      seasonTeams = ['a', 'b', 'c', 'd'].map((id) => reviewed(id));
+      loaded = board({ placements: [place('a', 'l1', 1), place('b', 'l1', 2), place('c', 'l2', 1)] });
+      const ok = (data: unknown) => ({ ok: true, data });
+      reviewApi.detail.mockImplementation(async (teamId: string) =>
+        ok({
+          application: { ...row(teamId), reviewNotes: null, changesSinceReview: null, openRequest: null, players: [], returningPlayers: 0, answers: {}, board: row(teamId) },
+          form: { questions: [] },
+        }),
+      );
+      reviewApi.history.mockResolvedValue(ok({ signupHistory: [], reviewLog: [] }));
+      reviewApi.comments.mockResolvedValue(ok([]));
+      reviewApi.review.mockResolvedValue(
+        ok({ reviewStatus: 'waitlisted', vesaAffinityScore: null, reviewNotes: null, revisitAfterPlacements: false, reviewedAt: '2026-12-20T05:00:00Z', updatedAt: '2026-12-20T05:00:00Z' }),
+      );
+    });
+
+    it('opens the modal over the board, with the other teams in that lobby', async () => {
+      await open();
+      await openReview('a');
+      expect(title()).toBe('Team a');
+      expect(steps()).toBe('Next1 of 2');
+      click('Next');
+      await shows(() => expect(title()).toBe('Team b'));
+      expect(steps()).toBe('Previous2 of 2');
+      expect(card('a')).not.toBeNull();
+    });
+
+    it('stays open when the team moves, and goes through its new lobby', async () => {
+      await open();
+      await openReview('b');
+      fixture.componentInstance.review.updateDraft('notes', 'Half written');
+      live.board(board({ placements: [place('a', 'l1', 1), place('c', 'l2', 1), place('b', 'l2', 2)] }));
+      fixture.detectChanges();
+      expect(title()).toBe('Team b');
+      expect(steps()).toBe('Previous2 of 2');
+      expect(fixture.componentInstance.review.draft()?.notes).toBe('Half written');
+    });
+
+    it('shows a saved review on the card at once', async () => {
+      await open();
+      await openReview('d');
+      fixture.componentInstance.review.updateDraft('reviewStatus', 'waitlisted');
+      await fixture.componentInstance.review.save();
+      fixture.detectChanges();
+      expect(card('d').textContent).toContain('Waitlisted');
+      expect(card('d').closest('[data-list]')?.getAttribute('data-list')).toBe('waitlist');
+    });
+
+    it('says when the open team drops out', async () => {
+      await open();
+      await openReview('a');
+      teamsUpdate([reviewed('a', { teamStatus: 'dropped' }), ...seasonTeams.slice(1)]);
+      await shows(() => expect(dialog()!.textContent).toContain('This team has dropped out of the season'));
+      expect(page().querySelector('dialog form')).toBeNull();
+    });
+
+    it('asks before losing what was written, and keeps it when another round opens', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      await open();
+      await openReview('a');
+      const { review } = fixture.componentInstance;
+      review.updateDraft('notes', 'Half written');
+      review.close();
+      expect(fixture.componentInstance.canLeave()).toBe(false);
+      expect(confirm).toHaveBeenCalledTimes(2);
+      await fixture.componentInstance.openBoard('s', 1);
+      fixture.detectChanges();
+      expect(title()).toBe('Team a');
+      expect(review.draft()?.notes).toBe('Half written');
+      confirm.mockReturnValue(true);
+      review.close();
+      fixture.detectChanges();
+      expect(dialog()).toBeNull();
+      confirm.mockRestore();
+    });
+
+    it('has no Review button without the reviewer permission or an application', async () => {
+      seasonTeams = [reviewed('a'), team('b', { reviewStatus: null })];
+      await open();
+      expect(card('a').querySelector('button.review')).not.toBeNull();
+      expect(card('b').querySelector('button.review')).toBeNull();
+      fixture.destroy();
+      vi.clearAllMocks();
+      permissions = ['league_admin'];
+      await open();
+      expect(card('a').querySelector('button.review')).toBeNull();
+    });
   });
 
   it('shows changes as they arrive, and flags a placed team that was rejected', async () => {

@@ -161,6 +161,7 @@ export const routes: Routes = [
     path: 'admin/lobbies',
     loadComponent: () => import('./pages/admin-lobbies/admin-lobbies.component').then(m => m.AdminLobbiesComponent),
     canActivate: [lobbyBoardGuard],
+    canDeactivate: [(page: { canLeave(): boolean }) => page.canLeave()],
   },
   { path: 'admin', component: AdminComponent, canActivate: [adminPreviewGuard] },
   { path: 'auth/callback', component: AuthCallbackComponent, canActivate: [discordLoginGuard] },

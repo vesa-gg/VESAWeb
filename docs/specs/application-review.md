@@ -8,7 +8,7 @@ What the page at `/admin/applications` shows and does, beyond the brief. The rul
 
 - A link in the account menu for reviewers, behind the `adminApplications` feature flag.
 - The season picker opens on the season whose signups are open, otherwise the newest.
-- Each team on the lobby board links to its review, with that season and team already open. It opens in a new tab, so the board stays where it was. Someone without `league_application_reviewer` doesn't see the link.
+- Each team on the [lobby board](lobby-board.md) has a Review button, which opens the same modal over the board. Someone without `league_application_reviewer` doesn't see it.
 
 ## The sheets
 
