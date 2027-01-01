@@ -17,6 +17,7 @@ League admins on the lobby board. Opening a review needs the application reviewe
 - **Status** is one word: Pending, Accepted, Waitlisted or Rejected. Only the board changes; the review page and the teams' own page still say "Pending review".
 - **Previous divisions** are written "Div 5".
 - **Player names** link to the player's Overstat page, in a new tab. A name longer than 8 characters is cut to 8 and "…", with the full name on hover and for screen readers. A player without an Overstat link shows as plain text, cut the same way; pressing, tapping or reaching a cut one with the keyboard shows the full name. Search and the export still use the full names, and a card can still be dragged by a name.
+- With a mouse, a team's name can be selected to copy it. Dragging it still moves the card.
 - **Returning players** show as a symbol and a count, "↩ 2", with "2 returning players" on hover and for screen readers. It's always there, so a team with nobody returning shows "↩ 0". Counted as on the review page: players with a previous division.
 - **Scheduling conflicts** show the team's own words on one line in yellow, with a calendar icon and the full text on hover. A team with an open schedule shows nothing.
 
@@ -28,6 +29,7 @@ League admins on the lobby board. Opening a review needs the application reviewe
 - **The lobbies and the team's list** follow. Choosing one moves the team to the bottom of that lobby, or back to its list, and closes the menu, as today.
 - While searching, Move up and Move down go past the next team shown, and hidden teams keep their places, as when dragging.
 - Each move shows in Activity and can be undone. Escape or a click elsewhere closes the menu. It isn't there when a card can't be dragged: in a published round, or while someone else is moving the team.
+- The menu stays next to its button while the board scrolls, and closes once the button is scrolled out of sight.
 
 **Review modal**
 
