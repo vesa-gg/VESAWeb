@@ -2,7 +2,7 @@
 
 How the page at `/admin/lobbies` differs from what core allows. The rules for the board are core's, in its [lobby board spec](https://github.com/vesa-gg/core/blob/main/docs/specs/lobby-board.md).
 
-- **The "Seed by ELO" button is hidden for now**, because players' ELO isn't in the database yet. The `lobbySeedByElo` feature flag brings it back.
+- **ELO and the "Seed by ELO" button are hidden for now**, because players' ELO isn't in the database yet. While `lobbySeedByElo` is off, the board shows no ELO anywhere: not on cards, in lobby averages, in the waitlist hint or in the export. Turning the flag on brings all of it back.
 - **"Seed by previous division" is always shown**, to every league admin, while the round is a draft. It asks first, then says how many teams it sorted, how many didn't fit and how many with no returning players are left to place by hand.
 - **The search box stays at the top of the team lists** while they scroll. It narrows the lobbies as well as the lists; a lobby where no team matches shows "No match". A lobby's count and average still cover all its teams. A team dropped next to another lands next to it, and hidden teams keep their places.
 - **Cards** use short labels: "Pending" instead of "Pending review", and "Div 5". A return arrow with a number is how many players are returning, 0 included; hovering says "2 returning players" right away. A team's scheduling conflicts show in yellow in its own words, on one line; hovering shows all of it, and so does a click or tap. An open schedule (blank, "Open", "None" and the like) shows nothing.
