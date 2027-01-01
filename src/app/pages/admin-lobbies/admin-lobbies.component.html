@@ -423,7 +423,7 @@
           }
         </section>
 
-        <div class="lobbies">
+        <app-sideways-scroll class="lobbies" [dragging]="!!draggingTeamId()">
           @for (lobby of lobbies(); track lobby.column.lobbyId) {
             @let column = lobby.column;
             <section
@@ -472,7 +472,7 @@
               </div>
             </section>
           }
-        </div>
+        </app-sideways-scroll>
       </div>
 
       <section class="activity">

@@ -134,14 +134,9 @@ select, input {
   margin: 18px 24px 0;
   align-items: flex-start;
 }
-.lobbies {
-  flex: 1;
-  display: flex;
-  gap: 14px;
-  overflow-x: auto;
-  padding-bottom: 12px;
-  align-items: flex-start;
-}
+.lobbies { flex: 1; min-width: 0; }
+/* A control reached with the keyboard stops above the scrollbar, not under it. */
+.lobbies :is(a, button, select, [tabindex]) { scroll-margin-bottom: 56px; }
 .column {
   flex: 0 0 260px;
   /* A long name or conflict is cut off instead of widening its lobby. */

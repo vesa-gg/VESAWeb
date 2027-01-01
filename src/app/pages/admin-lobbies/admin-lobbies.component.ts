@@ -52,6 +52,7 @@ import { ApplicationReviewComponent } from '../../components/application-review/
 import { REVIEW_STATUS_LABELS } from '../../services/league-application.service';
 import { overstatPlayerUrl } from '../../services/league-signup.service';
 import { LobbyBoardService, type ApiResult } from '../../services/lobby-board.service';
+import { SidewaysScrollComponent } from './sideways-scroll.component';
 
 /** A move sent to the server, shown until the live board has it. */
 interface SentMove extends PendingMove {
@@ -85,7 +86,7 @@ const PENDING_TIMEOUT_MS = 8000;
  */
 @Component({
   selector: 'app-admin-lobbies',
-  imports: [RouterModule, NgTemplateOutlet, ApplicationReviewComponent],
+  imports: [RouterModule, NgTemplateOutlet, ApplicationReviewComponent, SidewaysScrollComponent],
   providers: [CommentDrafts, OpenApplicationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-lobbies.component.html',
