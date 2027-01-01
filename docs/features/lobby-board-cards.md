@@ -1,0 +1,54 @@
+# Lobby board: clearer cards and the review modal
+
+_Status: approved (2027-01-01)._
+
+## Problem
+
+Cards spell out labels that could be short, and leave out what admins need when they sort: scheduling conflicts, which matter most for the final divisions, and how many players are returning. Reading a team's application opens a new tab, away from the board.
+
+## Users
+
+League admins on the lobby board. Opening a review needs the application reviewer permission, as today.
+
+## Requirements
+
+**Cards**
+
+- **Status** is one word: Pending, Accepted, Waitlisted or Rejected. Only the board changes; the review page and the teams' own page still say "Pending review".
+- **Previous divisions** are written "Div 5".
+- **Returning players** show as a symbol and a count, "↩ 2", with "2 returning players" on hover and for screen readers. It's always there, so a team with nobody returning shows "↩ 0". Counted as on the review page: players with a previous division.
+- **Scheduling conflicts** show the team's own words on one line in yellow, with a calendar icon and the full text on hover. A team with an open schedule shows nothing.
+
+**Review modal**
+
+- **"Review" opens the review page's modal over the board** instead of a new tab. It's the same modal, not a second one, so it looks and works the same in both places.
+- Previous and Next go through the teams in the same lobby or list.
+
+What core sends the board is in core's brief, `docs/features/lobby-board-sorting-aids.md`.
+
+## Non-goals
+
+- Working out from the team's text which nights clash with a division. It's free text, and a wrong guess could put a team in the wrong division.
+- Showing the other new fields on the card.
+- Changing the CSV export.
+
+## Rules and edge cases
+
+- The board stays live behind the modal. If the open team is moved, the modal stays open.
+- On a phone there's no hover, so tapping the conflict line shows all of it.
+
+## Order
+
+All of it is part of the lobby board, in the same PR:
+
+1. Move to core 0.17.0, which sends the board everything.
+2. The cards.
+3. Move the modal out of the review page so both pages use it, then open it from the board. The review page is tested again too.
+
+## Testing
+
+Unit tests, then Chrome with made-up teams: long conflict text, 0 to 3 returning players, and reviewing from both pages.
+
+## Open questions
+
+None. The conflict text starts on the card, and may change once admins have tried it.
