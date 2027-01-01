@@ -19,7 +19,6 @@ import { CommentDrafts } from '../../admin/comment-drafts';
 import { LeagueSeasonApiService } from '../../admin/league-season-api.service';
 import type { LiveState } from '../../admin/live-connection.service';
 import {
-  EXPORT_HEADERS,
   LIST_LABELS,
   LOBBY_SIZE,
   MAX_LOBBIES,
@@ -29,7 +28,7 @@ import {
   divisionLabel,
   dropIndex,
   dropSpot,
-  exportRows,
+  exportTable,
   isPlaceable,
   lobbyCountOptions,
   plural,
@@ -98,7 +97,8 @@ export class AdminLobbiesComponent {
   /** The application open in the review modal. */
   readonly review = inject(OpenApplicationService);
 
-  readonly seedByElo = environment.features.lobbySeedByElo;
+  /** Off until players' ELO is in the database: then nothing on the board shows or uses it. */
+  readonly showElo = environment.features.lobbySeedByElo;
   /** Teams whose conflicts are shown in full, for phones, which can't hover. */
   readonly openConflicts = signal<ReadonlySet<string>>(new Set());
   readonly lobbySize = LOBBY_SIZE;
@@ -770,8 +770,8 @@ export class AdminLobbiesComponent {
   // ---- Copying ------------------------------------------------------------
 
   private exportTable(): { rows: string[][]; summary: string } {
-    const rows = exportRows(this.copyLobbies());
-    return { rows: [EXPORT_HEADERS, ...rows], summary: `${plural(rows.length, 'team', 'teams')} (${this.copyName()})` };
+    const rows = exportTable(this.copyLobbies(), this.showElo);
+    return { rows, summary: `${plural(rows.length - 1, 'team', 'teams')} (${this.copyName()})` };
   }
 
   /** Copies the lobbies as tab-separated rows, which paste into Google Sheets as cells. */
@@ -891,7 +891,7 @@ export class AdminLobbiesComponent {
 
   /** For a team on the waitlist: the lobby its ELO fits best, as a hint for filling a spot. */
   nearLobby(card: BoardCard): string | null {
-    if (card.lobbyId !== null || card.list !== 'waitlist') return null;
+    if (!this.showElo || card.lobbyId !== null || card.list !== 'waitlist') return null;
     return closestLobby(card.team, this.layout()?.lobbies ?? [])?.name ?? null;
   }
 

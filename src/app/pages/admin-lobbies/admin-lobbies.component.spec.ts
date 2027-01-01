@@ -192,9 +192,13 @@ describe('AdminLobbiesComponent', () => {
     expect(buttons()).not.toContain('Start Placement Day 2');
   });
 
-  it('hides Seed by ELO until its flag is on', async () => {
+  it('shows no ELO, nor Seed by ELO, until its flag is on', async () => {
+    // A team on the waitlist is the one that gets a hint for a lobby.
+    seasonTeams = [...TEAMS, team('w', { reviewStatus: 'waitlisted' })];
     await open();
     expect(buttons()).not.toContain('Seed by ELO');
+    expect(page().querySelector('.elo')).toBeNull();
+    expect(text()).not.toMatch(/5,000|\bavg\b|Near Lobby|ELO/);
     fixture.destroy();
     vi.clearAllMocks();
 
@@ -204,6 +208,9 @@ describe('AdminLobbiesComponent', () => {
     } finally {
       environment.features.lobbySeedByElo = false;
     }
+    expect(card('a').querySelector('.elo')!.textContent).toBe('5,000');
+    expect(text()).toContain('avg 5,000');
+    expect(card('w').textContent).toContain('Near Lobby 1');
     api.seed.mockResolvedValue({ ok: true, value: { placed: 3, added: 2, left: 1, noElo: 5, lobbyCount: 2 } });
     click('Seed by ELO');
     expect(text()).toContain('Accepted and pending teams with an ELO fill the spots left.');

@@ -10,6 +10,7 @@ import {
   dropIndex,
   dropSpot,
   exportRows,
+  exportTable,
   isPlaceable,
   lobbyCountOptions,
   roleAssignList,
@@ -376,6 +377,8 @@ describe('copying lobbies', () => {
       ['Lobby 2', '1', 'C', ''],
     ]);
     expect(rows[0].slice(4, 6)).toEqual(['B P1', id(4)]);
+    expect(exportTable(lobbies, true).map((row) => row[3])).toEqual(['Combined ELO', '8000', '9000', '']);
+    expect(exportTable(lobbies, false).map((row) => row.slice(2, 4))).toEqual([['Team', 'Player 1'], ['B', 'B P1'], ['A', 'A P1'], ['C', 'C P1']]);
   });
 
   it('keeps names from breaking or running as formulas, and Discord IDs whole', () => {

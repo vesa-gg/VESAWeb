@@ -364,6 +364,12 @@ export function exportRows(lobbies: LobbyColumn[]): string[][] {
   );
 }
 
+/** The export with its header row, with or without the ELO column. */
+export function exportTable(lobbies: LobbyColumn[], withElo: boolean): string[][] {
+  const elo = EXPORT_HEADERS.indexOf('Combined ELO');
+  return [EXPORT_HEADERS, ...exportRows(lobbies)].map((row) => (withElo ? row : row.filter((_, i) => i !== elo)));
+}
+
 /** A cell a spreadsheet would run as a formula gets a leading apostrophe, so a team name can't be one. */
 function withoutFormula(cell: string): string {
   return /^[=+\-@\t\r]/.test(cell) ? `'${cell}` : cell;

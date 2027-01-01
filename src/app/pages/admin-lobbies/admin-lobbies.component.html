@@ -66,7 +66,7 @@
               {{ plural(board.lobbies.length, 'lobby', 'lobbies') }} ▾
             </button>
           }
-          @if (seedByElo) {
+          @if (showElo) {
             <button type="button" class="btn small ghost" (click)="openPanel('seed')" [disabled]="busy()">
               Seed by ELO
             </button>
@@ -441,7 +441,7 @@
                     [title]="'A lobby holds ' + lobbySize + ' teams'"
                     >{{ column.cards.length }}/{{ lobbySize }}</span
                   >
-                  @if (column.averageElo !== null) {
+                  @if (showElo && column.averageElo !== null) {
                     · avg {{ column.averageElo.toLocaleString() }}
                   }
                 </span>
@@ -522,7 +522,9 @@
   >
     <div class="row">
       <span class="name">{{ card.team.teamName }}</span>
-      <span class="elo" [title]="eloTitle(card)">{{ elo(card) }}</span>
+      @if (showElo) {
+        <span class="elo" [title]="eloTitle(card)">{{ elo(card) }}</span>
+      }
     </div>
     <div class="players">{{ players(card) }}</div>
     @if (conflicts(card); as text) {
