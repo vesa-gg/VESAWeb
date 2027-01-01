@@ -20,15 +20,15 @@ export const environment = {
     leagueArchive: false,
     // Discord sign-in (Nhost Auth, "VESA Login" app). Permissions come later with /me (#78).
     discordLogin: true,
-    // Sign in / account menu in the header. Off on prod: there, sign-in is only
-    // reached from the league signup page.
-    headerSignIn: false,
+    // Sign in button in the header. When off, signed-out visitors only get sign-in
+    // on the pages that need it; signed-in users keep their account menu.
+    headerSignIn: true,
     // /league/teams: public list of the current season's signed-up teams (no statuses).
     leagueTeamsPage: true,
     // /league/application ("My Application": view or edit a submitted application).
     leagueApplicationPage: true,
     // /admin/seasons (create and edit league seasons) and its account-menu link.
-    adminSeasons: false,
+    adminSeasons: true,
     // /admin/signup-requests: League admins approve or deny teams' signup
     // change requests made after the priority deadline.
     adminSignupRequests: true,
