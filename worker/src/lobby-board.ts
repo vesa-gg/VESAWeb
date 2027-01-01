@@ -16,7 +16,7 @@ import {
 } from '@vesa-gg/core/web';
 import { HttpError } from './auth';
 import type { Env } from './env';
-import { errorResponse, jsonResponse, matchPrefix } from './http';
+import { UUID_PATTERN, errorResponse, jsonResponse, matchPrefix, readJson, respond } from './http';
 import { liveRoute, type LiveServiceMessage, type LiveSubscription } from './live-relay';
 import { actorFor, authService } from './me';
 
@@ -53,8 +53,6 @@ import { actorFor, authService } from './me';
 // Errors: 400 bad request, 403 not allowed, 409 the board can't do that now
 // (published, someone else holds the team, it changed meanwhile).
 export const LOBBY_BOARD_PATH = '/api/admin/league/lobby-board';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Messages the live WebSocket sends. */
 export type LobbyLiveMessage =
@@ -115,7 +113,7 @@ export function handleLobbyBoardRoute(
   if (path === 'live') {
     return live(request, url, env, ctx);
   }
-  return respond(url, async () => {
+  const run = async () => {
     if (path === '') {
       const seasonId = uuid({ season: url.searchParams.get('season') }, 'season');
       const roundParam = url.searchParams.get('round');
@@ -124,7 +122,8 @@ export function handleLobbyBoardRoute(
     }
     const body = await readJson(request);
     return ACTIONS[path](service(env), await actorFor(request, url, env, ctx), body);
-  });
+  };
+  return respond(async () => ({ body: await run() }), (err) => boardErrorResponse(url.pathname, err));
 }
 
 function live(request: Request, url: URL, env: Env, ctx: ExecutionContext): Response {
@@ -133,7 +132,7 @@ function live(request: Request, url: URL, env: Env, ctx: ExecutionContext): Resp
   return liveRoute(request, url, env, ctx, {
     permission: 'league_admin',
     forbidden: 'Only League admins can do this',
-    subscriptions: UUID.test(seasonId) && UUID.test(boardId) ? lobbyBoardSubscriptions(seasonId, boardId) : null,
+    subscriptions: UUID_PATTERN.test(seasonId) && UUID_PATTERN.test(boardId) ? lobbyBoardSubscriptions(seasonId, boardId) : null,
     badRequest: 'season and board must be ids',
   });
 }
@@ -156,26 +155,19 @@ export function lobbyBoardSubscriptions(seasonId: string, boardId: string): Live
   ];
 }
 
-async function respond(url: URL, run: () => Promise<unknown>): Promise<Response> {
-  try {
-    const body = await run();
-    return new Response(JSON.stringify(body), {
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
-    });
-  } catch (err) {
-    if (err instanceof UnauthorizedError) {
-      const message =
-        err.permission === 'manage_seasons' ? 'Only Head of League can do this' : 'Only League admins can do this';
-      return jsonResponse({ error: message }, 403);
-    }
-    if (err instanceof LobbyBoardValidationError) {
-      return jsonResponse({ error: err.message }, 400);
-    }
-    if (err instanceof LobbyBoardStateError) {
-      return jsonResponse({ error: err.message }, 409);
-    }
-    return errorResponse(url.pathname, err);
+function boardErrorResponse(route: string, err: unknown): Response {
+  if (err instanceof UnauthorizedError) {
+    const message =
+      err.permission === 'manage_seasons' ? 'Only Head of League can do this' : 'Only League admins can do this';
+    return jsonResponse({ error: message }, 403);
   }
+  if (err instanceof LobbyBoardValidationError) {
+    return jsonResponse({ error: err.message }, 400);
+  }
+  if (err instanceof LobbyBoardStateError) {
+    return jsonResponse({ error: err.message }, 409);
+  }
+  return errorResponse(route, err);
 }
 
 function service(env: Env): LobbyBoardService {
@@ -183,17 +175,9 @@ function service(env: Env): LobbyBoardService {
   return new LobbyBoardService(db, authService(env));
 }
 
-async function readJson(request: Request): Promise<Body> {
-  const payload: unknown = await request.json().catch(() => null);
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    throw new HttpError(400, 'Expected a JSON object');
-  }
-  return payload as Body;
-}
-
 function uuid(body: Body, field: string): string {
   const value = body[field];
-  if (typeof value !== 'string' || !UUID.test(value)) {
+  if (typeof value !== 'string' || !UUID_PATTERN.test(value)) {
     throw new HttpError(400, `${field} must be an id`);
   }
   return value.toLowerCase();

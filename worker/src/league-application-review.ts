@@ -16,7 +16,7 @@ import {
 import { HttpError } from './auth';
 import { activeSeasonId, leagueApplicationService } from './core-services';
 import type { Env } from './env';
-import { jsonResponse, matchPrefix } from './http';
+import { UUID, UUID_PATTERN, jsonResponse, matchPrefix, readJson, respond } from './http';
 import { applicationErrorResponse } from './league-application';
 import { liveRoute, type LiveServiceMessage, type LiveSubscription } from './live-relay';
 import { actorFor } from './me';
@@ -51,8 +51,6 @@ import { actorFor } from './me';
 export const LEAGUE_APPLICATION_REVIEW_PATH = '/api/admin/league/applications';
 
 const ROUTE = LEAGUE_APPLICATION_REVIEW_PATH;
-const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const UUID_PATTERN = new RegExp(`^${UUID}$`, 'i');
 const TEAM_ROUTE = new RegExp(`^${ROUTE}/teams/(${UUID})(?:/(review|revisit|history|comments))?$`, 'i');
 const COMMENT_ROUTE = new RegExp(`^${ROUTE}/comments/(${UUID})$`, 'i');
 
@@ -108,7 +106,10 @@ export function handleLeagueApplicationReviewRoute(
   if (typeof handler !== 'function') {
     return handler;
   }
-  return respond(url, async () => handler(request, await actorFor(request, url, env, ctx), env));
+  return respond(
+    async () => handler(request, await actorFor(request, url, env, ctx), env),
+    (err) => reviewErrorResponse(url.pathname, err),
+  );
 }
 
 type Handler = (request: Request, actor: Actor, env: Env) => Promise<Result>;
@@ -155,30 +156,11 @@ function methodNotAllowed(): Response {
   return jsonResponse({ error: 'Method not allowed' }, 405);
 }
 
-async function respond(url: URL, run: () => Promise<Result>): Promise<Response> {
-  try {
-    const { body, status = 200 } = await run();
-    return new Response(JSON.stringify(body), {
-      status,
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
-    });
-  } catch (err) {
-    if (err instanceof PlayersOnOtherTeamsError) {
-      return jsonResponse(
-        { error: err.message, playersOnOtherTeams: err.players } satisfies ConfirmPlayersResponse,
-        409,
-      );
-    }
-    return applicationErrorResponse(url.pathname, err);
+function reviewErrorResponse(route: string, err: unknown): Response {
+  if (err instanceof PlayersOnOtherTeamsError) {
+    return jsonResponse({ error: err.message, playersOnOtherTeams: err.players } satisfies ConfirmPlayersResponse, 409);
   }
-}
-
-async function readJson(request: Request): Promise<Record<string, unknown>> {
-  const body: unknown = await request.json().catch(() => null);
-  if (!body || typeof body !== 'object') {
-    throw new HttpError(400, 'Expected a JSON object');
-  }
-  return body as Record<string, unknown>;
+  return applicationErrorResponse(route, err);
 }
 
 async function list(actor: Actor, requested: string | null, env: Env): Promise<Result> {
@@ -195,10 +177,11 @@ async function list(actor: Actor, requested: string | null, env: Env): Promise<R
     seasonId = seasons.find((s) => s.id === open)?.id ?? seasons[0]?.id ?? null;
   }
   const applications = seasonId ? await service.listApplicationsForReview(actor, seasonId) : [];
-  const forms: Record<string, LeagueApplicationForm> = {};
-  for (const formId of new Set(applications.map((a) => a.formId))) {
-    forms[formId] = await service.getForm(actor, formId);
-  }
+  // One form for most seasons, a few if it changed.
+  const formIds = [...new Set(applications.map((a) => a.formId))];
+  const forms: Record<string, LeagueApplicationForm> = Object.fromEntries(
+    await Promise.all(formIds.map(async (formId) => [formId, await service.getForm(actor, formId)] as const)),
+  );
   return { body: { seasons, seasonId, applications, forms } satisfies ReviewListResponse };
 }
 

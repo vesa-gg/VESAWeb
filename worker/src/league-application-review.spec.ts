@@ -93,6 +93,24 @@ describe(LEAGUE_APPLICATION_REVIEW_PATH, () => {
     expect(load).toHaveBeenCalledWith(actor, TEAM);
   });
 
+  it('loads the forms at the same time, each once', async () => {
+    const service = LeagueApplicationService.prototype;
+    vi.spyOn(service, 'listReviewSeasons').mockResolvedValue([{ id: TEAM }] as never);
+    vi.spyOn(service, 'listApplicationsForReview').mockResolvedValue([{ formId: 'b' }, { formId: 'a' }, { formId: 'b' }] as never);
+    const waiting: (() => void)[] = [];
+    const getForm = vi.spyOn(service, 'getForm').mockImplementation(
+      (_actor, id) => new Promise((resolve) => waiting.push(() => resolve({ id } as never))),
+    );
+    const answer = call('GET', `?season=${TEAM}`);
+    await vi.waitFor(() => expect(getForm).toHaveBeenCalledTimes(2));
+    waiting.reverse().forEach((finish) => finish());
+    expect((await answer).body).toMatchObject({ forms: { a: { id: 'a' }, b: { id: 'b' } } });
+
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    getForm.mockReset().mockRejectedValue(new LeagueApplicationAccessError('Reviewers only'));
+    expect(await call('GET', `?season=${TEAM}`)).toEqual({ status: 403, body: { error: 'Reviewers only' } });
+  });
+
   it('sets the placements flag on its own', async () => {
     const set = vi.spyOn(LeagueApplicationService.prototype, 'setRevisitAfterPlacements').mockResolvedValue({} as never);
     expect((await call('PUT', `/teams/${TEAM}/revisit`, { revisit: 'yes' })).status).toBe(400);
