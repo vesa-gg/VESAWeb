@@ -553,7 +553,7 @@
         } @else if (season()?.takesApplications) {
           <span class="badge warn">No application</span>
         }
-        <span class="badge returning" role="img" [attr.aria-label]="returningLabel(card)" [title]="returningLabel(card)">
+        <span class="badge returning" role="img" [attr.aria-label]="returningLabel(card)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3 3 6.5 6.5 10M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7" /></svg>{{ card.team.returningPlayers }}
         </span>
         @for (division of prevDivisions(card); track division) {

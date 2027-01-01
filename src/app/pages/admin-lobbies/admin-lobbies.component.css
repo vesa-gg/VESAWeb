@@ -214,6 +214,26 @@ select, input {
 .conflicts.open span { white-space: pre-line; overflow-wrap: anywhere; }
 .conflicts svg, .returning svg { flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .conflicts svg { width: 13px; height: 13px; margin-top: 1px; }
+.returning { position: relative; }
+/* Its own tooltip: the browser's takes a second to show. */
+.returning:hover::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 0;
+  z-index: 3;
+  padding: 4px 8px;
+  font-family: var(--font-body, inherit);
+  font-size: 12px;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--vesa-text);
+  background: var(--vesa-raised);
+  border: 1px solid var(--vesa-line-strong);
+  border-radius: 4px;
+  pointer-events: none;
+}
 .returning svg { width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
 .badges { display: flex; flex-wrap: wrap; gap: 4px; min-height: 18px; }
