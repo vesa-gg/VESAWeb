@@ -24,6 +24,7 @@ League admins on the lobby board. Opening a review needs the application reviewe
 
 - **Each card's move menu is a button** that says where the team is, like "Lobby 1 ▾", and opens a short menu. Nothing moves until an entry is chosen with a click, a tap or Enter, so arrowing through it never moves a team.
 - **"Move up" and "Move down"** change the team's place in its lobby by one. The menu stays open so they can be pressed again, and says the new place, "3rd of 18". They're greyed out at the top and bottom, and aren't there for a team that isn't in a lobby.
+- A team that was rejected or dropped after it was put in a lobby has no "Move up" or "Move down" in its menu. It can only be moved back to its list.
 - **The lobbies and the team's list** follow. Choosing one moves the team to the bottom of that lobby, or back to its list, and closes the menu, as today.
 - While searching, Move up and Move down go past the next team shown, and hidden teams keep their places, as when dragging.
 - Each move shows in Activity and can be undone. Escape or a click elsewhere closes the menu. It isn't there when a card can't be dragged: in a published round, or while someone else is moving the team.
