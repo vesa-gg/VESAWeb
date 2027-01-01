@@ -5,6 +5,13 @@ const EDGE_PX = 70;
 const EDGE_PX_PER_SECOND = 1100;
 /** Browsers repeat dragover while the pointer rests, at most this far apart. */
 const DRAG_STALE_MS = 400;
+/** Controls that use the left and right arrow keys: text, dropdowns, radios, sliders, players and their ARIA versions. */
+const ARROW_CONTROLS = [
+  'input, textarea, select, audio, video, iframe, [contenteditable]',
+  ...['textbox', 'combobox', 'listbox', 'radiogroup', 'radio', 'slider', 'spinbutton', 'tablist', 'menu', 'menubar', 'tree', 'grid', 'toolbar'].map(
+    (role) => `[role=${role}]`,
+  ),
+].join(', ');
 /** Longer than a smooth scroll takes. */
 const STEP_MS = 600;
 
@@ -53,6 +60,8 @@ const STEP_MS = 600;
     .thumb { position: absolute; top: 0; bottom: 0; border-radius: 7px; background: var(--vesa-dim); cursor: grab; }
     .track:hover .thumb { background: var(--vesa-text); }
     .thumb:active { cursor: grabbing; }
+    /* High contrast drops background colors, which is all the thumb is. */
+    @media (forced-colors: active) { .thumb, .track:hover .thumb { forced-color-adjust: none; background: ButtonText; } }
     button { flex: none; width: 36px; height: 28px; padding: 0 0 3px; font-size: 20px; line-height: 1; color: var(--vesa-text); background: var(--vesa-raised); border: 1px solid var(--vesa-line-strong); border-radius: 4px; cursor: pointer; }
     button:hover { border-color: var(--vesa-dim); }
     button[aria-disabled='true'] { opacity: 0.35; border-color: var(--vesa-line-strong); cursor: default; }
@@ -118,10 +127,19 @@ export class SidewaysScrollComponent {
   onKey(event: KeyboardEvent): void {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     if (!this.scrolls() || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    // Where the arrows already do something: text, dropdowns and an open modal.
-    if ((event.target as Element | null)?.closest?.('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return;
+    if (this.usesArrows(event.target) || document.querySelector('dialog[open]')) return;
     event.preventDefault();
     this.step(event.key === 'ArrowRight' ? 1 : -1);
+  }
+
+  /** Whether the arrows already do something there: a control that uses them, or something else that scrolls sideways. */
+  private usesArrows(target: EventTarget | null): boolean {
+    if (!(target instanceof Element)) return false;
+    if (target.closest(ARROW_CONTROLS)) return true;
+    for (let el: Element | null = target; el && el !== document.body && el !== this.view().nativeElement; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    }
+    return false;
   }
 
   onPress(event: PointerEvent): void {

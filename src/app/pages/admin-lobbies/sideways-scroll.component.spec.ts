@@ -6,7 +6,8 @@ import { SidewaysScrollComponent, edgeSpeed } from './sideways-scroll.component'
 @Component({
   imports: [SidewaysScrollComponent],
   template: `
-    <input /><select></select>
+    <input /><select></select><div role="slider" tabindex="0"></div><button></button>
+    <div class="wide" style="overflow-x: auto"><p tabindex="0"></p></div>
     <app-sideways-scroll>@for (n of items(); track n) {<section></section>}</app-sideways-scroll>
     @if (modal()) {<dialog open></dialog>}
   `,
@@ -71,6 +72,12 @@ describe('SidewaysScrollComponent', () => {
     expect(press('ArrowRight', query('input'))).toBe(false);
     expect(press('ArrowRight', query('select'))).toBe(false);
     expect(press('ArrowRight', document.body, { altKey: true })).toBe(false);
+    expect(press('ArrowRight', query('[role=slider]'))).toBe(false);
+    Object.defineProperty(query('.wide'), 'scrollWidth', { value: 900 });
+    expect(press('ArrowRight', query('.wide p'))).toBe(false);
+    // A button has no use for them, and the lobbies' own cards scroll the lobbies.
+    expect(press('ArrowRight', query('button'))).toBe(true);
+    expect(press('ArrowLeft', query('section'))).toBe(true);
     fixture.componentInstance.modal.set(true);
     fixture.detectChanges();
     expect(press('ArrowRight')).toBe(false);
