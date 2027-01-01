@@ -58,6 +58,9 @@ interface SentMove extends PendingMove {
 type Panel = 'seed' | 'seed-division' | 'publish' | 'export' | 'lobbies' | 'round' | 'roles';
 
 const CLOCK_TICK_MS = 5000;
+
+/** What teams write for an open schedule. Signup saves "Open schedule" when they leave it blank. */
+const OPEN_SCHEDULE = /^(open( schedule)?|none|n\/?a|no( conflicts)?|-)[.!]?$/i;
 /** Stop showing a sent move after this long even if the live board never confirms it. */
 const PENDING_TIMEOUT_MS = 8000;
 
@@ -84,6 +87,8 @@ export class AdminLobbiesComponent {
   private readonly router = inject(Router);
 
   readonly seedByElo = environment.features.lobbySeedByElo;
+  /** Teams whose conflicts are shown in full, for phones, which can't hover. */
+  readonly openConflicts = signal<ReadonlySet<string>>(new Set());
   readonly lobbySize = LOBBY_SIZE;
   readonly maxLobbies = MAX_LOBBIES;
   readonly divisions = DIVISIONS;
@@ -713,7 +718,8 @@ export class AdminLobbiesComponent {
   // ---- Display --------------------------------------------------------------
 
   statusLabel({ team }: BoardCard): string | null {
-    return team.reviewStatus && REVIEW_STATUS_LABELS[team.reviewStatus];
+    // One word, since cards are narrow. Only this status is longer elsewhere.
+    return team.reviewStatus === 'pending' ? 'Pending' : team.reviewStatus && REVIEW_STATUS_LABELS[team.reviewStatus];
   }
 
   listLabel(card: BoardCard): string {
@@ -740,7 +746,25 @@ export class AdminLobbiesComponent {
     const divisions = team.players
       .map((player) => player.prevSeasonDivision?.trim())
       .filter((division): division is string => !!division && !/^(n\/?a|none|-)$/i.test(division));
-    return [...new Set(divisions)];
+    return [...new Set(divisions)].map((division) => division.replace(/^Division\s*/i, 'Div '));
+  }
+
+  returningLabel({ team }: BoardCard): string {
+    return plural(team.returningPlayers, 'returning player', 'returning players');
+  }
+
+  /** The team's scheduling conflicts in its own words, or null when it has an open schedule. */
+  conflicts({ team }: BoardCard): string | null {
+    const text = team.teamNoDays?.trim();
+    return text && !OPEN_SCHEDULE.test(text) ? text : null;
+  }
+
+  toggleConflicts({ team }: BoardCard): void {
+    this.openConflicts.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(team.teamId)) next.add(team.teamId);
+      return next;
+    });
   }
 
   /** A team in a lobby that dropped or was rejected since: an admin should move it. */

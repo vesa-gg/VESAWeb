@@ -80,6 +80,7 @@ describe('AdminLobbiesComponent', () => {
   const userId = signal<string | null>('user');
   let permissions: Permission[];
   let loaded: LobbyBoardLive;
+  let seasonTeams: LobbyBoardTeam[];
   let live: LobbyLiveHandlers;
   let fixture: ComponentFixture<AdminLobbiesComponent>;
   const stopLive = vi.fn();
@@ -124,13 +125,14 @@ describe('AdminLobbiesComponent', () => {
     userId.set('user');
     permissions = ['league_admin', 'manage_seasons'];
     loaded = board();
+    seasonTeams = TEAMS;
     vi.clearAllMocks();
     api.load.mockImplementation(async () => {
       const view: LobbyBoardView = {
         ...loaded,
         seasonName: 'Season 16',
         takesApplications: true,
-        teams: TEAMS,
+        teams: seasonTeams,
         serverTime: new Date().toISOString(),
       };
       return { ok: true, value: view };
@@ -233,6 +235,44 @@ describe('AdminLobbiesComponent', () => {
     expect(card('a').querySelector('[data-status="accepted"]')).not.toBeNull();
     expect(card('a').querySelector('a.review')).not.toBeNull();
     expect(card('a').textContent).not.toMatch(/Fit|8\.5/);
+  });
+
+  it('shortens statuses and divisions, and counts returning players, none included', async () => {
+    const [player] = team('a').players;
+    seasonTeams = [
+      team('a', {
+        reviewStatus: 'pending',
+        returningPlayers: 1,
+        players: [
+          { ...player, prevSeasonDivision: 'Division5' },
+          { ...player, prevSeasonDivision: 'None' },
+        ],
+      }),
+      team('b'),
+    ];
+    await open();
+    const badges = (name: string) =>
+      [...card(name).querySelectorAll('.badge')].map((badge) => badge.textContent!.trim());
+    expect(badges('a')).toEqual(['Pending', '1', 'Div 5']);
+    expect(badges('b')).toEqual(['Accepted', '0']);
+    expect(card('a').querySelector('.returning')!.getAttribute('aria-label')).toBe('1 returning player');
+    expect(card('b').querySelector('.returning')!.getAttribute('aria-label')).toBe('0 returning players');
+  });
+
+  it("shows a team's scheduling conflicts in its own words, but not an open schedule", async () => {
+    const open_ = ['Open schedule', 'open', ' None. ', 'N/A', ''];
+    seasonTeams = [team('a', { teamNoDays: 'No Tuesdays' }), ...open_.map((teamNoDays, i) => team(`o${i}`, { teamNoDays }))];
+    await open();
+    const line = () => card('a').querySelector<HTMLElement>('.conflicts')!;
+    expect(line().textContent!.trim()).toBe('No Tuesdays');
+    expect(line().title).toContain('No Tuesdays');
+    line().click();
+    await settle();
+    expect(line().classList).toContain('open');
+    line().click();
+    await settle();
+    expect(line().classList).not.toContain('open');
+    open_.forEach((_, i) => expect(card(`o${i}`).querySelector('.conflicts')).toBeNull());
   });
 
   it('shows changes as they arrive, and flags a placed team that was rejected', async () => {
