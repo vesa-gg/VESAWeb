@@ -9,7 +9,7 @@ import { ApplicationReviewApiService } from '../../admin/application-review-api.
 import type { ReviewBoardRow } from '../../admin/application-review';
 import { AuthService } from '../../auth/auth.service';
 import type { Permission } from '../../auth/preview-accounts';
-import { LobbyBoardService, type LobbyLiveHandlers } from '../../services/lobby-board.service';
+import { LobbyBoardService, type LobbyLiveHandlers } from '../../admin/lobby-board.service';
 import { AdminLobbiesComponent } from './admin-lobbies.component';
 
 const team = (teamId: string, overrides: Partial<LobbyBoardTeam> = {}): LobbyBoardTeam => ({

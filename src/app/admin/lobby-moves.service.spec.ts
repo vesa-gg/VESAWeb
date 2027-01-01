@@ -2,7 +2,7 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { LobbyBoardLive, LobbyBoardTeam } from '@vesa-gg/core/web';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LobbyBoardService } from '../services/lobby-board.service';
+import { LobbyBoardService } from './lobby-board.service';
 import { buildLayout } from './lobby-board-layout';
 import { LobbyMovesService } from './lobby-moves.service';
 

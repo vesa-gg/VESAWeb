@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal, type Signal } from '@angular/core';
 import type { LobbyBoardLive, LobbyBoardTeam } from '@vesa-gg/core/web';
-import { LobbyBoardService } from '../services/lobby-board.service';
 import { dropSpot, type BoardLayout, type LobbyColumn, type PendingMove } from './lobby-board-layout';
+import { LobbyBoardService } from './lobby-board.service';
 
 /** A move sent to the server, shown until the live board has it. */
 interface SentMove extends PendingMove {

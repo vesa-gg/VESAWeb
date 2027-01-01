@@ -21,6 +21,7 @@ import { environment } from '../../../environments/environment';
 import type { ReviewBoardRow } from '../../admin/application-review';
 import { CommentDrafts } from '../../admin/comment-drafts';
 import { LeagueSeasonApiService } from '../../admin/league-season-api.service';
+import { LobbyBoardService } from '../../admin/lobby-board.service';
 import { LobbyMovesService } from '../../admin/lobby-moves.service';
 import type { LiveState } from '../../admin/live-connection.service';
 import {
@@ -55,7 +56,6 @@ import type { SeasonRecord } from '../../admin/season-form';
 import { DIVISIONS, type Division } from '../../admin/season-schedule';
 import { AuthService } from '../../auth/auth.service';
 import { ApplicationReviewComponent } from '../../components/application-review/application-review.component';
-import { LobbyBoardService } from '../../services/lobby-board.service';
 import type { ApiResult } from '../../services/worker-api.service';
 import { LobbyCardComponent } from './lobby-card.component';
 import { MoveMenuComponent, type MoveTarget } from './move-menu.component';

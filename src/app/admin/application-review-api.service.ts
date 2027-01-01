@@ -8,7 +8,6 @@ import type {
   LeagueApplicationSeason,
   LoadedApplicationVersion,
   OpenedApplication,
-  PlayerOnOtherTeam,
   ReviewBoardRow,
   ReviewLogEntry,
   SignupHistoryEntry,

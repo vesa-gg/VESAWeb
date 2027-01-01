@@ -11,8 +11,8 @@ import type {
   SeedResult,
   StartRoundResult,
 } from '@vesa-gg/core/web';
-import { LiveConnectionService, type LiveState } from '../admin/live-connection.service';
-import { WorkerApiService, type ApiResult } from './worker-api.service';
+import { WorkerApiService, type ApiResult } from '../services/worker-api.service';
+import { LiveConnectionService, type LiveState } from './live-connection.service';
 
 const API = '/api/admin/league/lobby-board';
 
