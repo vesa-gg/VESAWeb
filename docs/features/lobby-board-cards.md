@@ -22,7 +22,14 @@ League admins on the lobby board. Opening a review needs the application reviewe
 **Review modal**
 
 - **"Review" opens the review page's modal over the board** instead of a new tab. It's the same modal, not a second one, so it looks and works the same in both places.
-- Previous and Next go through the teams in the same lobby or list.
+- Previous and Next go through the teams in the same lobby or list that the search shows.
+
+**Search**
+
+- "Find a team or player" narrows the cards in the lobbies as well as the lists.
+- A lobby where no team matches shows "No match". An empty lobby still says "Drop teams here".
+- A lobby's team count and average ELO still cover all its teams, so it still shows whether there's room.
+- Teams can still be dragged. A team dropped next to another lands next to it, and hidden teams keep their places.
 
 What core sends the board is in core's brief, `docs/features/lobby-board-sorting-aids.md`.
 
