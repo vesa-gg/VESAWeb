@@ -761,10 +761,9 @@ export class AdminLobbiesComponent {
     const { rows, summary } = this.exportTable();
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
-    link.download =
-      `${this.season()?.seasonName} ${this.board()?.label} ${this.copyName()}`
-        .replace(/[^\w.]+/g, '-')
-        .toLowerCase() + '.csv';
+    // Whatever isn't known is left out of the file's name.
+    const name = [this.season()?.seasonName, this.board()?.label, this.copyName()].filter((part) => part?.trim()).join(' ');
+    link.download = `${name.replace(/[^\w.]+/g, '-').toLowerCase()}.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     this.notice.set(`Downloaded ${summary}.`);

@@ -4,12 +4,14 @@ import {
   LobbyBoardValidationError,
   UnauthorizedError,
 } from '@vesa-gg/core/web';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HttpError } from './auth';
 import type { Env } from './env';
 import { LOBBY_BOARD_PATH, handleLobbyBoardRoute, lobbyBoardSubscriptions } from './lobby-board';
 
 const actor = { id: '1', roleIds: ['r'], displayName: 'Alex' };
-vi.mock('./me', () => ({ actorFor: async () => actor, rolesFor: async () => [], authService: () => ({}) }));
+const actorFor = vi.hoisted(() => vi.fn());
+vi.mock('./me', () => ({ actorFor, rolesFor: async () => [], authService: () => ({}) }));
 
 const env = { NHOST_SUBDOMAIN: 'sub', NHOST_REGION: 'us', NHOST_ADMIN_SECRET: 'secret' } as Env;
 const id = (n: number) => `${n}1111111-1111-4111-8111-111111111111`;
@@ -23,6 +25,9 @@ async function call(method: string, path: string, body?: unknown): Promise<{ sta
 }
 
 describe(LOBBY_BOARD_PATH, () => {
+  beforeEach(() => {
+    actorFor.mockResolvedValue(actor);
+  });
   afterEach(() => vi.restoreAllMocks());
   const spy = (method: keyof LobbyBoardService) =>
     vi.spyOn(LobbyBoardService.prototype, method).mockResolvedValue({ ok: 1 } as never);
@@ -45,6 +50,16 @@ describe(LOBBY_BOARD_PATH, () => {
     expect(getBoard).toHaveBeenLastCalledWith(actor, SEASON, { round: 2 });
     expect((await call('GET', '?season=nope')).status).toBe(400);
     expect((await call('GET', `?season=${SEASON}&round=x`)).status).toBe(400);
+    getBoard.mockClear();
+    for (const empty of ['', '%20']) expect((await call('GET', `?season=${SEASON}&round=${empty}`)).status).toBe(400);
+    expect(getBoard).not.toHaveBeenCalled();
+  });
+
+  it('checks who is asking before what they ask', async () => {
+    actorFor.mockRejectedValue(new HttpError(401, 'Sign in first'));
+    expect((await call('GET', '?season=nope')).status).toBe(401);
+    expect((await call('POST', '/move')).status).toBe(401);
+    expect((await call('POST', '/move', { boardId: 'nope' })).status).toBe(401);
   });
 
   it.each([

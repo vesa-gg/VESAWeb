@@ -114,14 +114,16 @@ export function handleLobbyBoardRoute(
     return live(request, url, env, ctx);
   }
   const run = async () => {
+    // First, so a stranger learns nothing about what a request should look like.
+    const actor = await actorFor(request, url, env, ctx);
     if (path === '') {
       const seasonId = uuid({ season: url.searchParams.get('season') }, 'season');
       const roundParam = url.searchParams.get('round');
-      const round = roundParam === null ? null : wholeNumber(Number(roundParam), 'round');
-      return service(env).getBoard(await actorFor(request, url, env, ctx), seasonId, { round });
+      // Number('') is 0, so an empty one would pass for a round.
+      const round = roundParam === null ? null : wholeNumber(roundParam.trim() ? Number(roundParam) : null, 'round');
+      return service(env).getBoard(actor, seasonId, { round });
     }
-    const body = await readJson(request);
-    return ACTIONS[path](service(env), await actorFor(request, url, env, ctx), body);
+    return ACTIONS[path](service(env), actor, await readJson(request));
   };
   return respond(async () => ({ body: await run() }), (err) => boardErrorResponse(url.pathname, err));
 }

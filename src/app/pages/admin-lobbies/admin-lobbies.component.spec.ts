@@ -540,6 +540,23 @@ describe('AdminLobbiesComponent', () => {
     replies[1]();
   });
 
+  it('names the export after what it knows', async () => {
+    await open();
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
+    const { componentInstance: shown } = fixture;
+    shown.downloadExport();
+    shown.season.update((season) => ({ ...season!, seasonName: undefined as never }));
+    shown.downloadExport();
+    expect(names[0]).toMatch(/^[\w.]+.*placement-day-1.*\.csv$/);
+    expect(names[1]).toMatch(/^placement-day-1.*\.csv$/);
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   it('lets a claim run out on the clock, which alone redraws no cards', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     try {
