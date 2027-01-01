@@ -116,7 +116,9 @@ export class AdminLobbiesComponent {
   readonly season = signal<LobbyBoardSeasonTeams | null>(null);
   readonly live = signal<LiveState>({ state: 'connecting' });
   readonly loading = signal(false);
-  readonly busy = signal(false);
+  /** Actions the server hasn't answered yet: they can overlap. */
+  private readonly running = signal(0);
+  readonly busy = computed(() => this.running() > 0);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly filter = signal('');
@@ -795,11 +797,10 @@ export class AdminLobbiesComponent {
     const boardId = this.board()?.boardId;
     if (!boardId) return null;
     const load = this.loadId;
-    this.busy.set(true);
+    this.running.update((n) => n + 1);
     this.error.set(null);
     this.notice.set(null);
-    const result = await action(boardId);
-    this.busy.set(false);
+    const result = await action(boardId).finally(() => this.running.update((n) => n - 1));
     // Another round or season is on screen now.
     if (load !== this.loadId) return null;
     if (result.ok) return result.value;

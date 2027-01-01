@@ -717,6 +717,20 @@ describe('AdminLobbiesComponent', () => {
     expect(buttons()).not.toContain('Start Placement Day 3');
   });
 
+  it('stays busy until every action is answered', async () => {
+    await open();
+    const page = fixture.componentInstance;
+    const answers: ((result: unknown) => void)[] = [];
+    api.seed.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    const [first, second] = [page.seed(), page.seed()];
+    answers[0]({ ok: false, error: 'No' });
+    await first;
+    expect(page.busy()).toBe(true);
+    answers[1]({ ok: false, error: 'No' });
+    await second;
+    expect(page.busy()).toBe(false);
+  });
+
   it('sends edits of a lobby one at a time, and keeps a newer value when an older one fails', async () => {
     await open();
     const page = fixture.componentInstance;
