@@ -21,6 +21,7 @@ import { environment } from '../../../environments/environment';
 import type { ReviewBoardRow } from '../../admin/application-review';
 import { CommentDrafts } from '../../admin/comment-drafts';
 import { LeagueSeasonApiService } from '../../admin/league-season-api.service';
+import { LobbyMovesService } from '../../admin/lobby-moves.service';
 import type { LiveState } from '../../admin/live-connection.service';
 import {
   LIST_LABELS,
@@ -31,7 +32,6 @@ import {
   describeLogEntry,
   divisionLabel,
   dropIndex,
-  dropSpot,
   exportTable,
   isPlaceable,
   liveClaims,
@@ -48,7 +48,6 @@ import {
   type BoardCard,
   type BoardLayout,
   type LobbyColumn,
-  type PendingMove,
   type RoleAssignList,
 } from '../../admin/lobby-board-layout';
 import { OpenApplicationService } from '../../admin/open-application.service';
@@ -61,20 +60,10 @@ import { LobbyCardComponent } from './lobby-card.component';
 import { MoveMenuComponent, type MoveTarget } from './move-menu.component';
 import { SidewaysScrollComponent } from './sideways-scroll.component';
 
-/** A move sent to the server, shown until the live board has it. */
-interface SentMove extends PendingMove {
-  /** Where the server put it, once it answered. */
-  confirmed: { lobbyId: string | null; rank: number | null } | null;
-  sentAt: number;
-}
-
 /** The panel open under the toolbar. */
 type Panel = 'seed' | 'seed-division' | 'publish' | 'export' | 'lobbies' | 'round' | 'roles';
 
 const CLOCK_TICK_MS = 5000;
-
-/** Stop showing a sent move after this long even if the live board never confirms it. */
-const PENDING_TIMEOUT_MS = 8000;
 
 /**
  * League lobby board: league admins sort a season's teams into lobbies by
@@ -89,7 +78,7 @@ const PENDING_TIMEOUT_MS = 8000;
 @Component({
   selector: 'app-admin-lobbies',
   imports: [RouterModule, NgTemplateOutlet, ApplicationReviewComponent, LobbyCardComponent, MoveMenuComponent, SidewaysScrollComponent],
-  providers: [CommentDrafts, OpenApplicationService],
+  providers: [CommentDrafts, LobbyMovesService, OpenApplicationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-lobbies.component.html',
   styleUrl: './admin-lobbies.component.css',
@@ -102,6 +91,8 @@ export class AdminLobbiesComponent {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  /** The team being dragged, and the moves made here that the live board doesn't have yet. */
+  readonly moves = inject(LobbyMovesService);
   /** The application open in the review modal. */
   readonly review = inject(OpenApplicationService);
 
@@ -133,9 +124,7 @@ export class AdminLobbiesComponent {
   readonly copyLobbyId = signal<string | null>(null);
   /** The last part of the /role-assign list that was copied, from 0. */
   readonly copiedPart = signal<number | null>(null);
-  readonly draggingTeamId = signal<string | null>(null);
   readonly dropHint = signal<{ lobbyId: string | null; index: number } | null>(null);
-  private readonly sent = signal<SentMove[]>([]);
   private readonly clock = signal(Date.now());
   /** Server time minus this browser's, from the last load, for judging claim expiry. */
   private clockOffset = 0;
@@ -182,7 +171,7 @@ export class AdminLobbiesComponent {
         shown.board.lobbies,
         shown.board.placements,
         this.claims(),
-        this.sent(),
+        this.moves.sent(),
         this.auth.session()?.discordId ?? null,
         previous?.value,
       ),
@@ -267,7 +256,7 @@ export class AdminLobbiesComponent {
    */
   readonly marker = computed(() => {
     const hint = this.dropHint();
-    const teamId = this.draggingTeamId();
+    const teamId = this.moves.draggingTeamId();
     const column = hint && teamId && this.layout()?.lobbies.find(({ lobbyId }) => lobbyId === hint.lobbyId);
     if (!column) return null;
     const others = column.cards.filter(({ team }) => team.teamId !== teamId);
@@ -308,27 +297,24 @@ export class AdminLobbiesComponent {
       ],
     };
   });
-  /** The menu's last move, for the next to wait for. */
-  private menuMoves: Promise<unknown> = Promise.resolve();
 
   private stopLive: (() => void) | null = null;
   /** Bumped on every load, so slow answers for an earlier one are dropped. */
   private loadId = 0;
   /** The Nhost user the page is loaded for. */
   private loadedFor: string | null = null;
-  private drag: { teamId: string; claim: Promise<boolean>; dropped: boolean } | null = null;
 
   constructor() {
     const timer = setInterval(() => {
       this.clock.set(Date.now());
-      this.expireSent();
+      this.moves.expire();
     }, CLOCK_TICK_MS);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(timer);
-      this.releaseDrag();
       this.loadId++;
       this.stopLive?.();
     });
+    this.moves.attach({ board: this.board, layout: this.layout, showError: (error) => this.error.set(error) });
     this.review.attach({
       live: this.live,
       rows: this.reviewRows,
@@ -383,9 +369,7 @@ export class AdminLobbiesComponent {
     this.live.set({ state: 'connecting' });
     this.board.set(null);
     this.season.set(null);
-    this.sent.set([]);
-    this.drag = null;
-    this.draggingTeamId.set(null);
+    this.moves.reset();
     this.dropHint.set(null);
     this.filter.set('');
     this.error.set(null);
@@ -467,27 +451,13 @@ export class AdminLobbiesComponent {
 
   private onLiveBoard(board: LobbyBoardLive): void {
     this.board.set(board);
-    // Drop sent moves the board now shows where the server put them.
-    const placed = new Map(board.placements.map((placement) => [placement.teamId, placement]));
-    this.sent.update((moves) =>
-      moves.filter(({ teamId, confirmed }) => {
-        const now = placed.get(teamId);
-        return !confirmed || (now?.lobbyId ?? null) !== confirmed.lobbyId || (now?.rank ?? null) !== confirmed.rank;
-      }),
-    );
+    this.moves.confirm(board);
   }
 
   private onLiveTeams(season: LobbyBoardSeasonTeams): void {
     this.season.set(season);
     this.review.dropDrafts(this.reviewRows() ?? []);
     this.review.refreshOpenApplication();
-  }
-
-  private expireSent(): void {
-    const cutoff = Date.now() - PENDING_TIMEOUT_MS;
-    if (this.sent().some((move) => move.sentAt < cutoff)) {
-      this.sent.update((moves) => moves.filter((move) => move.sentAt >= cutoff));
-    }
   }
 
   // ---- The review modal -------------------------------------------------
@@ -551,52 +521,40 @@ export class AdminLobbiesComponent {
   }
 
   onDragStart(event: DragEvent, card: BoardCard): void {
-    const boardId = this.board()?.boardId;
-    if (!boardId || !this.canMove(card)) {
+    if (!this.canMove(card)) {
       event.preventDefault();
       return;
     }
-    const { teamId, teamName } = card.team;
     if (event.dataTransfer) {
-      event.dataTransfer.setData('text/plain', teamId);
+      event.dataTransfer.setData('text/plain', card.team.teamId);
       event.dataTransfer.effectAllowed = 'move';
     }
-    this.draggingTeamId.set(teamId);
-    const load = this.loadId;
-    const claim = this.api.claim(boardId, teamId).then((result) => {
-      if (result.ok && result.value.held) return true;
-      // Another round or season is on screen now.
-      if (load !== this.loadId) return false;
-      this.error.set(result.ok ? `${result.value.claim.claimedByName} is moving ${teamName}` : result.error);
-      return false;
-    });
-    this.drag = { teamId, claim, dropped: false };
+    this.moves.pickUp(card.team);
   }
 
   onDragEnd(): void {
-    this.draggingTeamId.set(null);
     this.dropHint.set(null);
-    if (this.drag && !this.drag.dropped) this.releaseDrag();
-    this.drag = null;
+    this.moves.putBack();
   }
 
   /** Over a card in a lobby: before it in the top half, after it in the bottom half. */
   onCardDragOver(event: DragEvent, column: LobbyColumn | null, target: BoardCard): void {
     // Over a card in a list, the list itself is the target.
-    if (!this.drag || !column) return;
+    const dragged = this.moves.draggingTeamId();
+    if (!dragged || !column) return;
     event.preventDefault();
     event.stopPropagation();
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const topHalf = event.clientY - box.top < box.height / 2;
-    this.setHint(column.lobbyId, dropIndex(column.cards, this.drag.teamId, target.team.teamId, topHalf));
+    this.setHint(column.lobbyId, dropIndex(column.cards, dragged, target.team.teamId, topHalf));
   }
 
   /** Over a lobby's empty space: the bottom of it. Over the lists: back to its own. */
   onColumnDragOver(event: DragEvent, column: LobbyColumn | null): void {
-    const drag = this.drag;
-    if (!drag) return;
+    const dragged = this.moves.draggingTeamId();
+    if (!dragged) return;
     event.preventDefault();
-    const others = column?.cards.filter((card) => card.team.teamId !== drag.teamId) ?? [];
+    const others = column?.cards.filter((card) => card.team.teamId !== dragged) ?? [];
     this.setHint(column?.lobbyId ?? null, others.length);
   }
 
@@ -607,14 +565,10 @@ export class AdminLobbiesComponent {
 
   async onDrop(event: DragEvent, column: LobbyColumn | null): Promise<void> {
     event.preventDefault();
-    const drag = this.drag;
     const hint = this.dropHint();
     this.dropHint.set(null);
-    this.draggingTeamId.set(null);
-    if (!drag) return;
-    drag.dropped = true;
     const index = hint && column && hint.lobbyId === column.lobbyId ? hint.index : (column?.cards.length ?? 0);
-    await this.sendMove(drag.teamId, column, index, drag.claim);
+    await this.moves.drop(column, index);
   }
 
   /**
@@ -634,7 +588,7 @@ export class AdminLobbiesComponent {
     if (!at?.column) return;
     const { column, card } = at;
     const next = this.neighbour(column, card, by);
-    if (next) await this.sendFromMenu(card, column, dropIndex(column.cards, card.team.teamId, next.team.teamId, by < 0));
+    if (next) await this.moves.moveNext(card.team.teamId, column, dropIndex(column.cards, card.team.teamId, next.team.teamId, by < 0));
   }
 
   /** To the bottom of a lobby, or back to its list for null. */
@@ -643,7 +597,7 @@ export class AdminLobbiesComponent {
     const column = this.layout()?.lobbies.find((lobby) => lobby.lobbyId === lobbyId) ?? null;
     if (!at || (column?.lobbyId ?? null) !== lobbyId) return;
     const { teamId } = at.card.team;
-    const sent = this.sendFromMenu(at.card, column, column?.cards.length ?? 0);
+    const sent = this.moves.moveNext(teamId, column, column?.cards.length ?? 0);
     // The card is drawn again in its new place, without the focus its button had.
     afterNextRender(
       () => {
@@ -656,87 +610,10 @@ export class AdminLobbiesComponent {
     await sent;
   }
 
-  /** In the order they were made: a quick second press mustn't reach the server before the first. */
-  private sendFromMenu(card: BoardCard, column: LobbyColumn | null, index: number): Promise<boolean> {
-    const sent = this.sendMove(card.team.teamId, column, index, this.menuMoves.then(() => true));
-    this.menuMoves = sent.catch(() => false);
-    return sent;
-  }
-
   private neighbour(column: LobbyColumn, card: BoardCard, by: 1 | -1): BoardCard | undefined {
     const shown = this.matching(column.cards);
     const at = shown.indexOf(card);
     return at < 0 ? undefined : shown[at + by];
-  }
-
-  private async sendMove(
-    teamId: string,
-    column: LobbyColumn | null,
-    index: number,
-    claim: Promise<boolean>,
-  ): Promise<boolean> {
-    const boardId = this.board()?.boardId;
-    if (!boardId) return false;
-    if (!column && !this.layout()?.lobbies.some((lobby) => lobby.cards.some((card) => card.team.teamId === teamId))) {
-      // Dropped back on the lists without having left them.
-      this.releaseDrag();
-      return false;
-    }
-    if (column && column.cards.findIndex((card) => card.team.teamId === teamId) === index) {
-      // Dropped where it already is.
-      this.releaseDrag();
-      return false;
-    }
-    const load = this.loadId;
-    const spot = column
-      ? dropSpot(column.cards, teamId, index)
-      : { afterTeamId: null, beforeTeamId: null, rank: 0 };
-    const lobbyId = column?.lobbyId ?? null;
-    const move: SentMove = { teamId, lobbyId, rank: spot.rank, confirmed: null, sentAt: Date.now() };
-    const forget = () => this.sent.update((moves) => moves.filter((other) => other !== move));
-    this.sent.update((moves) => [...moves.filter((other) => other.teamId !== teamId), move]);
-    this.error.set(null);
-
-    const held = await claim;
-    // Another round or season is on screen now, so this move is off.
-    if (load !== this.loadId) {
-      if (held) void this.api.release(boardId, teamId);
-      return false;
-    }
-    if (!held) {
-      forget();
-      return false;
-    }
-    const result = await this.api.move(boardId, teamId, lobbyId, spot.afterTeamId, spot.beforeTeamId);
-    if (load !== this.loadId) return false;
-    if (!result.ok || !result.value.moved) {
-      forget();
-      if (!result.ok) this.error.set(result.error);
-      return false;
-    }
-    const { rank, lobbyId: confirmedLobby } = result.value;
-    const now = this.board()?.placements.find((placement) => placement.teamId === teamId);
-    if ((now?.lobbyId ?? null) === confirmedLobby && (now?.rank ?? null) === rank) {
-      // The live board was faster than the answer.
-      forget();
-      return true;
-    }
-    // Keep showing it until the live board has it where the server put it.
-    this.sent.update((moves) =>
-      moves.map((other) =>
-        other === move ? { ...move, rank: rank ?? move.rank, confirmed: { lobbyId: confirmedLobby, rank } } : other,
-      ),
-    );
-    return true;
-  }
-
-  private releaseDrag(): void {
-    const boardId = this.board()?.boardId;
-    const drag = this.drag;
-    if (!boardId || !drag) return;
-    void drag.claim.then((held) => {
-      if (held) void this.api.release(boardId, drag.teamId);
-    });
   }
 
   async undo(entry: LobbyBoardLogEntry): Promise<void> {

@@ -390,7 +390,7 @@
         <!-- Teams that aren't in a lobby -->
         <section
           class="column pool"
-          [class.drop-target]="draggingTeamId() && dropHint()?.lobbyId === null"
+          [class.drop-target]="moves.draggingTeamId() && dropHint()?.lobbyId === null"
           (dragover)="onColumnDragOver($event, null)"
           (drop)="onDrop($event, null)"
           aria-label="Teams not in a lobby"
@@ -423,12 +423,12 @@
           }
         </section>
 
-        <app-sideways-scroll class="lobbies" [dragging]="!!draggingTeamId()">
+        <app-sideways-scroll class="lobbies" [dragging]="!!moves.draggingTeamId()">
           @for (lobby of lobbies(); track lobby.column.lobbyId) {
             @let column = lobby.column;
             <section
               class="column"
-              [class.drop-target]="draggingTeamId() && dropHint()?.lobbyId === column.lobbyId"
+              [class.drop-target]="moves.draggingTeamId() && dropHint()?.lobbyId === column.lobbyId"
               (dragover)="onColumnDragOver($event, column)"
               (drop)="onDrop($event, column)"
               [attr.aria-label]="column.name"
@@ -519,7 +519,7 @@
     [card]="card"
     [place]="column?.name ?? listLabel(card)"
     [movable]="canMove(card)"
-    [dragging]="draggingTeamId() === card.team.teamId"
+    [dragging]="moves.draggingTeamId() === card.team.teamId"
     [near]="nearLobby().get(card.team.teamId) ?? null"
     [canReview]="canReview()"
     [takesApplications]="!!season()?.takesApplications"
