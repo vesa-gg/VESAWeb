@@ -621,7 +621,7 @@
             aria-haspopup="menu"
             [attr.data-move]="card.team.teamId"
             [attr.aria-label]="'Move ' + card.team.teamName + ', now in ' + (column?.name ?? listLabel(card))"
-            (click)="moving.set({ teamId: card.team.teamId, button: move })"
+            (click)="openMenu(card, move)"
           >
             <span>{{ column?.name ?? listLabel(card) }}</span> ▾
           </button>

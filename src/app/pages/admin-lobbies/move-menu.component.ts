@@ -129,7 +129,7 @@ export class MoveMenuComponent {
     this.menu.style.left = `${left + window.scrollX}px`;
   }
 
-  private close(): void {
+  close(): void {
     if (this.menu.matches(':popover-open')) this.menu.hidePopover();
   }
 }

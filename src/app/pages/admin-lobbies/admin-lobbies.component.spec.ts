@@ -540,6 +540,25 @@ describe('AdminLobbiesComponent', () => {
     replies[1]();
   });
 
+  it("switches to another card's menu in one click", async () => {
+    await open();
+    // jsdom has no popovers: this one acts like the browser's, for these buttons.
+    const popover = page().querySelector<HTMLElement>('app-move-menu')!;
+    let shown = false;
+    vi.spyOn(popover, 'matches').mockImplementation(() => shown);
+    popover.hidePopover = () => (shown = false);
+    const click = (name: string) => {
+      card(name).querySelector<HTMLElement>('.move')!.click();
+      shown = !shown;
+      fixture.detectChanges();
+      return shown && popover.querySelector('strong')!.textContent;
+    };
+    expect(click('a')).toBe('Team a');
+    expect(click('b')).toBe('Team b');
+    expect(click('b')).toBe(false);
+    expect(click('b')).toBe('Team b');
+  });
+
   it('steps past teams the search hides, and offers no steps outside a lobby', async () => {
     const at = (teamId: string, rank: number) => ({ teamId, lobbyId: 'l1', rank, placedByName: 'x' });
     loaded = board({ placements: [at('a', 1), at('b', 2), at('c', 3)] as never });

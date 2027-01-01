@@ -206,7 +206,7 @@ select, input {
 .team .players { position: relative; display: flex; flex-wrap: wrap; column-gap: 4px; color: var(--vesa-dim); font-size: 12px; margin-top: 2px; }
 .player { white-space: nowrap; }
 /* For screen readers only. */
-.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 a.player { color: inherit; text-decoration: underline; text-decoration-color: var(--vesa-line-strong); text-underline-offset: 2px; }
 a.player:hover, a.player:focus-visible { color: var(--vesa-text); text-decoration-color: currentColor; }
 .conflicts { display: flex; gap: 5px; margin-top: 4px; font-size: 12px; line-height: 16px; color: #f1c40f; cursor: pointer; }

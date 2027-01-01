@@ -11,6 +11,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterModule, type ParamMap } from '@angular/router';
@@ -255,6 +256,7 @@ export class AdminLobbiesComponent {
     return cards ? this.matching(cards).flatMap(({ team }) => (team.reviewStatus ? [team] : [])) : null;
   });
 
+  private readonly menu = viewChild(MoveMenuComponent);
   /** The team the move menu was last opened for, and the button that opened it. */
   readonly moving = signal<{ teamId: string; button: HTMLElement } | null>(null);
   private readonly movingCard = computed(() => {
@@ -601,6 +603,17 @@ export class AdminLobbiesComponent {
     drag.dropped = true;
     const index = hint && column && hint.lobbyId === column.lobbyId ? hint.index : (column?.cards.length ?? 0);
     await this.sendMove(drag.teamId, column, index, drag.claim);
+  }
+
+  /**
+   * Says which card the menu is for; the button's popovertarget then opens or
+   * closes it. Another card's button doesn't count as a click outside the
+   * open menu, so that one is closed here first, or it would only be shut.
+   */
+  openMenu(card: BoardCard, button: HTMLElement): void {
+    const { teamId } = card.team;
+    if (this.moving()?.teamId !== teamId) this.menu()?.close();
+    this.moving.set({ teamId, button });
   }
 
   /** One place up or down its lobby, past the next team shown. */
