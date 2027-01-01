@@ -19,6 +19,7 @@ const team = (teamId: string, overrides: Partial<LobbyBoardTeam> = {}): LobbyBoa
   combinedElo: 5000,
   eloKnown: 3,
   averagePreviousDivision: null,
+  returningPlayers: 0,
   players: [1, 2, 3].map((n) => ({
     playerId: `${teamId}${n}`,
     displayName: `${teamId}${n}`,
@@ -27,8 +28,15 @@ const team = (teamId: string, overrides: Partial<LobbyBoardTeam> = {}): LobbyBoa
     apexRank: null,
     platform: null,
     prevSeasonDivision: null,
+    prevSeasonTeamName: null,
+    overstatId: null,
   })),
   submittedAt: '2026-12-01T00:00:00Z',
+  teamNoDays: 'Open schedule',
+  teamCompKnowledge: '',
+  additionalComments: '',
+  review: null,
+  publishedLobbies: [],
   ...overrides,
 });
 

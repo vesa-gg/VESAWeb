@@ -121,7 +121,9 @@ describe(LOBBY_BOARD_PATH, () => {
     expect(board.variables).toEqual({ boardId: BOARD });
     expect(teams.variables).toEqual({ seasonId: SEASON });
     expect(
-      teams.toMessage({ league_seasons_by_pk: { name: 'S16', application_form_id: null, league_teams: [] } }),
+      teams.toMessage({
+        league_seasons_by_pk: { name: 'S16', application_form_id: null, lobby_boards: [], league_teams: [] },
+      }),
     ).toEqual({ type: 'teams', season: { seasonName: 'S16', takesApplications: false, teams: [] } });
   });
 });

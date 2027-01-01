@@ -33,8 +33,14 @@ const team = (
   combinedElo,
   eloKnown: combinedElo === null ? 0 : 3,
   averagePreviousDivision: null,
+  returningPlayers: 0,
   players: [],
   submittedAt: '2026-12-01T00:00:00Z',
+  teamNoDays: 'Open schedule',
+  teamCompKnowledge: '',
+  additionalComments: '',
+  review: null,
+  publishedLobbies: [],
   ...overrides,
 });
 
@@ -347,6 +353,8 @@ describe('copying lobbies', () => {
       apexRank: null,
       platform: null,
       prevSeasonDivision: null,
+      prevSeasonTeamName: null,
+      overstatId: null,
     })),
   });
   const { lobbies } = buildLayout(
