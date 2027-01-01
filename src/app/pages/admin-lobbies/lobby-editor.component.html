@@ -1,0 +1,117 @@
+<div class="confirm lobby-editor">
+  <section>
+    <h2>How many</h2>
+    <p>
+      {{ signedUp() }} teams signed up, not counting dropped or rejected ones. Suggested:
+      {{ plural(suggestedCount(), 'lobby', 'lobbies') }}, one per {{ lobbySize }} accepted or pending teams.
+      Fewer lobbies leave more teams waiting to fill spots later.
+    </p>
+    <table class="count-table">
+      <thead>
+        <tr>
+          <th>Lobbies</th>
+          <th>Spots</th>
+          <th>Teams waiting</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (option of countOptions(); track option.lobbies) {
+          @let current = option.lobbies === board().lobbies.length;
+          <tr [class.current]="current">
+            <td>{{ option.lobbies }}</td>
+            <td>{{ option.spots }}</td>
+            <td>{{ option.waiting }}</td>
+            <td>
+              @if (current) {
+                <span class="muted">Current</span>
+              } @else {
+                <button
+                  type="button"
+                  class="btn tiny ghost"
+                  (click)="setLobbyCount(option.lobbies)"
+                  [disabled]="busy()"
+                >
+                  Use {{ option.lobbies }}
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <label class="inline">
+      Other:
+      <input
+        #otherCount
+        type="number"
+        min="1"
+        [max]="maxLobbies"
+        [value]="board().lobbies.length"
+        aria-label="Lobby count"
+      />
+      <button type="button" class="btn tiny ghost" (click)="setLobbyCount(+otherCount.value)" [disabled]="busy()">
+        Set
+      </button>
+    </label>
+  </section>
+  <section class="lobby-list">
+    <h2>Names, divisions and order</h2>
+    <p>Strongest first. Players see the name. Sub requests go by the division a lobby counts as.</p>
+    <button type="button" class="btn tiny ghost" (click)="addLobby(null)" [disabled]="busy()">
+      Add a lobby at the top
+    </button>
+    @for (lobby of lobbies(); track lobby.lobbyId) {
+      <div class="lobby-row">
+        <input
+          #name
+          type="text"
+          maxlength="40"
+          [value]="lobby.name"
+          (change)="renameLobby(lobby, name)"
+          [attr.aria-label]="'Name of ' + lobby.name"
+        />
+        <select
+          #division
+          (change)="setDivision(lobby, division)"
+          [attr.aria-label]="'Division ' + lobby.name + ' counts as'"
+        >
+          @for (option of divisions; track option) {
+            <option [value]="option" [selected]="option === lobby.division">{{ divisionLabel(option) }}</option>
+          }
+        </select>
+        <button
+          type="button"
+          class="btn tiny ghost"
+          (click)="moveLobby(lobby, 'up')"
+          [disabled]="busy() || $first"
+          [attr.aria-label]="'Move ' + lobby.name + ' up'"
+        >
+          ↑
+        </button>
+        <button
+          type="button"
+          class="btn tiny ghost"
+          (click)="moveLobby(lobby, 'down')"
+          [disabled]="busy() || $last"
+          [attr.aria-label]="'Move ' + lobby.name + ' down'"
+        >
+          ↓
+        </button>
+        <button type="button" class="btn tiny ghost" (click)="addLobby(lobby.lobbyId)" [disabled]="busy()">
+          Add below
+        </button>
+        @if (lobby.cards.length === 0) {
+          <button type="button" class="btn tiny ghost" (click)="removeLobby(lobby)" [disabled]="busy()">
+            Remove
+          </button>
+        } @else {
+          <span class="muted" title="A lobby with teams in it can't be removed">{{
+            plural(lobby.cards.length, 'team', 'teams')
+          }}</span>
+        }
+      </div>
+    }
+  </section>
+  <button type="button" class="btn small ghost" (click)="done.emit()">Close</button>
+</div>

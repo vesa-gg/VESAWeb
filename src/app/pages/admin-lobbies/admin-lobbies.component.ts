@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterModule, type ParamMap } from '@angular/router';
-import type { BoardLobby, LobbyBoardLive, LobbyBoardLogEntry, LobbyBoardSeasonTeams, LobbyBoardTeam, LobbyBoardView } from '@vesa-gg/core/web';
+import type { LobbyBoardLive, LobbyBoardLogEntry, LobbyBoardSeasonTeams, LobbyBoardTeam, LobbyBoardView } from '@vesa-gg/core/web';
 import { environment } from '../../../environments/environment';
 import type { ReviewBoardRow } from '../../admin/application-review';
 import { CommentDrafts } from '../../admin/comment-drafts';
@@ -27,37 +27,28 @@ import type { LiveState } from '../../admin/live-connection.service';
 import {
   LIST_LABELS,
   LOBBY_SIZE,
-  MAX_LOBBIES,
   buildLayout,
   closestLobby,
   describeLogEntry,
   divisionLabel,
   dropIndex,
-  exportTable,
   isPlaceable,
   liveClaims,
-  lobbyCountOptions,
   ordinal,
   plural,
-  roleAssignList,
-  suggestedLobbyCount,
-  teamList,
   timeAgo,
-  toCsv,
-  toTsv,
   undoableIds,
   type BoardCard,
   type BoardLayout,
   type LobbyColumn,
-  type RoleAssignList,
 } from '../../admin/lobby-board-layout';
 import { OpenApplicationService } from '../../admin/open-application.service';
 import type { SeasonRecord } from '../../admin/season-form';
-import { DIVISIONS, type Division } from '../../admin/season-schedule';
 import { AuthService } from '../../auth/auth.service';
 import { ApplicationReviewComponent } from '../../components/application-review/application-review.component';
-import type { ApiResult } from '../../services/worker-api.service';
 import { LobbyCardComponent } from './lobby-card.component';
+import { LobbyCopyComponent } from './lobby-copy.component';
+import { LobbyEditorComponent, type RunBoardAction } from './lobby-editor.component';
 import { MoveMenuComponent, type MoveTarget } from './move-menu.component';
 import { SidewaysScrollComponent } from './sideways-scroll.component';
 
@@ -78,11 +69,11 @@ const CLOCK_TICK_MS = 5000;
  */
 @Component({
   selector: 'app-admin-lobbies',
-  imports: [RouterModule, NgTemplateOutlet, ApplicationReviewComponent, LobbyCardComponent, MoveMenuComponent, SidewaysScrollComponent],
+  imports: [RouterModule, NgTemplateOutlet, ApplicationReviewComponent, LobbyCardComponent, LobbyCopyComponent, LobbyEditorComponent, MoveMenuComponent, SidewaysScrollComponent],
   providers: [CommentDrafts, LobbyMovesService, OpenApplicationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-lobbies.component.html',
-  styleUrl: './admin-lobbies.component.css',
+  styleUrls: ['./lobby-controls.css', './admin-lobbies.component.css'],
 })
 export class AdminLobbiesComponent {
   readonly auth = inject(AuthService);
@@ -102,8 +93,6 @@ export class AdminLobbiesComponent {
   /** Teams whose conflicts are shown in full, for phones, which can't hover. */
   readonly openConflicts = signal<ReadonlySet<string>>(new Set());
   readonly lobbySize = LOBBY_SIZE;
-  readonly maxLobbies = MAX_LOBBIES;
-  readonly divisions = DIVISIONS;
   readonly listLabels = LIST_LABELS;
   readonly describe = describeLogEntry;
   readonly divisionLabel = divisionLabel;
@@ -123,10 +112,6 @@ export class AdminLobbiesComponent {
   readonly notice = signal<string | null>(null);
   readonly filter = signal('');
   readonly panel = signal<Panel | null>(null);
-  /** Which lobby the export or the /role-assign list covers; null for all of them. */
-  readonly copyLobbyId = signal<string | null>(null);
-  /** The last part of the /role-assign list that was copied, from 0. */
-  readonly copiedPart = signal<number | null>(null);
   readonly dropHint = signal<{ lobbyId: string | null; index: number } | null>(null);
   private readonly clock = signal(Date.now());
   /** Server time minus this browser's, from the last load, for judging claim expiry. */
@@ -202,21 +187,16 @@ export class AdminLobbiesComponent {
   readonly placedCount = computed(
     () => this.layout()?.lobbies.reduce((sum, column) => sum + column.cards.length, 0) ?? 0,
   );
-  /** Teams that signed up and weren't dropped or rejected, for the lobby count table. */
-  readonly signedUp = computed(() => this.season()?.teams.filter((team) => isPlaceable(teamList(team))).length ?? 0);
-  readonly suggestedCount = computed(() => suggestedLobbyCount(this.season()?.teams ?? []));
-  readonly countOptions = computed(() => lobbyCountOptions(this.signedUp(), this.board()?.lobbies.length ?? 1));
   readonly undoable = computed(() => {
     const board = this.board();
     return board?.status === 'draft' ? undoableIds(board.log, board.placements) : new Set<string>();
   });
-  private readonly copyLobbies = computed(() => {
-    const lobbies = this.layout()?.lobbies ?? [];
-    const id = this.copyLobbyId();
-    return id === null ? lobbies : lobbies.filter((lobby) => lobby.lobbyId === id);
+  /** What the copy panel has open. Only a published round has a /role-assign list. */
+  readonly copyPanel = computed(() => {
+    const panel = this.panel();
+    return panel === 'export' || (panel === 'roles' && this.published()) ? panel : null;
   });
-  readonly copyName = computed(() => (this.copyLobbyId() && this.copyLobbies()[0]?.name) || 'all lobbies');
-  readonly roleList = computed<RoleAssignList>(() => roleAssignList(this.copyLobbies()));
+  private readonly copier = viewChild(LobbyCopyComponent);
   readonly liveLabel = computed(() => {
     switch (this.live().state) {
       case 'live':
@@ -625,10 +605,8 @@ export class AdminLobbiesComponent {
 
   // ---- The round ----------------------------------------------------------
 
-  openPanel(panel: Panel | null, lobbyId: string | null = null): void {
+  openPanel(panel: Panel | null): void {
     this.panel.set(panel);
-    this.copyLobbyId.set(lobbyId);
-    this.copiedPart.set(null);
   }
 
   togglePanel(panel: Panel): void {
@@ -693,107 +671,14 @@ export class AdminLobbiesComponent {
     );
   }
 
-  // ---- Lobbies (Head of League) --------------------------------------------
-
-  async setLobbyCount(count: number): Promise<void> {
-    await this.run((boardId) => this.api.setLobbyCount(boardId, count));
-  }
-
-  async addLobby(afterLobbyId: string | null): Promise<void> {
-    await this.run((boardId) => this.api.addLobby(boardId, afterLobbyId));
-  }
-
-  renameLobby(lobby: LobbyColumn, input: HTMLInputElement): Promise<void> {
-    input.value = input.value.trim();
-    return this.editLobby(lobby, input, { name: input.value }, () => this.lobby(lobby).name);
-  }
-
-  setDivision(lobby: LobbyColumn, select: HTMLSelectElement): Promise<void> {
-    const division = select.value as Division;
-    return this.editLobby(lobby, select, { division }, () => this.lobby(lobby).division);
-  }
-
-  private lobby(lobby: LobbyColumn): BoardLobby {
-    return this.board()?.lobbies.find((other) => other.lobbyId === lobby.lobbyId) ?? lobby;
-  }
-
-  /** The last edit of a lobby. Each waits for the one before it, so the latest value is the one that stays. */
-  private lastEdit: Promise<void> = Promise.resolve();
-
-  private editLobby(
-    lobby: LobbyColumn,
-    field: HTMLInputElement | HTMLSelectElement,
-    changes: { name?: string; division?: Division },
-    saved: () => string,
-  ): Promise<void> {
-    const boardId = this.board()?.boardId;
-    const sent = field.value;
-    this.lastEdit = this.lastEdit.then(async () => {
-      if (this.board()?.boardId !== boardId) return;
-      const result = await this.run((id) => this.api.editLobby(id, lobby.lobbyId, changes));
-      // Unless it has been changed again since.
-      if (!result && field.value === sent) field.value = saved();
-    });
-    return this.lastEdit;
-  }
-
-  async moveLobby(lobby: LobbyColumn, direction: 'up' | 'down'): Promise<void> {
-    await this.run((boardId) => this.api.moveLobby(boardId, lobby.lobbyId, direction));
-  }
-
-  async removeLobby(lobby: LobbyColumn): Promise<void> {
-    await this.run((boardId) => this.api.removeLobby(boardId, lobby.lobbyId));
-  }
-
-  // ---- Copying ------------------------------------------------------------
-
-  private exportTable(): { rows: string[][]; summary: string } {
-    const rows = exportTable(this.copyLobbies(), this.showElo);
-    return { rows, summary: `${plural(rows.length - 1, 'team', 'teams')} (${this.copyName()})` };
-  }
-
-  /** Copies the lobbies as tab-separated rows, which paste into Google Sheets as cells. */
-  async copyExport(): Promise<void> {
-    const { rows, summary } = this.exportTable();
-    if (await this.copy(toTsv(rows), 'use Download CSV instead')) {
-      this.notice.set(`Copied ${summary}. Paste into the sheet.`);
-    }
-  }
-
-  downloadExport(): void {
-    const { rows, summary } = this.exportTable();
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
-    // Whatever isn't known is left out of the file's name.
-    const name = [this.season()?.seasonName, this.board()?.label, this.copyName()].filter((part) => part?.trim()).join(' ');
-    link.download = `${name.replace(/[^\w.]+/g, '-').toLowerCase()}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    this.notice.set(`Downloaded ${summary}.`);
-  }
-
   /** Opens the /role-assign list for a lobby (null for all) and copies its first part. */
-  async copyRoles(lobbyId: string | null): Promise<void> {
-    this.openPanel('roles', lobbyId);
-    if (this.roleList().parts.length > 0) await this.copyRolePart(0);
+  copyRoles(lobbyId: string | null): void {
+    this.openPanel('roles');
+    void this.copier()?.copyRoles(lobbyId);
   }
 
-  async copyRolePart(index: number): Promise<void> {
-    if (await this.copy(this.roleList().parts[index], 'copy the list by hand')) this.copiedPart.set(index);
-  }
-
-  private async copy(text: string, instead: string): Promise<boolean> {
-    this.error.set(null);
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      this.error.set(`The browser blocked copying; ${instead}`);
-      return false;
-    }
-  }
-
-  private async run<T>(action: (boardId: string) => Promise<ApiResult<T>>): Promise<T | null> {
+  /** Runs an action on the board on screen and shows why it failed. Null then, or when another board opened meanwhile. */
+  readonly run: RunBoardAction = async (action) => {
     const boardId = this.board()?.boardId;
     if (!boardId) return null;
     const load = this.loadId;
@@ -806,7 +691,17 @@ export class AdminLobbiesComponent {
     if (result.ok) return result.value;
     this.error.set(result.error);
     return null;
-  }
+  };
+
+  private lastInOrder: Promise<unknown> = Promise.resolve();
+
+  /** Waits for the ones before it, so the latest is the one that stays. Dropped once another board opens. */
+  readonly runInOrder: RunBoardAction = (action) => {
+    const boardId = this.board()?.boardId;
+    const result = this.lastInOrder.then(() => (this.board()?.boardId === boardId ? this.run(action) : null));
+    this.lastInOrder = result;
+    return result;
+  };
 
   // ---- Display --------------------------------------------------------------
 

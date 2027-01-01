@@ -19,7 +19,6 @@
   text-decoration: none;
   margin-bottom: 20px;
 }
-.muted { color: var(--vesa-faint); font-size: 13px; }
 .center { text-align: center; }
 .card.narrow {
   max-width: 520px;
@@ -53,15 +52,6 @@
   text-transform: uppercase;
   color: var(--vesa-faint);
 }
-select, input {
-  background: var(--vesa-raised);
-  color: var(--vesa-text);
-  border: 1px solid var(--vesa-line-strong);
-  border-radius: 4px;
-  padding: 6px 8px;
-  font: inherit;
-  font-size: 13px;
-}
 .status {
   padding: 4px 8px;
   border-radius: 3px;
@@ -75,53 +65,6 @@ select, input {
 .live[data-state='stopped'] .dot { background: var(--vesa-red); }
 .spacer { flex: 1; }
 
-.btn {
-  border-radius: 4px;
-  padding: 8px 14px;
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  border: 1px solid transparent;
-}
-.btn.small { padding: 6px 10px; font-size: 11px; }
-.btn.tiny { padding: 2px 8px; font-size: 10px; }
-.btn.primary { background: var(--vesa-red); color: #fff; }
-.btn.ghost { background: transparent; color: var(--vesa-text); border-color: var(--vesa-line-strong); }
-.btn:disabled { opacity: 0.5; cursor: default; }
-
-.confirm, .message {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 12px 24px 0;
-  padding: 10px 16px;
-  border-radius: 6px;
-  font-size: 13px;
-  background: var(--vesa-raised);
-  border: 1px solid var(--vesa-line-strong);
-}
-.confirm > span { flex: 1; color: var(--vesa-text); }
-.confirm h2 { font-family: var(--font-display); font-size: 14px; letter-spacing: 0.06em; margin: 0; }
-.confirm p { margin: 0; }
-.lobby-editor { align-items: flex-start; gap: 16px 32px; }
-.lobby-editor section { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex: 1 1 280px; }
-.lobby-editor .lobby-list { flex: 2 1 460px; }
-.lobby-editor input[type='number'] { width: 56px; }
-.lobby-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.lobby-row input { width: 150px; }
-.roles { flex-direction: column; align-items: flex-start; }
-.roles ol { margin: 0; padding-left: 1.4em; }
-.roles .parts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.roles .warn { color: var(--vesa-red-bright); }
-.count-table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-.count-table th, .count-table td { padding: 3px 12px 3px 0; text-align: left; }
-.count-table th { color: var(--vesa-dim); font-weight: 500; }
-.count-table tr.current td { color: var(--vesa-cyan); }
-.confirm .muted { color: var(--vesa-faint); }
 .message.error { border-color: var(--vesa-red); color: var(--vesa-red-bright); }
 .message.warning { border-color: #f1c40f; color: var(--vesa-text); }
 .message.notice { border-color: var(--vesa-cyan); color: var(--vesa-text); }

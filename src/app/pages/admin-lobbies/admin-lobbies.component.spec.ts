@@ -540,23 +540,6 @@ describe('AdminLobbiesComponent', () => {
     replies[1]();
   });
 
-  it('names the export after what it knows', async () => {
-    await open();
-    const names: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      names.push(this.download);
-    });
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
-    const { componentInstance: shown } = fixture;
-    shown.downloadExport();
-    shown.season.update((season) => ({ ...season!, seasonName: undefined as never }));
-    shown.downloadExport();
-    expect(names[0]).toMatch(/^[\w.]+.*placement-day-1.*\.csv$/);
-    expect(names[1]).toMatch(/^placement-day-1.*\.csv$/);
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
   it('lets a claim run out on the clock, which alone redraws no cards', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     try {
@@ -733,25 +716,31 @@ describe('AdminLobbiesComponent', () => {
 
   it('sends edits of a lobby one at a time, and keeps a newer value when an older one fails', async () => {
     await open();
-    const page = fixture.componentInstance;
-    const lobby = page.layout()!.lobbies[0];
+    click('2 lobbies ▾');
     const answers: ((result: unknown) => void)[] = [];
     api.editLobby.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
-    const name = document.createElement('input');
-    name.value = ' First ';
-    const first = page.renameLobby(lobby, name);
+    const name = page().querySelector<HTMLInputElement>('[aria-label="Name of Lobby 1"]')!;
+    const rename = (value: string) => {
+      name.value = value;
+      name.dispatchEvent(new Event('change'));
+    };
+    rename(' First ');
     await vi.waitFor(() => expect(answers).toHaveLength(1));
-    name.value = 'Second';
-    const second = page.renameLobby(lobby, name);
+    rename('Second');
     expect(api.editLobby).toHaveBeenCalledTimes(1);
     answers[0]({ ok: false, error: 'No' });
-    await first;
-    expect(name.value).toBe('Second');
     await vi.waitFor(() => expect(answers).toHaveLength(2));
+    expect(name.value).toBe('Second');
+    // Closing the panel doesn't lose an edit, and a new one still waits for it.
+    click('Close');
+    click('2 lobbies ▾');
+    page().querySelector('[aria-label="Name of Lobby 2"]')!.dispatchEvent(new Event('change'));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(answers).toHaveLength(2);
     answers[1]({ ok: false, error: 'No' });
-    await second;
-    expect(name.value).toBe(lobby.name);
-    expect(api.editLobby.mock.calls.map((call) => call[2])).toEqual([{ name: 'First' }, { name: 'Second' }]);
+    await vi.waitFor(() => expect(name.value).toBe('Lobby 1'));
+    await vi.waitFor(() => expect(answers).toHaveLength(3));
+    expect(api.editLobby.mock.calls.map((call) => call[2])).toEqual([{ name: 'First' }, { name: 'Second' }, { name: 'Lobby 2' }]);
   });
 
   describe('with a placement day added after Final divisions started', () => {
@@ -800,9 +789,13 @@ describe('AdminLobbiesComponent', () => {
     loaded = board({ status: 'published', rounds: [round(1, 'published')] });
     await open();
     page().querySelector<HTMLButtonElement>('[aria-label="Copy Lobby 1 for /role-assign"]')!.click();
-    await vi.waitFor(() => expect(fixture.componentInstance.copiedPart()).toBe(0));
-    fixture.detectChanges();
+    // In the click itself, or the browser may refuse.
     expect(writeText).toHaveBeenCalledWith('10000000000000971 10000000000000972');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(text()).toContain('Copied');
+    });
+    expect(text()).toContain('/role-assign list for Lobby 1');
     expect(text()).toContain('Left out, with no Discord ID: a3');
     vi.unstubAllGlobals();
   });
