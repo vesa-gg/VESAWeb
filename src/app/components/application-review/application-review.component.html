@@ -1,0 +1,335 @@
+<!-- Always on screen, and over an open application too -->
+<ng-template #failures>
+  @if (review.failedReviews().length > 0 || review.failedComments().length > 0) {
+    <div class="error-banner failures" role="alert">
+      @for (f of review.failedReviews(); track f.teamId) {
+        <p>
+          Your review of {{ f.teamName }} couldn't be saved: {{ f.error }}
+          <button type="button" class="link" [attr.aria-label]="'Open ' + f.teamName" (click)="review.select(f.teamId)">Open</button>
+          <button type="button" class="link" [attr.aria-label]="'Discard the review of ' + f.teamName" (click)="review.discardReview(f.teamId)">Discard</button>
+        </p>
+      }
+      @for (f of review.failedComments(); track f.teamId) {
+        <p>
+          Your comment on {{ f.teamName }} couldn't be posted: {{ f.error }}
+          <button type="button" class="link" [attr.aria-label]="'Open ' + f.teamName" (click)="review.select(f.teamId)">Open</button>
+        </p>
+      }
+      @if (review.failedComments().length > 0) {
+        <button type="button" class="link" (click)="review.dismissFailedComments()">Dismiss{{ review.failedReviews().length > 0 ? ' comment errors' : '' }}</button>
+      }
+    </div>
+  }
+</ng-template>
+
+@if (!review.selectedTeamId()) {
+  <ng-container [ngTemplateOutlet]="failures" />
+} @else {
+  <app-application-modal labelledBy="application-title" (leave)="review.close()">
+    <header class="modal-head">
+      <h2 id="application-title" tabindex="-1" autofocus>{{ review.openTeamName() }}</h2>
+      <nav class="steps" aria-label="Applications">
+        @if (review.place(); as at) {
+          @if (review.previous(); as b) {
+            <button type="button" class="btn-outline small" [attr.aria-label]="'Previous: ' + b.teamName" (click)="review.select(b.teamId)">Previous</button>
+          }
+          @if (review.next(); as b) {
+            <button type="button" class="btn-outline small" [attr.aria-label]="'Next: ' + b.teamName" (click)="review.select(b.teamId)">Next</button>
+          }
+          <span class="muted">{{ at }}</span>
+        }
+      </nav>
+      <span class="live" [attr.data-state]="review.live().state" role="status">
+        <span class="dot"></span>{{ review.liveLabel() }}
+      </span>
+      <button type="button" class="close" aria-label="Close" (click)="review.close()">×</button>
+    </header>
+    <ng-container [ngTemplateOutlet]="failures" />
+    <div class="modal-body">
+      @if (review.liveProblem(); as problem) {
+        <p class="warn-banner">{{ problem }}</p>
+      }
+      @if (review.draftNotice(); as notice) {
+        <div class="info-banner row-banner" role="status">
+          <span>{{ notice }}</span>
+          <button type="button" class="link" (click)="review.draftNotice.set(null)">Dismiss</button>
+        </div>
+      }
+      @if (review.detailError(); as error) {
+        <div class="error-banner row-banner">
+          <span>{{ error }}</span>
+          <button type="button" class="btn-outline small" (click)="review.loadDetail()" [disabled]="review.detailLoading()">Try again</button>
+        </div>
+      }
+      @if (review.detailLoading() && !review.detail()) {
+        <p class="muted">Loading…</p>
+      }
+      @if (review.detail(); as d) {
+        @let a = d.application;
+        <div class="application">
+          <div class="answers" tabindex="0" role="region" aria-label="Application">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="muted">Submitted {{ a.submittedAt | date: 'MMM d, y, h:mm a' }}</p>
+                  <app-team-flags [board]="review.row() ?? a.board" />
+                </div>
+                <app-review-status [status]="a.reviewStatus" />
+              </div>
+
+              @if (review.dropped()) {
+                <p class="warn-banner" role="status">
+                  This team has dropped out of the season, so it can't be reviewed or commented on any more.
+                </p>
+              } @else if (review.stale().length > 0) {
+                <div class="warn-banner row-banner" role="status">
+                  <span>
+                    @for (reason of review.stale(); track reason) { {{ reason }} }
+                    Reload to see it{{ review.changes().length > 0 ? '; your unsaved changes stay' : '' }}.
+                  </span>
+                  <button type="button" class="btn-outline small" (click)="review.loadDetail()" [disabled]="review.detailLoading()">
+                    {{ review.detailLoading() ? 'Loading…' : 'Reload' }}
+                  </button>
+                </div>
+              }
+              @for (other of review.row()?.playersOnOtherTeams; track other.player.discordId + other.team.teamId) {
+                <div class="info-banner row-banner">
+                  <span>{{ describeOtherTeam(other) }}.</span>
+                  @if (other.team.reviewStatus) {
+                    <button type="button" class="btn-outline small" (click)="review.select(other.team.teamId)">Open {{ other.team.teamName }}</button>
+                  }
+                </div>
+              }
+
+              @if (review.requestError(); as error) {
+                @if (!review.dropped()) {
+                  <div class="error-banner row-banner" role="alert">
+                    <span>This team's change request just changed, and loading it failed: {{ error }}</span>
+                    <button type="button" class="btn-outline small" (click)="review.retryOpenRequest()">Try again</button>
+                  </div>
+                }
+              }
+              @if (a.openRequest; as request) {
+                <div class="info-banner">
+                  <p>
+                    <strong>Open change request</strong> from {{ request.requestedBy.name ?? 'a player' }},
+                    {{ request.requestedAt | date: 'MMM d, h:mm a' }}.
+                    @if (request.stale) {
+                      The application changed after it was sent, so it can only be denied.
+                    } @else {
+                      The application changes like this if a League admin approves it:
+                    }
+                  </p>
+                  <table class="diff">
+                    <thead><tr><th>Field</th><th>Before</th><th>Requested</th></tr></thead>
+                    <tbody>
+                      @for (f of review.requestChanges(); track f.field) {
+                        <tr><th scope="row">{{ f.label }}</th><td class="before">{{ f.before ?? '—' }}</td><td>{{ f.after ?? '—' }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+
+              @if (a.changesSinceReview; as changed) {
+                <div class="warn-banner">
+                  <p>
+                    <strong>Changed since the last review</strong>, when it was
+                    {{ $any(statusLabels)[changed.previousReviewStatus] ?? changed.previousReviewStatus }}.
+                  </p>
+                  <table class="diff">
+                    <thead><tr><th>Field</th><th>When reviewed</th><th>Now</th></tr></thead>
+                    <tbody>
+                      @for (f of review.sinceReview(); track f.field) {
+                        <tr><th scope="row">{{ f.label }}</th><td class="before">{{ f.before ?? '—' }}</td><td>{{ f.after ?? '—' }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+
+              <h3>Team &amp; Players</h3>
+              <p class="returning">{{ a.returningPlayers }} returning {{ a.returningPlayers === 1 ? 'player' : 'players' }}</p>
+              <div class="roster-box">
+                <table class="roster">
+                  <thead>
+                    <tr>
+                      <th>Player</th><th>Rank</th><th>Previous VESA Division</th><th>Previous Season Team Name</th>
+                      <th>Platform</th><th>Overstat</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of review.players(); track p.playerId) {
+                      <tr>
+                        <th scope="row">{{ p.name }}</th>
+                        <td data-label="Rank">{{ p.rank }}</td>
+                        <td data-label="Previous VESA Division">{{ p.division }}</td>
+                        <td data-label="Previous Season Team Name">{{ p.previousTeam }}</td>
+                        <td data-label="Platform">{{ p.platform }}</td>
+                        <td data-label="Overstat">
+                          @if (p.overstatUrl; as url) {
+                            <a [href]="url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="p.name + ' on Overstat'">View</a>
+                          } @else {
+                            None
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <app-application-questions [questions]="signupQuestions" section="team" [answers]="review.teamAnswers()" [readonly]="true"
+                [canComment]="!review.dropped()" (commentOn)="review.commentOn($event)" />
+              <h3>About the Team</h3>
+              <app-application-questions [questions]="d.form.questions" section="team" [answers]="a.answers" [readonly]="true"
+                [canComment]="!review.dropped()" (commentOn)="review.commentOn($event)" />
+              <h3>League Rules</h3>
+              <app-application-questions [questions]="d.form.questions" section="rules" [answers]="a.answers" [readonly]="true"
+                [canComment]="!review.dropped()" (commentOn)="review.commentOn($event)" />
+            </div>
+
+          </div>
+
+          <div class="aside" tabindex="0" role="region" aria-label="Review and discussion">
+            @if (review.draft(); as r) {
+              @if (!review.dropped()) {
+                <form class="card" (ngSubmit)="review.save()">
+                  <h3 class="first">Review</h3>
+                  <fieldset class="review" [disabled]="review.saving()">
+                    <div class="statuses" role="radiogroup" aria-label="Review status">
+                      @for (s of reviewStatuses; track s) {
+                        <label class="status-option" [attr.data-status]="s" [class.active]="r.reviewStatus === s">
+                          <input type="radio" name="reviewStatus" [value]="s" [ngModel]="r.reviewStatus"
+                            (ngModelChange)="review.updateDraft('reviewStatus', $event)" />
+                          {{ statusLabels[s] }}
+                        </label>
+                      }
+                    </div>
+                    @if (r.reviewStatus === 'pending') {
+                      <label class="check">
+                        <input type="checkbox" name="revisit" [ngModel]="r.revisit" (ngModelChange)="review.updateDraft('revisit', $event)" />
+                        Revisit after placements, to see how the team plays first
+                      </label>
+                    } @else if (a.revisitAfterPlacements) {
+                      <p class="muted">Deciding this application clears "revisit after placements".</p>
+                    }
+                    <label class="field">
+                      <span class="label">Notes (reviewers only)</span>
+                      <textarea class="input" rows="4" maxlength="5000" name="notes" [ngModel]="r.notes"
+                        (ngModelChange)="review.updateDraft('notes', $event)"></textarea>
+                    </label>
+                  </fieldset>
+
+                  @if (review.confirmPlayers(); as players) {
+                    <div class="warn-banner" role="alert">
+                      <p>
+                        Taking back this rejection puts {{ players.length === 1 ? 'a player' : 'players' }} on two teams:
+                      </p>
+                      <ul>
+                        @for (other of players; track other.player.discordId + other.team.teamId) {
+                          <li>{{ describeOtherTeam(other) }}</li>
+                        }
+                      </ul>
+                      <button type="button" class="btn-outline small" (click)="review.save(true)">Save anyway</button>
+                      <button type="button" class="link" (click)="review.confirmPlayers.set(null)">Cancel</button>
+                    </div>
+                  }
+                  @if (review.saveError(); as error) {
+                    <div class="error-banner row-banner" role="alert">
+                      <span>{{ error.message }}</span>
+                      @if (error.conflict) {
+                        <button type="button" class="btn-outline small" (click)="review.loadDetail()" [disabled]="review.detailLoading()">Reload</button>
+                      }
+                    </div>
+                  }
+                  <div class="card-foot">
+                    <span class="muted" role="status">
+                      @if (review.savedMessage()) {
+                        {{ review.savedMessage() }}
+                      } @else if (a.reviewedAt) {
+                        Last reviewed {{ a.reviewedAt | date: 'MMM d, h:mm a' }}@if (review.lastReviewer(); as by) { by {{ review.isMe(by) ? 'you' : review.name(by) }} }
+                      } @else {
+                        Not reviewed yet
+                      }
+                    </span>
+                    <button type="submit" class="btn-primary" [disabled]="review.saving()">{{ review.saveLabel() }}</button>
+                  </div>
+                </form>
+              }
+            }
+
+            <div class="card">
+              <h3 class="first">Discussion and History</h3>
+              @if (review.activityError(); as error) {
+                <div class="error-banner row-banner">
+                  <span>The history failed to load: {{ error }}</span>
+                  <button type="button" class="btn-outline small" (click)="review.loadActivity()">Try again</button>
+                </div>
+              }
+              <ol class="timeline">
+                @for (e of review.timeline(); track e.id) {
+                  <li [attr.data-kind]="e.kind">
+                    <time class="muted" [attr.datetime]="e.at">{{ e.at | date: 'MMM d, h:mm a' }}</time>
+                    <div class="entry">
+                      @if (e.kind === 'comment') {
+                        @let c = e.comment;
+                        <div class="comment-head">
+                          <strong>{{ review.name(c.author) }}</strong>
+                          @if (c.deletedAt) {
+                            <span class="muted">Comment deleted {{ c.deletedAt | date: 'MMM d, h:mm a' }}</span>
+                          } @else if (review.isMe(c.author)) {
+                            <button type="button" class="link small" (click)="review.deleteComment(c.id)">Delete</button>
+                          }
+                        </div>
+                        @if (!c.deletedAt) { <p class="comment-body">{{ c.body }}</p> }
+                      } @else {
+                        {{ e.text }}
+                        @if (e.fields.length > 0) {
+                          <details>
+                            <summary>What changed</summary>
+                            <table class="diff">
+                              <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
+                              <tbody>
+                                @for (f of e.fields; track f.field) {
+                                  <tr><th scope="row">{{ f.label }}</th><td class="before">{{ f.before ?? '—' }}</td><td>{{ f.after ?? '—' }}</td></tr>
+                                }
+                              </tbody>
+                            </table>
+                          </details>
+                        }
+                        @if (e.notes; as notes) {
+                          <details>
+                            <summary>Notes</summary>
+                            @if (notes.before) { <p class="notes before"><span class="label">Before</span>{{ notes.before }}</p> }
+                            <p class="notes"><span class="label">{{ notes.before ? 'After' : 'Notes' }}</span>{{ notes.after ?? 'No notes' }}</p>
+                          </details>
+                        }
+                      }
+                    </div>
+                  </li>
+                }
+              </ol>
+
+              @if (!review.dropped()) {
+                @let written = review.commentDraft();
+                <label class="field">
+                  <span class="label">Add a comment (teams never see it)</span>
+                  <textarea id="application-comment" class="input" rows="3" maxlength="2000" [ngModel]="written?.text ?? ''"
+                    (ngModelChange)="review.writeComment($event)" [readonly]="written?.saving" (keydown)="onCommentKey($event)"
+                    [class.input-error]="written?.error" [attr.aria-invalid]="!!written?.error"></textarea>
+                </label>
+                @if (written?.error ?? review.commentError(); as error) { <p class="error-banner" role="alert">{{ error }}</p> }
+                <div class="card-foot">
+                  <span class="muted">Ctrl or ⌘ + Enter to post</span>
+                  <button type="button" class="btn-outline" (click)="review.addComment()" [disabled]="written?.saving">
+                    {{ written?.saving ? 'Posting…' : 'Post Comment' }}
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </app-application-modal>
+}
