@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
+import { ChangedValueComponent } from '../../components/application-review/changed-value.component';
 import { LeagueSeasonApiService } from '../../admin/league-season-api.service';
 import type { SeasonRecord } from '../../admin/season-form';
 import {
   AdminSignupRequest,
+  FieldValue,
   LeagueSignupEditService,
   REQUEST_STATUS_LABELS,
   RequestStatusFilter,
@@ -22,10 +24,10 @@ export interface RequestFieldRow {
   field: string;
   label: string;
   /** The signup when the team made the request. */
-  before: string | null;
-  requested: string | null;
+  before: FieldValue | null;
+  requested: FieldValue | null;
   /** The signup now; differs from `before` when it changed since. */
-  now: string | null;
+  now: FieldValue | null;
   changedSince: boolean;
 }
 
@@ -63,7 +65,7 @@ export function newestFirst(seasons: SeasonRecord[]): SeasonRecord[] {
  */
 @Component({
   selector: 'app-admin-signup-requests',
-  imports: [DatePipe, FormsModule, RouterModule],
+  imports: [ChangedValueComponent, DatePipe, FormsModule, RouterModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="page">
@@ -148,10 +150,10 @@ export function newestFirst(seasons: SeasonRecord[]): SeasonRecord[] {
                   @for (row of rows(request); track row.field) {
                     <tr>
                       <th scope="row">{{ row.label }}</th>
-                      <td class="before">{{ row.before ?? '—' }}</td>
-                      <td class="requested">{{ row.requested ?? '—' }}</td>
+                      <td class="before"><app-changed-value [value]="row.before" /></td>
+                      <td class="requested"><app-changed-value [value]="row.requested" /></td>
                       @if (request.current && request.stale) {
-                        <td [class.changed]="row.changedSince">{{ row.now ?? '—' }}</td>
+                        <td [class.changed]="row.changedSince"><app-changed-value [value]="row.now" /></td>
                       }
                     </tr>
                   }

@@ -124,7 +124,7 @@
                     <thead><tr><th>Field</th><th>Before</th><th>Requested</th></tr></thead>
                     <tbody>
                       @for (f of review.requestChanges(); track f.field) {
-                        <tr><th scope="row">{{ f.label }}</th><td class="before">{{ f.before ?? '—' }}</td><td>{{ f.after ?? '—' }}</td></tr>
+                        <tr><th scope="row">{{ f.label }}</th><td class="before"><app-changed-value [value]="f.before" /></td><td><app-changed-value [value]="f.after" /></td></tr>
                       }
                     </tbody>
                   </table>
@@ -141,7 +141,7 @@
                     <thead><tr><th>Field</th><th>When reviewed</th><th>Now</th></tr></thead>
                     <tbody>
                       @for (f of review.sinceReview(); track f.field) {
-                        <tr><th scope="row">{{ f.label }}</th><td class="before">{{ f.before ?? '—' }}</td><td>{{ f.after ?? '—' }}</td></tr>
+                        <tr><th scope="row">{{ f.label }}</th><td class="before"><app-changed-value [value]="f.before" /></td><td><app-changed-value [value]="f.after" /></td></tr>
                       }
                     </tbody>
                   </table>
@@ -291,7 +291,7 @@
                               <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
                               <tbody>
                                 @for (f of e.fields; track f.field) {
-                                  <tr><th scope="row">{{ f.label }}</th><td class="before">{{ f.before ?? '—' }}</td><td>{{ f.after ?? '—' }}</td></tr>
+                                  <tr><th scope="row">{{ f.label }}</th><td class="before"><app-changed-value [value]="f.before" /></td><td><app-changed-value [value]="f.after" /></td></tr>
                                 }
                               </tbody>
                             </table>

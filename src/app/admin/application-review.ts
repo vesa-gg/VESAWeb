@@ -14,7 +14,7 @@ import type {
   SignupSnapshot,
 } from '@vesa-gg/core/web';
 import { REVIEW_STATUS_LABELS, type ApplicationQuestion } from '../services/league-application.service';
-import { fieldLabel, fieldValue, optionLabel } from '../services/league-signup-edit.service';
+import { fieldLabel, fieldValue, optionLabel, type FieldValue } from '../services/league-signup-edit.service';
 import { PLATFORMS, RANKS, VESA_DIVISIONS, overstatPlayerUrl } from '../services/league-signup.service';
 
 /**
@@ -300,15 +300,15 @@ export function describeOtherTeam({ player, team }: PlayerOnOtherTeam): string {
 export interface ChangedField {
   field: string;
   label: string;
-  before: string | null;
-  after: string | null;
+  before: FieldValue | null;
+  after: FieldValue | null;
 }
 
-function snapshotText(
+function snapshotValue(
   snapshot: PartialSignupSnapshot,
   field: string,
   form: LeagueApplicationForm | undefined,
-): string | null {
+): FieldValue | null {
   if (field.startsWith('answers.')) {
     const key = field.slice('answers.'.length);
     const answer = snapshot.answers?.[key];
@@ -328,8 +328,8 @@ export function changedFields(
   return fields.map((field) => ({
     field,
     label: fieldLabel(field, labels),
-    before: snapshotText(before, field, form),
-    after: snapshotText(after, field, form),
+    before: snapshotValue(before, field, form),
+    after: snapshotValue(after, field, form),
   }));
 }
 

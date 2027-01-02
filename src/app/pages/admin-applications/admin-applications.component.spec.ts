@@ -577,6 +577,54 @@ describe('AdminApplicationsComponent', () => {
     });
   });
 
+  describe('a changed player', () => {
+    const snapshot = (name: string, overstatId: string | null) => ({
+      players: [{ discordId: name, name, rank: 'Gold', platform: 'pc', previousSeasonDivision: 'None', previousSeasonTeamName: null, overstatId }],
+    });
+
+    /** The value cells of the three tables: the open request, since the last review, and the timeline. */
+    async function tables(before: object, after: object) {
+      const reviewed = application('Hawks', { reviewedAt: '2026-12-15T05:00:00Z' });
+      api.detail.mockResolvedValue(
+        ok({
+          application: {
+            ...reviewed,
+            openRequest: { id: 'r', changedFields: ['player1'], requestedBy: {}, previous: before, proposed: after },
+            changesSinceReview: { previousReviewStatus: 'accepted', fields: [{ field: 'player1' }] },
+          },
+          form: { questions: [] },
+        }),
+      );
+      const edit = { id: 'h', changedAt: '2026-12-16T05:00:00Z', changedBy: { name: 'Ace' }, source: 'team_edit', changedFields: ['player1'], before, after };
+      api.history.mockResolvedValue(ok({ signupHistory: [edit], reviewLog: [] }));
+      const { fixture, text } = await open('Hawks');
+      await settle();
+      text();
+      const found = [...(fixture.nativeElement as HTMLElement).querySelectorAll('table.diff')];
+      expect(found).toHaveLength(3);
+      return found.map((table) => [...table.querySelectorAll('td')]);
+    }
+
+    it('links to the Overstat of both the old and the new player', async () => {
+      for (const cells of await tables(snapshot('Cy', '11'), snapshot('Di', '12'))) {
+        expect(cells.map((cell) => cell.textContent)).toEqual(['Cy · Gold · PC · New to VESA · Overstat 11', 'Di · Gold · PC · New to VESA · Overstat 12']);
+        const links = cells.map((cell) => cell.querySelector('a')!);
+        expect(links.map((link) => link.getAttribute('href'))).toEqual([11, 12].map((id) => `https://overstat.gg/player/${id}/overview`));
+        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Cy on Overstat 11', 'Di on Overstat 12']);
+      }
+    });
+
+    it('shows no Overstat, or one that is not an ID, as text', async () => {
+      for (const cells of await tables(snapshot('Cy', null), snapshot('Di', 'https://evil.example/1'))) {
+        expect(cells.map((cell) => cell.textContent)).toEqual([
+          'Cy · Gold · PC · New to VESA · No Overstat',
+          'Di · Gold · PC · New to VESA · Overstat https://evil.example/1',
+        ]);
+        expect(cells.some((cell) => cell.querySelector('a'))).toBe(false);
+      }
+    });
+  });
+
   describe('when loading a new change request fails', () => {
     const withRequest = () =>
       ok({ application: { ...application('Hawks'), openRequest: { id: 'new', changedFields: [], requestedBy: {} } }, form: { questions: [] } });
