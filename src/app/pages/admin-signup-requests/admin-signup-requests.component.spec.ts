@@ -125,15 +125,21 @@ describe('the changes table', () => {
       proposed: withPlayer({ name: 'Bo', discordId: '9', overstatId: '8' }),
       current: withPlayer({ name: 'Cy', discordId: '10', overstatId: '9' }),
     });
-    expect(before.textContent).toBe('Ace · Gold · PC · New to VESA · Overstat');
+    expect(before.textContent).toBe('Ace · Gold · PC · New to VESA · Overstat 7');
     for (const [cell, name, id] of [[before, 'Ace', 7], [requested, 'Bo', 8], [now, 'Cy', 9]] as const) {
       const link = cell.querySelector('a')!;
-      expect(link.textContent).toBe('Overstat');
+      expect(link.textContent).toBe(`Overstat ${id}`);
       expect(link.getAttribute('href')).toBe(`https://overstat.gg/player/${id}/overview`);
-      expect(link.getAttribute('aria-label')).toBe(`${name} on Overstat`);
+      expect(link.getAttribute('aria-label')).toBe(`${name} on Overstat ${id}`);
       expect(link.target).toBe('_blank');
       expect(link.rel).toBe('noopener noreferrer');
     }
+  });
+
+  it('shows the difference when only the Overstat ID changed', async () => {
+    const [before, requested] = await cells({ previous: withPlayer({ overstatId: '111' }), proposed: withPlayer({ overstatId: '222' }) });
+    expect(before.textContent).toBe('p1 · Gold · PC · New to VESA · Overstat 111');
+    expect(requested.textContent).toBe('p1 · Gold · PC · New to VESA · Overstat 222');
   });
 
   it('shows no Overstat, or one that is not an ID, as text', async () => {

@@ -166,6 +166,7 @@ export interface LinkedPlayer {
   /** The player on one line, up to the Overstat link. */
   text: string;
   name: string;
+  overstatId: string;
   overstatUrl: string;
 }
 
@@ -186,7 +187,7 @@ export function playerSummary(player: SignupSnapshotPlayer): FieldValue {
   ];
   // Core stores a link it can't read an ID from as the team typed it: that's never linked to.
   if (overstatId && /^\d+$/.test(overstatId)) {
-    return { text: parts.join(' · '), name, overstatUrl: overstatPlayerUrl(encodeURIComponent(overstatId)) };
+    return { text: parts.join(' · '), name, overstatId, overstatUrl: overstatPlayerUrl(encodeURIComponent(overstatId)) };
   }
   return [...parts, overstatId ? `Overstat ${overstatId}` : 'No Overstat'].join(' · ');
 }

@@ -40,6 +40,7 @@ describe('fieldValue', () => {
     expect(fieldValue(SNAPSHOT, 'player1')).toEqual({
       text: 'name-1 · Low Diamond · PC · Division 3 — Ascendant, Night Owls',
       name: 'name-1',
+      overstatId: '123',
       overstatUrl: 'https://overstat.gg/player/123/overview',
     });
     expect(fieldValue(null, 'teamName')).toBeNull();

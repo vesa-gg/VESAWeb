@@ -607,10 +607,10 @@ describe('AdminApplicationsComponent', () => {
 
     it('links to the Overstat of both the old and the new player', async () => {
       for (const cells of await tables(snapshot('Cy', '11'), snapshot('Di', '12'))) {
-        expect(cells.map((cell) => cell.textContent)).toEqual(['Cy', 'Di'].map((name) => `${name} · Gold · PC · New to VESA · Overstat`));
+        expect(cells.map((cell) => cell.textContent)).toEqual(['Cy · Gold · PC · New to VESA · Overstat 11', 'Di · Gold · PC · New to VESA · Overstat 12']);
         const links = cells.map((cell) => cell.querySelector('a')!);
         expect(links.map((link) => link.getAttribute('href'))).toEqual([11, 12].map((id) => `https://overstat.gg/player/${id}/overview`));
-        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Cy on Overstat', 'Di on Overstat']);
+        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Cy on Overstat 11', 'Di on Overstat 12']);
       }
     });
 
