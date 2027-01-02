@@ -6,6 +6,7 @@ import { OpenApplicationService } from '../../admin/open-application.service';
 import { REVIEW_STATUS_LABELS, type ApplicationReviewStatus } from '../../services/league-application.service';
 import { ApplicationQuestionsComponent } from '../league/application-questions.component';
 import { ApplicationModalComponent } from './application-modal.component';
+import { ChangedValueComponent } from './changed-value.component';
 import { ReviewStatusComponent, TeamFlagsComponent } from './team-badges.component';
 
 /**
@@ -22,6 +23,7 @@ import { ReviewStatusComponent, TeamFlagsComponent } from './team-badges.compone
     FormsModule,
     ApplicationModalComponent,
     ApplicationQuestionsComponent,
+    ChangedValueComponent,
     ReviewStatusComponent,
     TeamFlagsComponent,
   ],

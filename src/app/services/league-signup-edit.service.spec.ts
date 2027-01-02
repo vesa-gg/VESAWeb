@@ -33,16 +33,28 @@ describe('fieldLabel', () => {
 });
 
 describe('fieldValue', () => {
-  it('reads team fields, answers and players as text', () => {
+  it('reads team fields, answers and players', () => {
     expect(fieldValue(SNAPSHOT, 'teamName')).toBe('Night Owls');
     expect(fieldValue(SNAPSHOT, 'answers.days')).toBe('mon, tue');
     expect(fieldValue(SNAPSHOT, 'answers.missing')).toBeNull();
-    expect(fieldValue(SNAPSHOT, 'player1')).toBe('name-1 · Low Diamond · PC · Division 3 — Ascendant, Night Owls · Overstat 123');
+    expect(fieldValue(SNAPSHOT, 'player1')).toEqual({
+      text: 'name-1 · Low Diamond · PC · Division 3 — Ascendant, Night Owls',
+      name: 'name-1',
+      overstatUrl: 'https://overstat.gg/player/123/overview',
+    });
     expect(fieldValue(null, 'teamName')).toBeNull();
   });
 
   it('says when a player is new to VESA or has no Overstat', () => {
     expect(playerSummary(SNAPSHOT.players[1])).toBe('name-2 · Low Diamond · PC · New to VESA · No Overstat');
+  });
+
+  it("doesn't link to an Overstat the team typed that isn't an ID", () => {
+    for (const overstatId of ['https://evil.example/player/1', 'javascript:alert(1)', '12a', '../1']) {
+      expect(playerSummary(player('1', { overstatId }))).toBe(
+        `name-1 · Low Diamond · PC · Division 3 — Ascendant, Night Owls · Overstat ${overstatId}`,
+      );
+    }
   });
 });
 

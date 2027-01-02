@@ -1,7 +1,12 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import type { SignupSnapshot } from '@vesa-gg/core/web';
-import type { AdminSignupRequest } from '../../services/league-signup-edit.service';
+import { LeagueSeasonApiService } from '../../admin/league-season-api.service';
+import { AuthService } from '../../auth/auth.service';
+import { LeagueSignupEditService, type AdminSignupRequest } from '../../services/league-signup-edit.service';
 import type { SeasonRecord } from '../../admin/season-form';
-import { newestFirst, requestRows } from './admin-signup-requests.component';
+import { AdminSignupRequestsComponent, newestFirst, requestRows } from './admin-signup-requests.component';
 
 const players = [1, 2, 3].map(n => ({
   discordId: `${n}`,
@@ -87,6 +92,64 @@ describe('requestRows', () => {
 
   it('has nothing to compare when the team is gone', () => {
     expect(requestRows(request(null)).every(row => row.now === null && !row.changedSince)).toBe(true);
+  });
+});
+
+describe('the changes table', () => {
+  const withPlayer = (changes: Partial<SignupSnapshot['players'][number]>): SignupSnapshot => ({
+    ...snapshot('Old', 'win'),
+    players: [{ ...players[0], ...changes }, players[1], players[2]],
+  });
+
+  /** The cells of player 1's row, or the row of another field. */
+  async function cells(changes: Partial<AdminSignupRequest>) {
+    const shown = { ...request(snapshot('Old', 'win')), stale: true, changedFields: ['player1'], ...changes };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { ready: Promise.resolve(), signedIn: () => true } },
+        { provide: LeagueSeasonApiService, useValue: { listSeasons: async () => ({ source: 'live', seasons: [{ id: 's', name: 'S15', startDate: '2027-01-10' }] }) } },
+        { provide: LeagueSignupEditService, useValue: { listRequests: () => of([shown]) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdminSignupRequestsComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return [...(fixture.nativeElement as HTMLElement).querySelectorAll('.diff td')];
+  }
+
+  it('links to the Overstat of the old, the new and the current player', async () => {
+    const [before, requested, now] = await cells({
+      previous: withPlayer({ name: 'Ace', overstatId: '7' }),
+      proposed: withPlayer({ name: 'Bo', discordId: '9', overstatId: '8' }),
+      current: withPlayer({ name: 'Cy', discordId: '10', overstatId: '9' }),
+    });
+    expect(before.textContent).toBe('Ace · Gold · PC · New to VESA · Overstat');
+    for (const [cell, name, id] of [[before, 'Ace', 7], [requested, 'Bo', 8], [now, 'Cy', 9]] as const) {
+      const link = cell.querySelector('a')!;
+      expect(link.textContent).toBe('Overstat');
+      expect(link.getAttribute('href')).toBe(`https://overstat.gg/player/${id}/overview`);
+      expect(link.getAttribute('aria-label')).toBe(`${name} on Overstat`);
+      expect(link.target).toBe('_blank');
+      expect(link.rel).toBe('noopener noreferrer');
+    }
+  });
+
+  it('shows no Overstat, or one that is not an ID, as text', async () => {
+    const [before, requested] = await cells({
+      previous: withPlayer({}),
+      proposed: withPlayer({ overstatId: 'https://evil.example/1' }),
+    });
+    expect(before.textContent).toBe('p1 · Gold · PC · New to VESA · No Overstat');
+    expect(requested.textContent).toBe('p1 · Gold · PC · New to VESA · Overstat https://evil.example/1');
+    expect(before.querySelector('a') ?? requested.querySelector('a')).toBeNull();
+  });
+
+  it('shows other fields as text, and a dash for a missing one', async () => {
+    const [before, requested] = await cells({ changedFields: ['answers.goals'], previous: { ...snapshot('Old', ''), answers: {} } });
+    expect(before.textContent).toBe('—');
+    expect(requested.textContent).toBe('win more');
   });
 });
 

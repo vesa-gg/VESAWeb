@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, from } from 'rxjs';
 import { NhostService } from './nhost.service';
 import { signupFailure } from './league-application.service';
-import { PLATFORMS, RANKS, SignupPlayer, VESA_DIVISIONS } from './league-signup.service';
+import { PLATFORMS, RANKS, SignupPlayer, VESA_DIVISIONS, overstatPlayerUrl } from './league-signup.service';
 import type {
   LeagueApplicationAnswers,
   LeagueApplicationForm,
@@ -161,22 +161,38 @@ export function fieldLabel(field: string, questionLabels: Record<string, string>
 export const optionLabel = (options: { value: string; label: string }[], value: string) =>
   options.find(option => option.value === value)?.label ?? value;
 
+/** A player whose Overstat profile can be linked to. */
+export interface LinkedPlayer {
+  /** The player on one line, up to the Overstat link. */
+  text: string;
+  name: string;
+  overstatUrl: string;
+}
+
+/** A field's value for people: text, or a player with their Overstat link. */
+export type FieldValue = string | LinkedPlayer;
+
 /** One player on one line: who, rank, platform, last season, Overstat. */
-export function playerSummary(player: SignupSnapshotPlayer): string {
+export function playerSummary(player: SignupSnapshotPlayer): FieldValue {
+  const name = player.name || player.discordId;
+  const { overstatId } = player;
   const parts = [
-    player.name || player.discordId,
+    name,
     optionLabel(RANKS, player.rank),
     optionLabel(PLATFORMS, player.platform),
     player.previousSeasonDivision === 'None'
       ? 'New to VESA'
       : [optionLabel(VESA_DIVISIONS, player.previousSeasonDivision), player.previousSeasonTeamName].filter(Boolean).join(', '),
-    player.overstatId ? `Overstat ${player.overstatId}` : 'No Overstat',
   ];
-  return parts.join(' · ');
+  // Core stores a link it can't read an ID from as the team typed it: that's never linked to.
+  if (overstatId && /^\d+$/.test(overstatId)) {
+    return { text: parts.join(' · '), name, overstatUrl: overstatPlayerUrl(encodeURIComponent(overstatId)) };
+  }
+  return [...parts, overstatId ? `Overstat ${overstatId}` : 'No Overstat'].join(' · ');
 }
 
-/** A field's value in a snapshot, as text for people. Null when the snapshot doesn't have it. */
-export function fieldValue(snapshot: SignupSnapshot | null, field: string): string | null {
+/** A field's value in a snapshot, for people. Null when the snapshot doesn't have it. */
+export function fieldValue(snapshot: SignupSnapshot | null, field: string): FieldValue | null {
   if (!snapshot) return null;
   const player = /^player(\d)$/.exec(field);
   if (player) {
